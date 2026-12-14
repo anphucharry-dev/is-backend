@@ -1,0 +1,129 @@
+"""Test setup.
+
+Integration tests run against a real MySQL database (CHECK constraints, triggers and
+SELECT ... FOR UPDATE must behave as in production). TEST_DATABASE_URL in .env names it;
+the name must end with "_test" because the database is dropped and recreated from
+docs/schema.sql once per test session. Every test starts with empty tables.
+"""
+
+import os
+import re
+import tempfile
+
+import pytest
+from sqlalchemy import text
+from sqlalchemy.engine import make_url
+
+from app.core.config import get_settings
+
+_settings = get_settings()
+os.environ["DATABASE_URL"] = _settings.test_database_url
+os.environ["UPLOAD_DIR"] = tempfile.mkdtemp(prefix="is-backend-uploads-")
+os.environ.setdefault("JWT_SECRET", "test-secret-test-secret-test-secret")
+get_settings.cache_clear()
+
+TEST_URL = get_settings().database_url
+_db_name = make_url(TEST_URL).database or ""
+assert _db_name.endswith("_test"), f"Refusing to run tests against database {_db_name!r}: name must end with _test"
+
+_db_state: dict[str, object] = {}
+
+
+def _prepare_database() -> None:
+    if "ready" in _db_state:
+        if _db_state["ready"] is not True:
+            pytest.skip(str(_db_state["ready"]))
+        return
+    from app.dbtools import recreate_database
+
+    try:
+        recreate_database(TEST_URL)
+    except Exception as exc:  # noqa: BLE001 - report any connection problem as a skip reason
+        _db_state["ready"] = f"MySQL test database unavailable ({type(exc).__name__}: {exc}). See README: set TEST_DATABASE_URL in .env."
+        pytest.skip(str(_db_state["ready"]))
+    _db_state["ready"] = True
+
+
+@pytest.fixture
+def db_ready():
+    _prepare_database()
+    from app.core.db import get_engine, reset_engine
+
+    reset_engine()
+    engine = get_engine()
+    with engine.begin() as conn:
+        conn.execute(text("SET FOREIGN_KEY_CHECKS = 0"))
+        tables = [r[0] for r in conn.execute(text("SHOW TABLES"))]
+        for t in tables:
+            # audit_log refuses DELETE (trigger); TRUNCATE is DDL and bypasses it on purpose, tests only.
+            conn.execute(text(f"TRUNCATE TABLE `{t}`" if t == "audit_log" else f"DELETE FROM `{t}`"))
+            conn.execute(text(f"ALTER TABLE `{t}` AUTO_INCREMENT = 1"))
+        conn.execute(text("SET FOREIGN_KEY_CHECKS = 1"))
+    yield engine
+
+
+@pytest.fixture
+def session(db_ready):
+    from app.core.db import new_session
+
+    s = new_session()
+    try:
+        yield s
+    finally:
+        s.rollback()
+        s.close()
+
+
+@pytest.fixture
+def client(db_ready):
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app) as c:
+        c.event_hooks = {"request": [], "response": [_check_response]}
+        yield c
+
+
+_ISO_DATETIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}")
+_HAS_OFFSET = re.compile(r"(Z|[+-]\d{2}:\d{2})$")
+
+
+def _check_response(response) -> None:
+    response.read()
+    if response.headers.get("content-type", "").startswith("application/json"):
+        _datetimes_have_offset(response.json(), f"{response.request.method} {response.request.url.path}")
+    if response.status_code >= 400:
+        _error_is_declared(response)
+
+
+def _datetimes_have_offset(value, where: str, at: str = "$") -> None:
+    """README "Cho frontend": every datetime in a response carries its UTC offset."""
+    if isinstance(value, dict):
+        for k, v in value.items():
+            _datetimes_have_offset(v, where, f"{at}.{k}")
+    elif isinstance(value, list):
+        for i, v in enumerate(value):
+            _datetimes_have_offset(v, where, f"{at}[{i}]")
+    elif isinstance(value, str) and _ISO_DATETIME.match(value):
+        assert _HAS_OFFSET.search(value), f"{where}: {at} = {value!r} has no UTC offset"
+
+
+def _error_is_declared(response) -> None:
+    """Every error the API returns during a test must be declared in OpenAPI for that endpoint
+    (status and error.code). Keeps the documented responses honest."""
+    from app.core.errors import declared_error_codes
+    from app.main import app
+
+    request = response.request
+    spec = app.openapi()
+    path = next((t for t in spec["paths"]
+                 if re.fullmatch(re.sub(r"\{[^}]+\}", "[^/]+", t), request.url.path)
+                 and request.method.lower() in spec["paths"][t]), None)
+    if path is None:
+        return  # 404/405 for an unknown path: nothing to declare
+    code = response.json()["error"]["code"]
+    declared = declared_error_codes(spec, path, request.method).get(response.status_code, set())
+    assert code in declared, (
+        f"{request.method} {path} returned {response.status_code} {code}, "
+        f"not declared in OpenAPI (declared: {sorted(declared)})")

@@ -1,0 +1,28 @@
+# Secrets: real settings stay on each machine. Only .env.example is committed.
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Uploaded documents and other runtime data
+var/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

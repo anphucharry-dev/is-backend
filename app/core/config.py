@@ -1,0 +1,35 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=ROOT_DIR / ".env", env_file_encoding="utf-8", extra="ignore")
+
+    database_url: str = "mysql+pymysql://is_app:change-me@127.0.0.1:3306/is_backend?charset=utf8mb4"
+    # Used only by tests. The database name must end with "_test"; tests drop and recreate it.
+    test_database_url: str = "mysql+pymysql://is_app:change-me@127.0.0.1:3306/is_backend_test?charset=utf8mb4"
+
+    jwt_secret: str = "dev-only-change-me"
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 120
+
+    upload_dir: Path = ROOT_DIR / "var" / "uploads"
+    max_upload_bytes: int = 10 * 1024 * 1024
+
+    timezone: str = "Asia/Ho_Chi_Minh"
+
+    # Frontend origins allowed by CORS, comma-separated (scheme + host + port, no path).
+    cors_origins: str = "http://localhost:5173,http://localhost:3000"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

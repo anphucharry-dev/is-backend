@@ -1,0 +1,57 @@
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from app.core.db import get_session
+from app.core.errors import AUTH_STAFF, VALIDATION, error_responses
+from app.models import Staff
+from app.modules.auth.deps import current_staff
+from app.modules.sellers import schemas
+from app.modules.staff import service
+from app.shared.audit import Actor
+from app.shared.permissions import staff_roles_and_permissions
+
+router = APIRouter(prefix="/staff", tags=["staff (UC01 moderator)"])
+
+
+class StaffMeOut(BaseModel):
+    staff_id: int
+    full_name: str
+    email: str
+    roles: list[str]
+    permissions: list[str]
+
+
+@router.get("/me", response_model=StaffMeOut, responses=error_responses(*AUTH_STAFF))
+def me(staff: Staff = Depends(current_staff), session: Session = Depends(get_session, scope="function")):
+    roles, perms = staff_roles_and_permissions(session, staff.staff_id)
+    return StaffMeOut(staff_id=staff.staff_id, full_name=staff.full_name, email=staff.email, roles=roles, permissions=perms)
+
+
+@router.get("/seller-applications", response_model=list[service.QueueItem],
+            responses=error_responses(*AUTH_STAFF, "PERMISSION_DENIED", VALIDATION))
+def queue(status: str = "PENDING", staff: Staff = Depends(current_staff), session: Session = Depends(get_session, scope="function")):
+    return service.queue(session, Actor.staff(staff.staff_id), status)
+
+
+@router.get("/seller-applications/{application_id}", response_model=service.ApplicationDetail,
+            responses=error_responses(*AUTH_STAFF, "PERMISSION_DENIED", "APPLICATION_NOT_FOUND", VALIDATION))
+def detail(application_id: int, staff: Staff = Depends(current_staff), session: Session = Depends(get_session, scope="function")):
+    return service.detail(session, Actor.staff(staff.staff_id), application_id)
+
+
+@router.post("/seller-applications/{application_id}/decision", response_model=schemas.ApplicationOut,
+             responses=error_responses(*AUTH_STAFF, "PERMISSION_DENIED", "APPLICATION_NOT_FOUND", "APPLICATION_NOT_PENDING",
+                                       "MISSING_MANDATORY_DOCUMENTS", "TAX_CODE_TAKEN", "SCOPE_DECISION_REQUIRED",
+                                       "NO_CATEGORY_GRANTED", "SCOPES_ONLY_ON_APPROVE", VALIDATION))
+def decide(application_id: int, body: schemas.DecisionIn, staff: Staff = Depends(current_staff),
+           session: Session = Depends(get_session, scope="function")):
+    return service.decide_application(session, Actor.staff(staff.staff_id), application_id, body)
+
+
+@router.post("/documents/{document_id}/check", response_model=schemas.DocumentOut,
+             responses=error_responses(*AUTH_STAFF, "PERMISSION_DENIED", "DOCUMENT_NOT_FOUND", "DOCUMENT_ALREADY_CHECKED",
+                                       "DOCUMENT_EXPIRED", VALIDATION))
+def check_document(document_id: int, body: schemas.DocumentCheckIn, staff: Staff = Depends(current_staff),
+                   session: Session = Depends(get_session, scope="function")):
+    return service.check_document(session, Actor.staff(staff.staff_id), document_id, body)

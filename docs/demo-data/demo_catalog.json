@@ -1,0 +1,1885 @@
+{
+ "_readme": "Dữ liệu MÔ PHỎNG cho demo (nhà bán, thương hiệu, nhà sản xuất, mã vạch 2xx dùng nội bộ đều là giả). Thành phần là thành phần điển hình của loại sản phẩm, KHÔNG phải nhãn của sản phẩm thật. Ngày hết hạn tính theo số ngày từ ngày chạy script (expiry_in_days).",
+ "avoid_items": [
+  "Trứng",
+  "Sữa",
+  "Mật ong",
+  "Hành",
+  "Tỏi",
+  "Hẹ",
+  "Kiệu",
+  "Đậu phộng",
+  "Đậu nành",
+  "Gluten (lúa mì)"
+ ],
+ "sellers": [
+  {
+   "key": "anlac",
+   "shop_name": "Vườn Chay An Lạc",
+   "email": "anlac@demo.local",
+   "phone": "0900000001",
+   "legal_name": "Hộ kinh doanh Vườn Chay An Lạc",
+   "tax_code": "9900000001",
+   "business_type": "HOUSEHOLD",
+   "representative_name": "Nguyễn Thị Lan",
+   "representative_id_no": "000000000001",
+   "address": "12 Đường số 5, P. Linh Tây, TP. Thủ Đức, TP.HCM",
+   "attp_exempt_basis": "Kinh doanh thực phẩm bao gói sẵn, bảo quản ở điều kiện thường; căn cứ miễn do nhóm điền theo quy định hiện hành",
+   "scopes": [
+    "Gia vị và nước chấm"
+   ],
+   "documents": [
+    [
+     "Giấy chứng nhận đăng ký hộ kinh doanh",
+     null
+    ]
+   ],
+   "target_status": "ACTIVE"
+  },
+  {
+   "key": "thientam",
+   "shop_name": "Thiện Tâm Foods",
+   "email": "thientam@demo.local",
+   "phone": "0900000002",
+   "legal_name": "Công ty TNHH Thực phẩm Thiện Tâm (mô phỏng)",
+   "tax_code": "9900000002",
+   "business_type": "ENTERPRISE",
+   "representative_name": "Trần Văn Minh",
+   "representative_id_no": "000000000002",
+   "address": "Lô B3, KCN Demo, Bình Dương",
+   "attp_exempt_basis": null,
+   "scopes": [
+    "Thực phẩm ăn liền",
+    "Đồ hộp"
+   ],
+   "documents": [
+    [
+     "Giấy chứng nhận đăng ký doanh nghiệp",
+     null
+    ],
+    [
+     "Giấy chứng nhận cơ sở đủ điều kiện ATTP",
+     400
+    ]
+   ],
+   "target_status": "ACTIVE"
+  },
+  {
+   "key": "hatsen",
+   "shop_name": "Hạt Sen Organic",
+   "email": "hatsen@demo.local",
+   "phone": "0900000003",
+   "legal_name": "Công ty TNHH Hạt Sen Organic (mô phỏng)",
+   "tax_code": "9900000003",
+   "business_type": "ENTERPRISE",
+   "representative_name": "Lê Thị Hoa",
+   "representative_id_no": "000000000003",
+   "address": "45 Nguyễn Văn Linh, Q.7, TP.HCM",
+   "attp_exempt_basis": null,
+   "scopes": [
+    "Đạm thực vật và thực phẩm khô",
+    "Đồ uống"
+   ],
+   "documents": [
+    [
+     "Giấy chứng nhận đăng ký doanh nghiệp",
+     null
+    ],
+    [
+     "Giấy chứng nhận cơ sở đủ điều kiện ATTP",
+     10
+    ]
+   ],
+   "target_status": "ACTIVE",
+   "note": "Giấy ATTP hết hạn sau 10 ngày: dùng để demo AUTO_SUSPEND (UC18, job giấy hết hạn)"
+  },
+  {
+   "key": "coba",
+   "shop_name": "Bếp Chay Cô Ba",
+   "email": "coba@demo.local",
+   "phone": "0900000004",
+   "legal_name": "Hộ kinh doanh Bếp Chay Cô Ba",
+   "tax_code": "9900000004",
+   "business_type": "HOUSEHOLD",
+   "representative_name": "Phạm Thị Ba",
+   "representative_id_no": "000000000004",
+   "address": "8 Hẻm 120 Cách Mạng Tháng 8, Q.3, TP.HCM",
+   "attp_exempt_basis": "Kinh doanh thực phẩm bao gói sẵn, bảo quản ở điều kiện thường; căn cứ miễn do nhóm điền theo quy định hiện hành",
+   "scopes": [
+    "Bánh và đồ ăn vặt",
+    "Đồ uống"
+   ],
+   "documents": [
+    [
+     "Giấy chứng nhận đăng ký hộ kinh doanh",
+     null
+    ]
+   ],
+   "target_status": "ACTIVE"
+  },
+  {
+   "key": "phoco",
+   "shop_name": "Chay Phố Cổ",
+   "email": "phoco@demo.local",
+   "phone": "0900000005",
+   "legal_name": "Hộ kinh doanh Chay Phố Cổ",
+   "tax_code": "9900000005",
+   "business_type": "HOUSEHOLD",
+   "representative_name": "Võ Minh Tuấn",
+   "representative_id_no": "000000000005",
+   "address": "3 Hàng Chiếu, Hà Nội",
+   "attp_exempt_basis": null,
+   "scopes": [
+    "Gia vị và nước chấm"
+   ],
+   "documents": [],
+   "target_status": "PENDING",
+   "note": "Hồ sơ vòng 1 thiếu giấy đăng ký hộ kinh doanh: dùng để demo moderator yêu cầu bổ sung (NEED_MORE) và duyệt vòng 2"
+  }
+ ],
+ "products": [
+  {
+   "key": "p01",
+   "seller": "anlac",
+   "category": "Gia vị và nước chấm",
+   "product_name": "Nước tương đậu nành lên men tự nhiên",
+   "brand": "An Lạc",
+   "manufacturer": "Cơ sở sản xuất An Lạc (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000015",
+   "pack_size": "500 ml",
+   "ingredients_text": "Nước, đậu nành (28%), muối, đường, lúa mì",
+   "warnings_text": "Chứa đậu nành và lúa mì",
+   "storage_instructions": "Nơi khô ráo, tránh ánh nắng; đậy kín sau khi mở",
+   "diet_type": "VEGAN",
+   "price_vnd": 32000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "PRESENT",
+    "Gluten (lúa mì)": "PRESENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "AL01-2611",
+     "expiry_in_days": 300,
+     "quantity": 120
+    },
+    {
+     "batch_code": "AL01-2612",
+     "expiry_in_days": 360,
+     "quantity": 200
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p02",
+   "seller": "anlac",
+   "category": "Gia vị và nước chấm",
+   "product_name": "Nước tương không gluten",
+   "brand": "An Lạc",
+   "manufacturer": "Cơ sở sản xuất An Lạc (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000022",
+   "pack_size": "250 ml",
+   "ingredients_text": "Nước, đậu nành, gạo, muối",
+   "warnings_text": "Chứa đậu nành",
+   "storage_instructions": "Nơi khô ráo, tránh ánh nắng; bảo quản mát sau khi mở",
+   "diet_type": "VEGAN",
+   "price_vnd": 38000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "PRESENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "AL02-2611",
+     "expiry_in_days": 280,
+     "quantity": 80
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p03",
+   "seller": "anlac",
+   "category": "Gia vị và nước chấm",
+   "product_name": "Tương ớt chay",
+   "brand": "An Lạc",
+   "manufacturer": "Cơ sở sản xuất An Lạc (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000039",
+   "pack_size": "270 g",
+   "ingredients_text": "Ớt (45%), đường, tỏi, muối, giấm gạo, bột gạo",
+   "warnings_text": null,
+   "storage_instructions": "Bảo quản mát sau khi mở",
+   "diet_type": "VEGAN",
+   "price_vnd": 25000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "PRESENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "AL03-2611",
+     "expiry_in_days": 240,
+     "quantity": 150
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p04",
+   "seller": "anlac",
+   "category": "Gia vị và nước chấm",
+   "product_name": "Tương ớt không ngũ vị tân",
+   "brand": "An Lạc",
+   "manufacturer": "Cơ sở sản xuất An Lạc (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000046",
+   "pack_size": "270 g",
+   "ingredients_text": "Ớt (50%), đường, muối, giấm gạo, bột gạo, gừng",
+   "warnings_text": null,
+   "storage_instructions": "Bảo quản mát sau khi mở",
+   "diet_type": "VEGAN",
+   "price_vnd": 28000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "AL04-2611",
+     "expiry_in_days": 240,
+     "quantity": 100
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p05",
+   "seller": "anlac",
+   "category": "Gia vị và nước chấm",
+   "product_name": "Muối tiêu chanh chay",
+   "brand": "An Lạc",
+   "manufacturer": "Cơ sở sản xuất An Lạc (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000053",
+   "pack_size": "100 g",
+   "ingredients_text": "Muối, tiêu đen xay (20%), bột chanh",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo, đậy kín",
+   "diet_type": "VEGAN",
+   "price_vnd": 18000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "AL05-2611",
+     "expiry_in_days": 500,
+     "quantity": 200
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p06",
+   "seller": "anlac",
+   "category": "Gia vị và nước chấm",
+   "product_name": "Bột nêm nấm hương",
+   "brand": "An Lạc",
+   "manufacturer": "Cơ sở sản xuất An Lạc (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000060",
+   "pack_size": "400 g",
+   "ingredients_text": "Muối, đường, bột nấm hương (15%), tinh bột bắp, bột hành, bột tỏi",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo, đậy kín",
+   "diet_type": "VEGAN",
+   "price_vnd": 45000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "PRESENT",
+    "Tỏi": "PRESENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "AL06-2611",
+     "expiry_in_days": 420,
+     "quantity": 90
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p07",
+   "seller": "anlac",
+   "category": "Gia vị và nước chấm",
+   "product_name": "Nước mắm chay",
+   "brand": "An Lạc",
+   "manufacturer": "Cơ sở sản xuất An Lạc (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000077",
+   "pack_size": "500 ml",
+   "ingredients_text": "Nước, đậu nành, muối, đường, chiết xuất nấm men, dứa",
+   "warnings_text": "Chứa đậu nành",
+   "storage_instructions": "Nơi khô ráo, tránh ánh nắng",
+   "diet_type": "VEGAN",
+   "price_vnd": 36000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "PRESENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "AL07-2611",
+     "expiry_in_days": 300,
+     "quantity": 110
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p08",
+   "seller": "anlac",
+   "category": "Gia vị và nước chấm",
+   "product_name": "Chao đậu hũ",
+   "brand": "An Lạc",
+   "manufacturer": "Cơ sở sản xuất An Lạc (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000084",
+   "pack_size": "200 g",
+   "ingredients_text": "Đậu nành, muối, gạo lên men, rượu trắng, ớt",
+   "warnings_text": "Chứa đậu nành",
+   "storage_instructions": "Bảo quản mát, giữ nước chao ngập miếng chao",
+   "diet_type": "VEGAN",
+   "price_vnd": 42000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "UNKNOWN",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "PRESENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "AL08-2611",
+     "expiry_in_days": 200,
+     "quantity": 60
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p09",
+   "seller": "anlac",
+   "category": "Gia vị và nước chấm",
+   "product_name": "Tương hột",
+   "brand": "An Lạc",
+   "manufacturer": "Cơ sở sản xuất An Lạc (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000091",
+   "pack_size": "400 g",
+   "ingredients_text": "Đậu nành, gạo nếp, muối, đường",
+   "warnings_text": "Chứa đậu nành",
+   "storage_instructions": "Nơi khô ráo; bảo quản mát sau khi mở",
+   "diet_type": "VEGAN",
+   "price_vnd": 34000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "UNKNOWN",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "PRESENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "AL09-2611",
+     "expiry_in_days": 260,
+     "quantity": 70
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p10",
+   "seller": "anlac",
+   "category": "Gia vị và nước chấm",
+   "product_name": "Dầu mè nguyên chất",
+   "brand": "An Lạc",
+   "manufacturer": "Cơ sở sản xuất An Lạc (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000107",
+   "pack_size": "100 ml",
+   "ingredients_text": "Dầu mè 100%",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo, tránh ánh nắng",
+   "diet_type": "VEGAN",
+   "price_vnd": 55000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "AL10-2611",
+     "expiry_in_days": 360,
+     "quantity": 100
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p11",
+   "seller": "thientam",
+   "category": "Thực phẩm ăn liền",
+   "product_name": "Mì ăn liền chay vị nấm",
+   "brand": "Thiện Tâm",
+   "manufacturer": "Công ty TNHH Thực phẩm Thiện Tâm (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000114",
+   "pack_size": "75 g",
+   "ingredients_text": "Vắt mì: bột mì, dầu cọ, muối. Gói gia vị: đường, muối, bột nấm, hành, tỏi, tiêu",
+   "warnings_text": "Chứa lúa mì. Có thể chứa vết đậu nành",
+   "storage_instructions": "Nơi khô ráo, thoáng mát",
+   "diet_type": "VEGAN",
+   "price_vnd": 6500,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "PRESENT",
+    "Tỏi": "PRESENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "MAY_CONTAIN",
+    "Gluten (lúa mì)": "PRESENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "TT11-2611",
+     "expiry_in_days": 180,
+     "quantity": 2000
+    },
+    {
+     "batch_code": "TT11-2612",
+     "expiry_in_days": 200,
+     "quantity": 1500
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p12",
+   "seller": "thientam",
+   "category": "Thực phẩm ăn liền",
+   "product_name": "Mì gạo chay không gluten",
+   "brand": "Thiện Tâm",
+   "manufacturer": "Công ty TNHH Thực phẩm Thiện Tâm (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000121",
+   "pack_size": "65 g",
+   "ingredients_text": "Vắt mì: gạo, tinh bột sắn, muối. Gói gia vị: muối, đường, nấm, bột rau củ",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo, thoáng mát",
+   "diet_type": "VEGAN",
+   "price_vnd": 9000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "TT12-2611",
+     "expiry_in_days": 180,
+     "quantity": 1200
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p13",
+   "seller": "thientam",
+   "category": "Thực phẩm ăn liền",
+   "product_name": "Cháo ăn liền rau củ",
+   "brand": "Thiện Tâm",
+   "manufacturer": "Công ty TNHH Thực phẩm Thiện Tâm (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000138",
+   "pack_size": "50 g",
+   "ingredients_text": "Gạo, bột cà rốt, nấm, hành lá sấy, muối",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo, thoáng mát",
+   "diet_type": "VEGAN",
+   "price_vnd": 8500,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "PRESENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "TT13-2611",
+     "expiry_in_days": 210,
+     "quantity": 900
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p14",
+   "seller": "thientam",
+   "category": "Thực phẩm ăn liền",
+   "product_name": "Phở khô chay",
+   "brand": "Thiện Tâm",
+   "manufacturer": "Công ty TNHH Thực phẩm Thiện Tâm (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000145",
+   "pack_size": "200 g",
+   "ingredients_text": "Gạo, tinh bột sắn. Gói gia vị: muối, đường, nấm, gừng, hồi",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo, thoáng mát",
+   "diet_type": "VEGAN",
+   "price_vnd": 22000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "TT14-2611",
+     "expiry_in_days": 240,
+     "quantity": 600
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p15",
+   "seller": "thientam",
+   "category": "Thực phẩm ăn liền",
+   "product_name": "Bún gạo khô",
+   "brand": "Thiện Tâm",
+   "manufacturer": "Công ty TNHH Thực phẩm Thiện Tâm (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000152",
+   "pack_size": "300 g",
+   "ingredients_text": "Gạo, nước",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo, thoáng mát",
+   "diet_type": "VEGAN",
+   "price_vnd": 16000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "TT15-2611",
+     "expiry_in_days": 300,
+     "quantity": 800
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p16",
+   "seller": "thientam",
+   "category": "Thực phẩm ăn liền",
+   "product_name": "Miến đậu xanh",
+   "brand": "Thiện Tâm",
+   "manufacturer": "Công ty TNHH Thực phẩm Thiện Tâm (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000169",
+   "pack_size": "150 g",
+   "ingredients_text": "Tinh bột đậu xanh, nước",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo, thoáng mát",
+   "diet_type": "VEGAN",
+   "price_vnd": 24000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "TT16-2611",
+     "expiry_in_days": 360,
+     "quantity": 500
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p17",
+   "seller": "thientam",
+   "category": "Đồ hộp",
+   "product_name": "Đậu hũ sốt cà đóng hộp",
+   "brand": "Thiện Tâm",
+   "manufacturer": "Công ty TNHH Thực phẩm Thiện Tâm (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000176",
+   "pack_size": "155 g",
+   "ingredients_text": "Đậu nành (40%), cà chua, đường, muối, dầu thực vật, tinh bột bắp",
+   "warnings_text": "Chứa đậu nành",
+   "storage_instructions": "Nơi khô ráo; dùng hết sau khi mở",
+   "diet_type": "VEGAN",
+   "price_vnd": 19000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "PRESENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "TT17-2611",
+     "expiry_in_days": 500,
+     "quantity": 700
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p18",
+   "seller": "thientam",
+   "category": "Đồ hộp",
+   "product_name": "Nấm rơm đóng hộp",
+   "brand": "Thiện Tâm",
+   "manufacturer": "Công ty TNHH Thực phẩm Thiện Tâm (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000183",
+   "pack_size": "425 g",
+   "ingredients_text": "Nấm rơm (60%), nước, muối, chất điều chỉnh độ acid (axit citric)",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo; dùng hết sau khi mở",
+   "diet_type": "VEGAN",
+   "price_vnd": 29000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "TT18-2611",
+     "expiry_in_days": 600,
+     "quantity": 400
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p19",
+   "seller": "thientam",
+   "category": "Đồ hộp",
+   "product_name": "Mì căn xào chay đóng hộp",
+   "brand": "Thiện Tâm",
+   "manufacturer": "Công ty TNHH Thực phẩm Thiện Tâm (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000190",
+   "pack_size": "280 g",
+   "ingredients_text": "Mì căn (gluten lúa mì), nước tương (đậu nành, lúa mì), đường, dầu thực vật, gừng",
+   "warnings_text": "Chứa lúa mì và đậu nành",
+   "storage_instructions": "Nơi khô ráo; dùng hết sau khi mở",
+   "diet_type": "VEGAN",
+   "price_vnd": 35000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "PRESENT",
+    "Gluten (lúa mì)": "PRESENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "TT19-2611",
+     "expiry_in_days": 540,
+     "quantity": 350
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p20",
+   "seller": "thientam",
+   "category": "Đồ hộp",
+   "product_name": "Cà ri chay nước cốt dừa đóng hộp",
+   "brand": "Thiện Tâm",
+   "manufacturer": "Công ty TNHH Thực phẩm Thiện Tâm (mô phỏng)",
+   "origin": "Thái Lan",
+   "barcode": "2000000000206",
+   "pack_size": "400 g",
+   "ingredients_text": "Khoai tây, cà rốt, nước cốt dừa (25%), bột cà ri, sả, tỏi, muối, đường",
+   "warnings_text": "Nước cốt dừa là sản phẩm từ thực vật",
+   "storage_instructions": "Nơi khô ráo; dùng hết sau khi mở",
+   "diet_type": "VEGAN",
+   "price_vnd": 52000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "PRESENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "TT20-2611",
+     "expiry_in_days": 520,
+     "quantity": 300
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p21",
+   "seller": "hatsen",
+   "category": "Đạm thực vật và thực phẩm khô",
+   "product_name": "Nấm hương khô",
+   "brand": "Hạt Sen",
+   "manufacturer": "Công ty TNHH Hạt Sen Organic (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000213",
+   "pack_size": "100 g",
+   "ingredients_text": "Nấm hương khô 100%",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo, đậy kín",
+   "diet_type": "VEGAN",
+   "price_vnd": 65000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "HS21-2611",
+     "expiry_in_days": 400,
+     "quantity": 200
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p22",
+   "seller": "hatsen",
+   "category": "Đạm thực vật và thực phẩm khô",
+   "product_name": "Mộc nhĩ đen khô",
+   "brand": "Hạt Sen",
+   "manufacturer": "Công ty TNHH Hạt Sen Organic (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000220",
+   "pack_size": "100 g",
+   "ingredients_text": "Mộc nhĩ đen khô 100%",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo, đậy kín",
+   "diet_type": "VEGAN",
+   "price_vnd": 48000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "HS22-2611",
+     "expiry_in_days": 400,
+     "quantity": 180
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p23",
+   "seller": "hatsen",
+   "category": "Đạm thực vật và thực phẩm khô",
+   "product_name": "Đậu hũ ky khô",
+   "brand": "Hạt Sen",
+   "manufacturer": "Công ty TNHH Hạt Sen Organic (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000237",
+   "pack_size": "200 g",
+   "ingredients_text": "Đậu nành 100%",
+   "warnings_text": "Chứa đậu nành",
+   "storage_instructions": "Nơi khô ráo, đậy kín",
+   "diet_type": "VEGAN",
+   "price_vnd": 58000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "PRESENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "HS23-2611",
+     "expiry_in_days": 300,
+     "quantity": 150
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p24",
+   "seller": "hatsen",
+   "category": "Đạm thực vật và thực phẩm khô",
+   "product_name": "Rong biển nori sấy",
+   "brand": "Hạt Sen",
+   "manufacturer": "Công ty Nori Demo Nhật Bản (mô phỏng)",
+   "origin": "Nhật Bản",
+   "barcode": "2000000000244",
+   "pack_size": "30 g",
+   "ingredients_text": "Rong biển, dầu mè, muối",
+   "warnings_text": "Có thể chứa vết lúa mì và đậu nành",
+   "storage_instructions": "Nơi khô ráo, đậy kín sau khi mở",
+   "diet_type": "VEGAN",
+   "price_vnd": 39000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "MAY_CONTAIN",
+    "Gluten (lúa mì)": "MAY_CONTAIN"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "HS24-2611",
+     "expiry_in_days": 240,
+     "quantity": 300
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p25",
+   "seller": "hatsen",
+   "category": "Đạm thực vật và thực phẩm khô",
+   "product_name": "Hạt điều rang muối",
+   "brand": "Hạt Sen",
+   "manufacturer": "Công ty TNHH Hạt Sen Organic (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000251",
+   "pack_size": "200 g",
+   "ingredients_text": "Hạt điều, muối",
+   "warnings_text": "Sản xuất chung dây chuyền với đậu phộng: có thể chứa vết đậu phộng",
+   "storage_instructions": "Nơi khô ráo, đậy kín",
+   "diet_type": "VEGAN",
+   "price_vnd": 89000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "MAY_CONTAIN",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "HS25-2611",
+     "expiry_in_days": 200,
+     "quantity": 120
+    },
+    {
+     "batch_code": "HS25-2612",
+     "expiry_in_days": 230,
+     "quantity": 80
+    }
+   ],
+   "simulated": true,
+   "note": "Dùng demo khóa lô (UC16): khóa HS25-2611, lô HS25-2612 vẫn bán được",
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p26",
+   "seller": "hatsen",
+   "category": "Đạm thực vật và thực phẩm khô",
+   "product_name": "Mè đen rang",
+   "brand": "Hạt Sen",
+   "manufacturer": "Công ty TNHH Hạt Sen Organic (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000268",
+   "pack_size": "200 g",
+   "ingredients_text": "Mè đen 100%",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo, đậy kín",
+   "diet_type": "VEGAN",
+   "price_vnd": 42000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "HS26-2611",
+     "expiry_in_days": 360,
+     "quantity": 160
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p27",
+   "seller": "hatsen",
+   "category": "Đạm thực vật và thực phẩm khô",
+   "product_name": "Bột ngũ cốc dinh dưỡng",
+   "brand": "Hạt Sen",
+   "manufacturer": "Công ty TNHH Hạt Sen Organic (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000275",
+   "pack_size": "500 g",
+   "ingredients_text": "Yến mạch, gạo lứt, đậu nành, đậu xanh, mè đen, đường",
+   "warnings_text": "Chứa đậu nành. Có thể chứa vết gluten",
+   "storage_instructions": "Nơi khô ráo, đậy kín",
+   "diet_type": "VEGAN",
+   "price_vnd": 95000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "PRESENT",
+    "Gluten (lúa mì)": "MAY_CONTAIN"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "HS27-2611",
+     "expiry_in_days": 240,
+     "quantity": 90
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p28",
+   "seller": "hatsen",
+   "category": "Đồ uống",
+   "product_name": "Sữa đậu nành nguyên chất",
+   "brand": "Hạt Sen",
+   "manufacturer": "Công ty TNHH Hạt Sen Organic (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000282",
+   "pack_size": "1 lít",
+   "ingredients_text": "Nước, đậu nành (10%), đường, muối",
+   "warnings_text": "Chứa đậu nành",
+   "storage_instructions": "Bảo quản nơi khô ráo; sau khi mở để tủ lạnh, dùng trong 3 ngày",
+   "diet_type": "VEGAN",
+   "price_vnd": 32000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "PRESENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "HS28-2611",
+     "expiry_in_days": 150,
+     "quantity": 250
+    }
+   ],
+   "simulated": true,
+   "note": "Tên có chữ \"sữa\" nhưng là sản phẩm thực vật: kiểm tra bộ lọc không loại nhầm",
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p29",
+   "seller": "hatsen",
+   "category": "Đồ uống",
+   "product_name": "Sữa hạnh nhân không đường",
+   "brand": "Hạt Sen",
+   "manufacturer": "Công ty TNHH Hạt Sen Organic (mô phỏng)",
+   "origin": "Mỹ",
+   "barcode": "2000000000299",
+   "pack_size": "1 lít",
+   "ingredients_text": "Nước, hạnh nhân (2,5%), muối biển",
+   "warnings_text": "Chứa hạnh nhân",
+   "storage_instructions": "Bảo quản nơi khô ráo; sau khi mở để tủ lạnh, dùng trong 5 ngày",
+   "diet_type": "VEGAN",
+   "price_vnd": 85000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "HS29-2611",
+     "expiry_in_days": 180,
+     "quantity": 100
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p30",
+   "seller": "hatsen",
+   "category": "Đồ uống",
+   "product_name": "Trà hoa cúc khô",
+   "brand": "Hạt Sen",
+   "manufacturer": "Công ty TNHH Hạt Sen Organic (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000305",
+   "pack_size": "50 g",
+   "ingredients_text": "Hoa cúc khô 100%",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo, đậy kín",
+   "diet_type": "VEGAN",
+   "price_vnd": 45000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "HS30-2611",
+     "expiry_in_days": 400,
+     "quantity": 140
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p31",
+   "seller": "hatsen",
+   "category": "Đồ uống",
+   "product_name": "Nước dừa đóng hộp",
+   "brand": "Hạt Sen",
+   "manufacturer": "Công ty TNHH Hạt Sen Organic (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000312",
+   "pack_size": "330 ml",
+   "ingredients_text": "Nước dừa (100%)",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo; để tủ lạnh sau khi mở",
+   "diet_type": "VEGAN",
+   "price_vnd": 18000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "HS31-2611",
+     "expiry_in_days": 300,
+     "quantity": 500
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p32",
+   "seller": "hatsen",
+   "category": "Đồ uống",
+   "product_name": "Cà phê sữa hòa tan 3 trong 1",
+   "brand": "Hạt Sen",
+   "manufacturer": "Công ty TNHH Hạt Sen Organic (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000329",
+   "pack_size": "Hộp 10 gói x 16 g",
+   "ingredients_text": "Đường, cà phê hòa tan (15%), bột kem thực vật, sữa bột (5%)",
+   "warnings_text": "Chứa sữa",
+   "storage_instructions": "Nơi khô ráo, đậy kín",
+   "diet_type": "VEGETARIAN",
+   "price_vnd": 42000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "PRESENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "HS32-2611",
+     "expiry_in_days": 360,
+     "quantity": 200
+    }
+   ],
+   "simulated": true,
+   "note": "Bẫy cho bộ lọc: sản phẩm có sữa bột nên là VEGETARIAN, không lọt chế độ Vegan",
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p33",
+   "seller": "coba",
+   "category": "Bánh và đồ ăn vặt",
+   "product_name": "Bánh quy bơ sữa",
+   "brand": "Cô Ba",
+   "manufacturer": "Cơ sở Bếp Chay Cô Ba (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000336",
+   "pack_size": "200 g",
+   "ingredients_text": "Bột mì, đường, bơ (từ sữa), sữa bột, trứng gà, bột nở",
+   "warnings_text": "Chứa lúa mì, sữa và trứng",
+   "storage_instructions": "Nơi khô ráo, thoáng mát",
+   "diet_type": "VEGETARIAN",
+   "price_vnd": 38000,
+   "avoid_status": {
+    "Trứng": "PRESENT",
+    "Sữa": "PRESENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "PRESENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "CB33-2611",
+     "expiry_in_days": 90,
+     "quantity": 150
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p34",
+   "seller": "coba",
+   "category": "Bánh và đồ ăn vặt",
+   "product_name": "Bánh quy yến mạch thuần chay",
+   "brand": "Cô Ba",
+   "manufacturer": "Cơ sở Bếp Chay Cô Ba (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000343",
+   "pack_size": "180 g",
+   "ingredients_text": "Yến mạch, bột mì, dầu dừa, đường mía, chuối",
+   "warnings_text": "Chứa lúa mì",
+   "storage_instructions": "Nơi khô ráo, thoáng mát",
+   "diet_type": "VEGAN",
+   "price_vnd": 42000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "PRESENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "CB34-2611",
+     "expiry_in_days": 90,
+     "quantity": 130
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p35",
+   "seller": "coba",
+   "category": "Bánh và đồ ăn vặt",
+   "product_name": "Bánh tráng gạo nướng",
+   "brand": "Cô Ba",
+   "manufacturer": "Cơ sở Bếp Chay Cô Ba (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000350",
+   "pack_size": "150 g",
+   "ingredients_text": "Gạo, nước cốt dừa, mè, muối",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo, đậy kín",
+   "diet_type": "VEGAN",
+   "price_vnd": 28000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "CB35-2611",
+     "expiry_in_days": 120,
+     "quantity": 200
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p36",
+   "seller": "coba",
+   "category": "Bánh và đồ ăn vặt",
+   "product_name": "Kẹo mè đậu phộng",
+   "brand": "Cô Ba",
+   "manufacturer": "Cơ sở Bếp Chay Cô Ba (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000367",
+   "pack_size": "150 g",
+   "ingredients_text": "Mè, đậu phộng, đường mạch nha, đường",
+   "warnings_text": "Chứa đậu phộng",
+   "storage_instructions": "Nơi khô ráo, thoáng mát",
+   "diet_type": "VEGAN",
+   "price_vnd": 30000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "PRESENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "CB36-2611",
+     "expiry_in_days": 150,
+     "quantity": 180
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p37",
+   "seller": "coba",
+   "category": "Bánh và đồ ăn vặt",
+   "product_name": "Kẹo gừng mật ong",
+   "brand": "Cô Ba",
+   "manufacturer": "Cơ sở Bếp Chay Cô Ba (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000374",
+   "pack_size": "100 g",
+   "ingredients_text": "Gừng, đường, mật ong (10%)",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo, thoáng mát",
+   "diet_type": "VEGETARIAN",
+   "price_vnd": 35000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "PRESENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "CB37-2611",
+     "expiry_in_days": 150,
+     "quantity": 120
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p38",
+   "seller": "coba",
+   "category": "Bánh và đồ ăn vặt",
+   "product_name": "Chuối sấy giòn",
+   "brand": "Cô Ba",
+   "manufacturer": "Cơ sở Bếp Chay Cô Ba (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000381",
+   "pack_size": "100 g",
+   "ingredients_text": "Chuối, dầu dừa",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo, đậy kín",
+   "diet_type": "VEGAN",
+   "price_vnd": 32000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "CB38-2611",
+     "expiry_in_days": 120,
+     "quantity": 160
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p39",
+   "seller": "coba",
+   "category": "Bánh và đồ ăn vặt",
+   "product_name": "Bánh pía chay đậu xanh",
+   "brand": "Cô Ba",
+   "manufacturer": "Cơ sở Bếp Chay Cô Ba (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000398",
+   "pack_size": "Hộp 4 cái",
+   "ingredients_text": "Bột mì, đậu xanh, khoai môn, đường, dầu thực vật",
+   "warnings_text": "Chứa lúa mì. Có thể chứa vết trứng và sữa",
+   "storage_instructions": "Nơi khô ráo, thoáng mát",
+   "diet_type": "VEGAN",
+   "price_vnd": 68000,
+   "avoid_status": {
+    "Trứng": "MAY_CONTAIN",
+    "Sữa": "MAY_CONTAIN",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "PRESENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "CB39-2611",
+     "expiry_in_days": 60,
+     "quantity": 100
+    }
+   ],
+   "simulated": true,
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p40",
+   "seller": "coba",
+   "category": "Bánh và đồ ăn vặt",
+   "product_name": "Mứt gừng",
+   "brand": "Cô Ba",
+   "manufacturer": "Cơ sở Bếp Chay Cô Ba (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000404",
+   "pack_size": "200 g",
+   "ingredients_text": "Gừng, đường",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo, đậy kín",
+   "diet_type": "VEGAN",
+   "price_vnd": 40000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "CB40-2509",
+     "expiry_in_days": -20,
+     "quantity": 60
+    }
+   ],
+   "simulated": true,
+   "note": "Chỉ có lô ĐÃ HẾT HẠN: không được bán (§8 purchasable); dùng demo chặn lô hết hạn",
+   "expected_review": "APPROVED"
+  },
+  {
+   "key": "p41",
+   "seller": "coba",
+   "category": "Bánh và đồ ăn vặt",
+   "product_name": "Bánh quy bơ đậu phộng thuần chay",
+   "brand": "Cô Ba",
+   "manufacturer": "Cơ sở Bếp Chay Cô Ba (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000411",
+   "pack_size": "180 g",
+   "ingredients_text": "Bột mì, đường, dầu dừa, đậu phộng, bột nở",
+   "warnings_text": "Chứa lúa mì và đậu phộng",
+   "storage_instructions": "Nơi khô ráo, thoáng mát",
+   "diet_type": "VEGAN",
+   "price_vnd": 45000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "PRESENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "PRESENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm",
+    "Phiếu kết quả kiểm nghiệm"
+   ],
+   "batches": [
+    {
+     "batch_code": "CB41-2611",
+     "expiry_in_days": 90,
+     "quantity": 80
+    }
+   ],
+   "simulated": true,
+   "label_text_actual": "Thành phần: bột mì, đường, bơ, bột sữa, đậu phộng, bột nở. Chứa lúa mì, sữa, đậu phộng.",
+   "scenario": "Nhà bán khai VEGAN, nhãn thật ghi \"bột sữa\" và \"bơ\": OCR phải bật conflict_flag; moderator không được APPROVE (UC02, AD01)",
+   "expected_review": "REJECTED_OR_NEED_MORE"
+  },
+  {
+   "key": "p42",
+   "seller": "coba",
+   "category": "Đồ uống",
+   "product_name": "Trà atiso khô",
+   "brand": "Cô Ba",
+   "manufacturer": "Cơ sở Bếp Chay Cô Ba (mô phỏng)",
+   "origin": "Việt Nam",
+   "barcode": "2000000000428",
+   "pack_size": "100 g",
+   "ingredients_text": "Hoa atiso khô 100%",
+   "warnings_text": null,
+   "storage_instructions": "Nơi khô ráo, đậy kín",
+   "diet_type": "VEGAN",
+   "price_vnd": 50000,
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "ABSENT",
+    "Đậu nành": "ABSENT",
+    "Gluten (lúa mì)": "ABSENT"
+   },
+   "documents": [
+    "Bản tự công bố sản phẩm"
+   ],
+   "batches": [
+    {
+     "batch_code": "CB42-2611",
+     "expiry_in_days": 300,
+     "quantity": 90
+    }
+   ],
+   "simulated": true,
+   "scenario": "Thiếu phiếu kiểm nghiệm (giấy bắt buộc): moderator đặt NEED_MORE; nhà bán bổ sung rồi nộp lại (version 2)",
+   "expected_review": "NEED_MORE"
+  }
+ ]
+}

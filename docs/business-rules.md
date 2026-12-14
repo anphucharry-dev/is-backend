@@ -1,0 +1,182 @@
+# Business rules for the backend
+
+> Built from the Doc's ERD tab (§7–§9), the use cases UC01–UC18 and the activity diagrams, exported 2026-12-14.
+> Part A is copied word for word from the Doc. Part B lists every status column. Part C lists only the state changes the documents actually state, each with its source. Anything the documents do not say is in `open-issues.md` and must be asked, not guessed.
+
+## Part A. Rules from the ERD tab (verbatim)
+
+### **7. Normalisation check**
+
+**1NF — atomic values, no repeating groups.** Multi-valued facts have their own tables: addresses (ADDRESS), application rounds (SELLER_APPLICATION), requested categories (SELLER_SCOPE), documents (DOCUMENT), versions (PRODUCT_VERSION), label photos (VERSION_IMAGE), the values read from each photo (OCR_FIELD, one row per field instead of name/brand/ingredients columns in one blob), review rounds (VERSION_DECISION), batches (BATCH), batch reservations (STOCK_RESERVATION), delivery milestones (SHIPMENT_EVENT), evidence files (COMPLAINT_EVIDENCE) and staff roles (STAFF_ROLE). The ingredients to avoid are rows of VERSION_AVOID_STATUS, not columns such as egg_status or garlic_status, and the approved scope is rows of SELLER_SCOPE, not a list in one text column.
+
+**2NF — no partial dependency.** Each non-key attribute of an associative entity needs the whole key: CART_ITEM.quantity and price_at_add depend on (buyer, product); STOCK_RESERVATION.quantity and status on (line, batch); SELLER_SCOPE.scope_status on (round, category); REQUIRED_DOCUMENT.is_mandatory on (category, document type); ROLE_PERMISSION.max_amount on (role, permission); VERSION_AVOID_STATUS.status on (version, item); VERSION_DOCUMENT.linked_at, STAFF_ROLE.assigned_at likewise. All other entities have a single-column key.
+
+**3NF — no transitive dependency.** Facts that can be reached through a key are not copied, except the two keys listed in (d) below: the product of an order line is found through its version; the delivery fee of a shop order is its quote's fee; the buyer of a complaint or review is found through SHOP_ORDER → ORDER → BUYER; the goods total of a shop order is the sum of its lines; the available quantity of a batch is quantity_on_hand minus its RESERVED reservations; the actual delivery time is the DELIVERED event; report figures (UC10) are queries, not tables.
+
+Deliberate choices that look like redundancy but are not: (a) ship_name/phone/address in ORDER, unit_price and version_id in ORDER_LINE, and the legal details in SELLER_APPLICATION are historical facts at the time they were submitted, not copies of current values; SELLER keeps the values of the last approved round so that the current shop profile is read in one place. (b) Status columns (selling_status, review_status, SHOP_ORDER.status, SHIPMENT.status, REFUND.status) and the flags staff_hidden and is_locked store the current state for fast filtering (NFR-018), while SELLER_DECISION, VERSION_DECISION, MEASURE, SHIPMENT_EVENT, PAYMENT_TXN and AUDIT_LOG keep the history; both are written in the same transaction. (c) ORDER_LINE stores version_id but not product_id or batch_id, because the product follows from the version and the batches from STOCK_RESERVATION; this keeps ORDER_LINE in BCNF. (d) Two foreign keys are kept on purpose although they can be reached through another key: SHOP_ORDER.seller_id (also reachable through quote_id → DELIVERY_QUOTE.seller_id) and DELIVERY_QUOTE.buyer_id (also reachable through address_id → ADDRESS.buyer_id). They let a seller's order list and a buyer's quote list be read without a join. This is controlled redundancy: section 8 requires a shop order, its quote and the address to have the same buyer and seller, so the copies cannot disagree.
+
+### **8. Integrity rules the diagram cannot show**
+
+  - Purchasable product: the seller is ACTIVE, the product's category is GRANTED in the seller's current scope, the product is neither seller_hidden nor staff_hidden, its latest submitted version (the highest version_no with submitted_at set) is APPROVED, so editing ingredients, diet type or label takes it off sale until the new version is approved (FR-016), and at least one batch is unlocked, not expired and has available quantity > 0. Search (UC03) and order confirmation (UC05) both re-check this.
+  - Dietary filter (UC03). Vegan mode shows only versions with diet_type = VEGAN where every AVOID_ITEM with is_animal_product = TRUE is ABSENT or MAY_CONTAIN; MAY_CONTAIN is shown with a warning. Non-vegan mode also shows VEGETARIAN products. For each ingredient the buyer ticks to avoid, only ABSENT passes. UNKNOWN or a missing row never passes an exclusion filter.
+  - Submission of a version (UC02) needs: at least a FRONT and an INGREDIENTS photo, and one VERSION_AVOID_STATUS row for each active mandatory AVOID_ITEM. A version can be APPROVED only with a VERSION_DOCUMENT link to a VALID document for each mandatory document type of its category (REQUIRED_DOCUMENT); the system lists any missing one at submission, and the moderator sets the version NEED_MORE until it is supplied, so it is never sold without it. A label_conflict row sends the version to the moderator with a warning. A version with diet_type = VEGAN cannot be APPROVED while any AVOID_ITEM with is_animal_product = TRUE is PRESENT (UC02: declared vegan but the label shows milk powder).
+  - At most one PENDING version per product and one PENDING application round per seller. Submitting a new one marks the older pending one SUPERSEDED. A decision is accepted only for the current pending version or round (AD01, AD06). When a version is APPROVED, the product's previous APPROVED version becomes SUPERSEDED, so a product has at most one APPROVED version; order lines keep pointing to the version that was bought.
+  - An application round can be APPROVED only when the seller holds every DOCUMENT_TYPE whose seller_requirement is ALL or matches the round's business_type, VALID and unexpired. valid_until is the earliest expiry among them. When one expires, the system writes AUTO_SUSPEND with trigger_document_id, and selling_status becomes TEMP_SUSPENDED; a moderator records RESTORE once a valid replacement is checked.
+  - A shop order uses one DELIVERY_QUOTE with status QUOTED, expires_at in the future, the same buyer, address and seller, and a cart_signature equal to its lines. Otherwise the buyer must get a new quote.
+  - STOCK_RESERVATION: each batch belongs to the product of the line's version, the reserved quantities of a line add up to its quantity, and no batch goes below zero. A CANCEL_PENDING shop order keeps its reservations until the waybill cancellation is confirmed; a valid cancellation sets them RELEASED, delivery sets them FULFILLED, each once.
+  - ORDER.request_key, DELIVERY_QUOTE.request_ref, PAYMENT_TXN.request_ref and SHIPMENT.request_ref are unique and saved before sending, so a resubmitted request returns the record already created. partner_ref, gateway_ref and waybill_code are unique when present, so a duplicate answer is recorded once.
+  - A payment that arrives after cancellation keeps the shop order CANCELLED and opens a REFUND in UNDER_REVIEW. REFUND.amount ≤ amount collected − amount already refunded for that shop order; the amount collected is the sum of its lines (quantity × unit_price) plus its quote's fee, counted only when the order's CHARGE transaction is SUCCESS (payment_method ONLINE) or, for a COD order, when the shop order is DELIVERED. A COD order has no CHARGE transaction; a refund after delivery is still paid out as a PAYMENT_TXN (REFUND). A REFUND becomes COMPLETED only when a linked PAYMENT_TXN (REFUND) is SUCCESS. PAYMENT_TXN.refund_id is set exactly when txn_type = REFUND, and that refund's shop order belongs to the transaction's ORDER. Order lifecycle (decided 2026-12-14): an ONLINE order whose CHARGE is not SUCCESS within 30 minutes of placed_at is CANCELLED by SYSTEM and its reservations RELEASED; the shop can ACCEPT an ONLINE shop order only after the CHARGE is SUCCESS, a COD shop order at once. The shop order becomes SHIPPING at the PICKED_UP milestone. The buyer can cancel at once while it is PLACED, or ACCEPTED with no waybill; ACCEPTED with a waybill goes CANCEL_PENDING until the partner confirms the waybill cancellation; from SHIPPING on there is no cancellation, only a complaint (UC09) or refund (UC15). A DELIVERED shop order becomes COMPLETED when the buyer confirms receipt, or by SYSTEM 3 days after the DELIVERED event.
+  - A refund or measure above the authority of support staff (ROLE_PERMISSION.max_amount, or a permission they do not hold) is set ESCALATED and decided by the administrator. A MEASURE sets exactly one of product_id (HIDE_PRODUCT) or batch_id (LOCK_BATCH); applying or lifting it updates staff_hidden or is_locked in the same transaction.
+  - Rows that reach the same owner by two paths must agree: an order line's version belongs to a product of the shop order's seller; a document linked through VERSION_DOCUMENT is owned by the product's seller and its type applies_to PRODUCT; SELLER_DECISION.application_id, SELLER_DECISION.trigger_document_id and DOCUMENT.application_id belong to the same seller as the row. If COMPLAINT.line_id is set, the line belongs to the complaint's shop order. If REFUND.complaint_id is set, the complaint is about the same shop order. PRODUCT_REVIEW is allowed only when the shop order is COMPLETED and it is written by the buyer of its order.
+  - On-time delivery (UC10) counts only shipments with promised_at and a DELIVERED event; the seller-caused cancellation rate counts shop orders with cancelled_by = SELLER or status REJECTED.
+  - Staff actions require the matching PERMISSION through one of the staff member's roles. Every approve, reject, suspend, restore, measure, refund decision or price change also writes an AUDIT_LOG row; the affected user is told through the DFD output flows. AUDIT_LOG accepts inserts only, with a CHECK that the actor FK matches actor_type.
+
+### **9. Decisions and remaining notes**
+
+These points record what the group decided where the Google Doc, the Canva deck and the use cases differed, and what is deliberately left out of the database.
+
+  - **Who approves a seller.** The moderator decides (UC01, AD06, DFD 1.3). The model has seven external actors, as in the context diagram and DFD; there is no separate verification-source actor. The moderator looks up public registers and records the source in DOCUMENT.verify_source.
+  - **Automatic suspension.** An expired mandatory document leads to an automatic TEMPORARY suspension (AUTO_SUSPEND, staff_id NULL). A permanent suspension is made by the administrator only (UC18).
+  - **Dietary filter.** Vegan / Non-vegan mode plus a list of ingredients to avoid (UC02, UC03, YC-03, FR-013, FR-019), stored in AVOID_ITEM and VERSION_AVOID_STATUS. The name "Non-vegan" means vegetarian products that may contain egg, milk or honey, not meat; diet_type uses VEGAN / VEGETARIAN.
+  - **Scope. Only packaged, shelf-stable food is sold, so CATEGORY has no frozen or chilled category. As on Shopee, a seller needs a category licence (SELLER_SCOPE, granted by the moderator) before listing in a category, and each product still needs its own documents (VERSION_DOCUMENT). A problem product is hidden at product level, as Shopee locks a listing, and a batch is locked on its own (UC16; DFD 6.3 and W62 use the same wording).**
+  - **Pack sizes.** Each pack size is a separate PRODUCT, because price, stock and label differ by size.
+  - **Table names.** ORDER is a reserved word in SQL (ORDER BY). The logical model keeps the name ORDER; the physical table is created as ORDERS, and the foreign keys keep the name order_id.
+  - **Not stored as entities. A separate cart header (one cart per buyer), saved filter preferences (UC03 applies filters per search), report tables (UC10 figures are queries), notifications (DFD output flows with no data store), and the cancellation policy and partner settings of D6 (fixed business rules in section 8 and application configuration; Shopee also applies fixed cancellation rules by order status).**
+
+## Part B. Status and type columns (all ENUMs in schema.sql)
+
+| Column | Values and notes |
+|---|---|
+| BUYER.account_status | ACTIVE / LOCKED (FR-039) |
+| SELLER.business_type | HOUSEHOLD / ENTERPRISE. As above |
+| SELLER.selling_status | PENDING / ACTIVE / TEMP_SUSPENDED / SUSPENDED / REJECTED |
+| SELLER_APPLICATION.business_type | HOUSEHOLD / ENTERPRISE; decides the mandatory seller documents |
+| SELLER_APPLICATION.status | PENDING / NEED_MORE / APPROVED / REJECTED / SUPERSEDED |
+| SELLER_SCOPE.scope_status | REQUESTED / GRANTED / REFUSED |
+| SELLER_DECISION.decision_type | APPROVE / REQUEST_MORE / REJECT / AUTO_SUSPEND / SUSPEND / RESTORE |
+| DOCUMENT_TYPE.applies_to | SELLER / PRODUCT |
+| DOCUMENT_TYPE.seller_requirement | For SELLER types: NONE / ALL / HOUSEHOLD / ENTERPRISE, i.e. which sellers must hold it |
+| DOCUMENT.check_status | UNCHECKED / VALID / INVALID / EXPIRED |
+| PRODUCT_VERSION.diet_type | VEGAN / VEGETARIAN |
+| PRODUCT_VERSION.review_status | DRAFT / PENDING / NEED_MORE / APPROVED / REJECTED / SUPERSEDED |
+| VERSION_IMAGE.face | FRONT / INGREDIENTS / BARCODE / OTHER |
+| OCR_FIELD.field_name | NAME / BRAND / PACK_SIZE / INGREDIENTS / WARNING / VEGAN_CLAIM / BARCODE |
+| OCR_FIELD.read_status | READ / UNREADABLE (kept as "unknown", never guessed) |
+| VERSION_DECISION.decision_type | APPROVE / REQUEST_MORE / REJECT |
+| VERSION_AVOID_STATUS.status | PRESENT / MAY_CONTAIN / ABSENT / UNKNOWN, declared by the seller |
+| DELIVERY_QUOTE.status | AWAITING / QUOTED / FAILED / EXPIRED |
+| ORDER.payment_method | ONLINE / COD, chosen at checkout. COD is collected by the delivery partner on delivery |
+| SHOP_ORDER.status | PLACED / ACCEPTED / REJECTED / SHIPPING / DELIVERED / COMPLETED / CANCEL_PENDING / CANCELLED |
+| SHOP_ORDER.cancelled_by | BUYER / SELLER / SYSTEM / STAFF. Required when CANCELLED (FR-038) |
+| STOCK_RESERVATION.status | RESERVED / RELEASED / FULFILLED |
+| PAYMENT_TXN.txn_type | CHARGE / REFUND |
+| PAYMENT_TXN.send_status | NOT_SENT / SENT / SEND_FAILED |
+| PAYMENT_TXN.result_status | PENDING / SUCCESS / FAILED / NEEDS_CHECK |
+| SHIPMENT.send_status | NOT_SENT / SENT / SEND_FAILED |
+| SHIPMENT.status | REQUESTED / CREATED / IN_TRANSIT / DELIVERED / FAILED / CANCEL_REQUESTED / CANCELLED |
+| SHIPMENT_EVENT.milestone | PICKED_UP / IN_TRANSIT / DELIVERED / FAILED / CANCELLED |
+| SHIPMENT_EVENT.source | PARTNER / SELLER (entered manually) / SIMULATED (demo) |
+| COMPLAINT.issue_type | WRONG_DESCRIPTION / INGREDIENT / DAMAGED / NOT_RECEIVED / OTHER |
+| COMPLAINT.status | OPEN / NEED_EVIDENCE / AWAITING_SELLER / ESCALATED / RESOLVED / CLOSED |
+| COMPLAINT.verification | UNVERIFIED / CONFIRMED / NOT_CONFIRMED. Default UNVERIFIED |
+| COMPLAINT_EVIDENCE.submitted_by | BUYER / SELLER / STAFF |
+| MEASURE.action | HIDE_PRODUCT / LOCK_BATCH |
+| MEASURE.status | PROPOSED / ESCALATED / APPLIED / REJECTED / LIFTED |
+| REFUND.status | UNDER_REVIEW / ESCALATED / APPROVED / REJECTED / COMPLETED / FAILED |
+| AUDIT_LOG.actor_type | BUYER / SELLER / STAFF / SYSTEM / PARTNER |
+
+## Part C. State changes the documents state
+
+Each line is `FROM → TO : trigger (source)`. A change that is not listed here is not specified. Do not add one without asking (see open-issues.md).
+
+### SELLER_APPLICATION.status and SELLER.selling_status (UC01, AD06, UC18, ERD §8–§9)
+- new round → PENDING : every submit or resubmit (also after NEED_MORE) creates a new SELLER_APPLICATION round with round_no + 1 (ERD §3, UC01). A new submission marks an older PENDING round SUPERSEDED (§8).
+- PENDING → APPROVED / NEED_MORE / REJECTED : moderator decision APPROVE / REQUEST_MORE / REJECT, written as SELLER_DECISION (UC01, AD06). APPROVE requires every DOCUMENT_TYPE whose seller_requirement is ALL or matches business_type, VALID and unexpired (§8).
+- SELLER.selling_status PENDING → ACTIVE when a round is APPROVED; SELLER keeps the values of the last approved round (§7a).
+- SELLER.selling_status → REJECTED when the round is REJECTED: inferred from the enum name only. A REJECTED seller may submit a new round (Decisions 2026-12-14, #7).
+- ACTIVE → TEMP_SUSPENDED : a mandatory document expires; system writes SELLER_DECISION AUTO_SUSPEND with trigger_document_id and staff_id NULL (§8, §9, UC18).
+- TEMP_SUSPENDED → ACTIVE : moderator records RESTORE once a valid replacement document is checked (§8).
+- → SUSPENDED : administrator only, never automatic (UC18, §9). SUSPENDED → ACTIVE : administrator RESTORE (UC18).
+- Each SELLER_SCOPE row: REQUESTED → GRANTED / REFUSED by the moderator. A product may be listed only in a GRANTED category (§8, §9).
+
+### PRODUCT_VERSION.review_status (UC02, AD01, §8)
+- DRAFT → PENDING : seller submits. Needs at least a FRONT and an INGREDIENTS photo and one VERSION_AVOID_STATUS row per active mandatory AVOID_ITEM. submitted_at is set here.
+- PENDING → APPROVED / NEED_MORE / REJECTED : moderator decision (VERSION_DECISION). APPROVED needs a VALID linked document for each mandatory REQUIRED_DOCUMENT of the category; VEGAN cannot be APPROVED while an animal item is PRESENT. A missing mandatory document → NEED_MORE.
+- PENDING → SUPERSEDED : a newer version is submitted. APPROVED → SUPERSEDED : a newer version of the same product is APPROVED (at most one APPROVED).
+- Purchasable only while the LATEST SUBMITTED version is APPROVED, so a new submission takes the product off sale (FR-016). A price change does not need re-review (UC04).
+- OCR never approves anything and never infers "vegan" from a photo; unreadable fields stay UNREADABLE/unknown (OCR_FIELD, Tab 9).
+
+### DOCUMENT.check_status (§8, UC01)
+- UNCHECKED → VALID / INVALID : moderator check, source written in verify_source. VALID → EXPIRED : expiry_date passes (triggers AUTO_SUSPEND if it is a mandatory seller document).
+
+### DELIVERY_QUOTE.status (UC12, §8)
+- AWAITING → QUOTED (fee set) / FAILED. QUOTED → EXPIRED after expires_at. A shop order needs a QUOTED, unexpired quote with the same buyer, address, seller and cart_signature.
+
+### Payment method and SHOP_ORDER.status (UC05, UC06, UC07, UC13, UC14; decided by Phuc 2026-12-14, written into ERD §8)
+- ORDER.payment_method is ONLINE or COD, chosen at checkout (UC05 step 4). One method per ORDER (all its shop orders).
+- (confirm) → PLACED : UC05 creates one shop order per seller and reserves stock in the same transaction; ORDER.request_key makes a resubmit return the same order.
+- **ONLINE:** one CHARGE PAYMENT_TXN for the ORDER (UC06). If the CHARGE is not SUCCESS within **30 minutes** of placed_at, every shop order of the ORDER → CANCELLED (cancelled_by SYSTEM) and its reservations → RELEASED. The shop can ACCEPT only after the CHARGE is SUCCESS.
+- **COD:** no CHARGE transaction (UC06 is skipped). The shop can ACCEPT at once. The delivery partner collects the money on delivery; the money counts as collected when the shop order is DELIVERED. A refund after delivery is still paid out as a PAYMENT_TXN (REFUND).
+- PLACED → ACCEPTED : shop accepts (UC07). PLACED → REJECTED : shop rejects with reject_reason (UC07).
+- ACCEPTED → SHIPPING : at the PICKED_UP shipment milestone. SHIPPING → DELIVERED : DELIVERED milestone.
+- DELIVERED → COMPLETED : the buyer confirms receipt, or SYSTEM after **3 days** from the DELIVERED event. A PRODUCT_REVIEW needs COMPLETED (UC14).
+- **Buyer cancellation (UC13):**
+  - PLACED → CANCELLED at once.
+  - ACCEPTED with no waybill (no SHIPMENT with a waybill_code) → CANCELLED at once.
+  - ACCEPTED with a waybill → CANCEL_PENDING; the SHIPMENT goes CANCEL_REQUESTED; partner confirms → CANCELLED, partner refuses → back to ACCEPTED. Reservations are kept while CANCEL_PENDING.
+  - SHIPPING, DELIVERED, COMPLETED → no cancellation; only a complaint (UC09) or refund (UC15).
+  - Every cancellation sets cancelled_by and cancel_reason and releases the reservations exactly once.
+- Money already collected on a CANCELLED or REJECTED shop order (ONLINE paid, or a payment arriving after cancellation) opens a REFUND in UNDER_REVIEW (UC06, §8).
+- Not decided: what happens to a COD shop order when delivery FAILS (see open-issues.md).
+
+### STOCK_RESERVATION.status (§8)
+- RESERVED → RELEASED (valid cancellation) or RESERVED → FULFILLED (delivery), each exactly once. Available = quantity_on_hand − RESERVED quantities; never below zero.
+
+### SHIPMENT (UC07, UC08, UC13)
+- status REQUESTED → CREATED (waybill_code from partner) → IN_TRANSIT → DELIVERED or FAILED; CANCEL_REQUESTED → CANCELLED when the partner confirms. send_status NOT_SENT → SENT / SEND_FAILED. Each milestone is a SHIPMENT_EVENT with source PARTNER, SELLER (manual) or SIMULATED (demo).
+
+### PAYMENT_TXN (UC06, UC15)
+- send_status NOT_SENT → SENT / SEND_FAILED. result_status PENDING → SUCCESS / FAILED, or NEEDS_CHECK while awaiting reconciliation. request_ref saved before sending; gateway_ref unique, a duplicate answer recorded once.
+
+### REFUND.status (UC15, UC16, §8)
+- created UNDER_REVIEW → APPROVED / REJECTED, or ESCALATED when above the support staff's max_amount or permission; the administrator then decides. APPROVED → COMPLETED only when a linked REFUND transaction is SUCCESS; → FAILED when it fails. amount ≤ collected − already refunded.
+
+### MEASURE.status (UC16, §8)
+- PROPOSED → APPLIED / REJECTED, or ESCALATED above authority (administrator decides). APPLIED → LIFTED. Applying or lifting sets PRODUCT.staff_hidden or BATCH.is_locked in the same transaction.
+
+### COMPLAINT.status (UC09)
+- Values: OPEN / NEED_EVIDENCE / AWAITING_SELLER / ESCALATED / RESOLVED / CLOSED. UC09 describes the steps (evidence, seller explanation as an «extend», escalation to the administrator); the exact transition table is NOT written down (open issue). verification defaults to UNVERIFIED.
+
+## Part D. Permissions
+- Staff roles: Moderator, Support, Administrator (ROLE). A staff action needs the matching PERMISSION through one of the staff member's roles; ROLE_PERMISSION.max_amount limits refunds (§8). Only one permission code is named in the docs (REFUND_APPROVE); the proposed full catalogue is in db/seed/01_roles_permissions.sql (Decisions 2026-12-14, #9, approved).
+- Buyers and sellers are separate account tables (BUYER, SELLER) with their own login email; staff are in STAFF.
+- Every approve, reject, suspend, restore, measure, refund decision or price change writes an AUDIT_LOG row in the same transaction. AUDIT_LOG is append-only (BEFORE UPDATE/DELETE triggers in schema.sql).
+
+## Decisions 2026-12-14
+
+Decided by Phuc on 2026-12-14. These close the matching items in open-issues.md.
+
+- **A. Product version submission with missing documents** (conflict inside erd.md: relationship #36 vs §8). §8 wins: a version can be submitted without every mandatory document of its category; the system lists the missing ones at submission and the moderator sets the version NEED_MORE until they are supplied. It can never be APPROVED without them.
+- **#6. NEED_MORE on a product version.** The seller does not edit the NEED_MORE version. Resubmitting creates a new version with version_no + 1; the NEED_MORE version becomes SUPERSEDED.
+- **#7. Rejected seller.** A seller whose selling_status is REJECTED may submit a new application round (round_no + 1).
+- **#9. Permission catalogue.** Drafted in db/seed/01_roles_permissions.sql. Support may approve refunds up to 500 000 VND (ROLE_PERMISSION.max_amount); above that the refund is ESCALATED to the administrator. Approved 2026-12-14 (see #10a, #10b).
+- **#10. Seed data.** CATEGORY, DOCUMENT_TYPE, REQUIRED_DOCUMENT and AVOID_ITEM rows drafted from background.md in db/seed/02_reference_data.sql. Approved 2026-12-14 (see #10a, #10b).
+- **#12. Notifications.** No table. The backend calls a single function notify(recipient, event, payload) that only writes a log line in the demo.
+- **#13. Image search.** M3 implements text search plus barcode lookup only. Image-vector similarity (VERSION_IMAGE.image_vector) is not built; image_vector stays NULL.
+- **B1. Pending seller and products.** A seller whose selling_status is PENDING may create DRAFT product versions. Submitting a version (DRAFT → PENDING) requires selling_status ACTIVE and the product's category GRANTED in the seller's current scope.
+- **B2. Active seller submitting a new round.** An ACTIVE seller who submits a new application round stays ACTIVE; SELLER keeps the legal details and scope of the last APPROVED round until the new round is APPROVED. If the new round gets NEED_MORE or REJECTED, the seller stays ACTIVE on the old data.
+- **#10a. Facility food-safety certificate (platform rule).** "Giấy chứng nhận cơ sở đủ điều kiện ATTP" is a mandatory seller document for ENTERPRISE sellers (DOCUMENT_TYPE.seller_requirement = ENTERPRISE, has_expiry). This is a platform rule, stricter than NĐ 15/2018 Điều 12; HOUSEHOLD sellers stay exempt. Its expiry drives the ACTIVE → TEMP_SUSPENDED rule for enterprises.
+- **#10b. Ngũ vị tân.** Hành, tỏi, hẹ, kiệu are all mandatory AVOID_ITEMs: every submitted version declares each of them.
+- **#9/#10 seed approved** with the two changes above (db/seed/).
+
+- **Time convention.** DATETIME columns hold Vietnam wall-clock time without zone (UTC+7, no daylight saving); the app's MySQL sessions run with time_zone +07:00 and the seed files compute the time from UTC_TIMESTAMP(). Every datetime in an API response is ISO 8601 with its offset (2026-12-14T21:42:05+07:00); date-only fields (expiry_date, valid_until, ...) stay YYYY-MM-DD and are Vietnam calendar dates. Datetimes sent to the API must carry an offset. Scheduled jobs (30-minute auto-cancel, 3-day auto-complete, document expiry) use the same clock (app/core/clock.py): deadlines are computed from clock.now() / clock.today() against the stored values.
+- **API errors.** Every endpoint declares in OpenAPI its 401/403/404/409/422 responses with every error.code it can return; tests fail if the API returns an undeclared code.
+- **Roadmap (7 milestones).** Extends the M1–M3 split above to seven milestones; M1–M3 stay as they were.
+  - M1 = UC11 + UC01, with authentication for buyer, seller and staff, permissions and audit.
+  - M2 = UC02 + UC04.
+  - M3 = UC03 (text search and barcode lookup, #13).
+  - M4 = UC12 + UC05.
+  - M5 = UC06 + UC07 + UC08 + UC13, with two scheduled jobs: cancel an ONLINE order whose CHARGE is not SUCCESS 30 minutes after placed_at (shop orders CANCELLED by SYSTEM, reservations RELEASED), and complete a DELIVERED shop order 3 days after the DELIVERED event (§ order lifecycle above).
+  - M6 = UC14 + UC09 + UC15 + UC16.
+  - M7 = UC17 + UC18 + UC10, with the scheduled job for expired documents (ACTIVE → TEMP_SUSPENDED, AUTO_SUSPEND).
+  - Rule: a milestone is finished only when its tests pass, together with every earlier milestone's tests. Work on the next milestone starts only after that.

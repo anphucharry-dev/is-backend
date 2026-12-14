@@ -1,0 +1,148 @@
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+
+class AppError(Exception):
+    """A business error returned to the client as {"error": {code, message, details}}."""
+
+    status_code = 400
+
+    def __init__(self, code: str, message: str, details: Any = None, status_code: int | None = None):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.details = details
+        if status_code is not None:
+            self.status_code = status_code
+
+
+class NotFound(AppError):
+    status_code = 404
+
+
+class Unauthorized(AppError):
+    status_code = 401
+
+
+class Forbidden(AppError):
+    status_code = 403
+
+
+class Conflict(AppError):
+    status_code = 409
+
+
+class Invalid(AppError):
+    status_code = 422
+
+
+# Every error.code the API returns, with its HTTP status and a sample message for the OpenAPI docs.
+# tests/unit/test_openapi_errors.py checks this against every raise site in app/.
+ERROR_CODES: dict[str, tuple[int, str]] = {
+    # authentication (app/modules/auth)
+    "NOT_AUTHENTICATED": (401, "Bạn cần đăng nhập."),
+    "INVALID_TOKEN": (401, "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."),
+    "INVALID_CREDENTIALS": (401, "Email hoặc mật khẩu không đúng."),
+    "WRONG_ACCOUNT_KIND": (403, "Tài khoản này không dùng được chức năng này."),
+    "ACCOUNT_LOCKED": (403, "Tài khoản đã bị khóa."),
+    "ACCOUNT_INACTIVE": (403, "Tài khoản nhân viên đã ngừng hoạt động."),
+    "PERMISSION_DENIED": (403, "Bạn không có quyền thực hiện thao tác này."),
+    # UC11 buyer account
+    "WRONG_PASSWORD": (403, "Mật khẩu hiện tại không đúng."),
+    "EMAIL_TAKEN": (409, "Email đã được dùng cho một tài khoản khác."),
+    "ADDRESS_NOT_FOUND": (404, "Không tìm thấy địa chỉ."),
+    "ADDRESS_IN_USE": (409, "Địa chỉ đã được dùng để báo phí giao hàng nên không xóa được."),
+    # UC01 seller side
+    "SHOP_NAME_TAKEN": (409, "Tên shop đã có người dùng."),
+    "ACCOUNT_TAKEN": (409, "Email hoặc tên shop vừa được đăng ký."),
+    "UNKNOWN_DOCUMENT_TYPE": (422, "Loại giấy tờ không tồn tại."),
+    "WRONG_DOCUMENT_KIND": (422, "Giấy tờ này là giấy tờ sản phẩm, không nộp trong hồ sơ nhà bán."),
+    "EXPIRY_REQUIRED": (422, "Loại giấy này cần ngày hết hạn."),
+    "EXPIRY_BEFORE_ISSUE": (422, "Ngày hết hạn trước ngày cấp."),
+    "BAD_FILE_INDEX": (422, "Không có tệp tương ứng với giấy tờ."),
+    "UNKNOWN_CATEGORY": (422, "Danh mục không tồn tại."),
+    "BAD_FILE_TYPE": (422, "Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP."),
+    "BAD_FILE_SIZE": (422, "Tệp rỗng hoặc quá lớn."),
+    # UC01 moderator side
+    "APPLICATION_NOT_FOUND": (404, "Không tìm thấy hồ sơ."),
+    "APPLICATION_NOT_PENDING": (409, "Hồ sơ này không còn chờ xét; hãy mở vòng hồ sơ hiện tại."),
+    "MISSING_MANDATORY_DOCUMENTS": (409, "Nhà bán chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn."),
+    "TAX_CODE_TAKEN": (409, "Mã số thuế đã thuộc về một nhà bán khác."),
+    "SCOPE_DECISION_REQUIRED": (422, "Cần quyết định cấp hoặc từ chối cho đúng từng danh mục nhà bán xin."),
+    "NO_CATEGORY_GRANTED": (422, "Duyệt hồ sơ cần cấp ít nhất một danh mục."),
+    "SCOPES_ONLY_ON_APPROVE": (422, "Chỉ cấp phạm vi danh mục khi duyệt."),
+    "DOCUMENT_NOT_FOUND": (404, "Không tìm thấy giấy tờ."),
+    "DOCUMENT_ALREADY_CHECKED": (409, "Giấy tờ này đã được kiểm tra."),
+    "DOCUMENT_EXPIRED": (409, "Giấy tờ đã hết hạn, không thể xác nhận hợp lệ."),
+    # document file download
+    "FILE_NOT_FOUND": (404, "Không tìm thấy tệp của giấy tờ này."),
+}
+
+# Errors of the auth dependencies in app/modules/auth/deps.py, per account kind.
+AUTH_BUYER = ("NOT_AUTHENTICATED", "INVALID_TOKEN", "WRONG_ACCOUNT_KIND", "ACCOUNT_LOCKED")
+AUTH_SELLER = ("NOT_AUTHENTICATED", "INVALID_TOKEN", "WRONG_ACCOUNT_KIND")
+AUTH_STAFF = ("NOT_AUTHENTICATED", "INVALID_TOKEN", "WRONG_ACCOUNT_KIND", "ACCOUNT_INACTIVE")
+VALIDATION = "VALIDATION_ERROR"  # request body/params rejected by pydantic; details lists the fields
+_VALIDATION_MESSAGE = "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu."
+_STATUS_TITLE = {401: "Chưa đăng nhập hoặc phiên không hợp lệ", 403: "Không được phép", 404: "Không tìm thấy",
+                 409: "Xung đột với trạng thái hiện tại", 422: "Dữ liệu không hợp lệ"}
+
+
+class ErrorBody(BaseModel):
+    code: str = Field(description="Mã lỗi ổn định để client xử lý; xem danh sách trong mô tả của từng response.")
+    message: str = Field(description="Thông báo tiếng Việt cho người dùng.")
+    details: Any = Field(None, description="Chi tiết tùy mã lỗi (vd. danh sách trường sai, giấy tờ còn thiếu).")
+
+
+class ErrorOut(BaseModel):
+    error: ErrorBody
+
+
+def error_responses(*codes: str) -> dict[int | str, dict[str, Any]]:
+    """OpenAPI `responses` for a route: one entry per HTTP status, listing its error codes,
+    each with an example. Pass VALIDATION for routes that take a body or parameters."""
+    by_status: dict[int, list[str]] = {}
+    for code in dict.fromkeys(codes):
+        status = 422 if code == VALIDATION else ERROR_CODES[code][0]
+        by_status.setdefault(status, []).append(code)
+    responses: dict[int | str, dict[str, Any]] = {}
+    for status in sorted(by_status):
+        examples = {}
+        for code in by_status[status]:
+            message = _VALIDATION_MESSAGE if code == VALIDATION else ERROR_CODES[code][1]
+            details = [{"field": "email", "message": "value is not a valid email address"}] if code == VALIDATION else None
+            examples[code] = {"summary": message, "value": {"error": {"code": code, "message": message, "details": details}}}
+        listing = "\n".join(f"- `{c}`: {examples[c]['summary']}" for c in by_status[status])
+        responses[status] = {"model": ErrorOut, "description": f"{_STATUS_TITLE[status]}. Mã lỗi:\n{listing}",
+                             "content": {"application/json": {"examples": examples}}}
+    return responses
+
+
+def declared_error_codes(spec: dict, path: str, method: str) -> dict[int, set[str]]:
+    """Error codes an OpenAPI spec declares for one operation, by HTTP status."""
+    op = spec["paths"][path][method.lower()]
+    return {int(s): set(r.get("content", {}).get("application/json", {}).get("examples", {}))
+            for s, r in op.get("responses", {}).items() if s.startswith("4")}
+
+
+def _body(code: str, message: str, details: Any = None) -> dict:
+    return {"error": {"code": code, "message": message, "details": details}}
+
+
+def install_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(AppError)
+    async def _app_error(_: Request, exc: AppError):
+        return JSONResponse(status_code=exc.status_code, content=_body(exc.code, exc.message, exc.details))
+
+    @app.exception_handler(RequestValidationError)
+    async def _validation(_: Request, exc: RequestValidationError):
+        # UC11 alt flow: "name the fields to correct"
+        fields = [
+            {"field": ".".join(str(p) for p in err["loc"] if p != "body"), "message": err["msg"]}
+            for err in exc.errors()
+        ]
+        return JSONResponse(status_code=422, content=_body(VALIDATION, _VALIDATION_MESSAGE, fields))
