@@ -95,3 +95,26 @@ class PaymentTxn(Base):
     is_simulated: Mapped[bool] = mapped_column(Boolean)
     requested_at: Mapped[datetime] = mapped_column(DateTime)
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class Shipment(Base):
+    __tablename__ = "shipment"
+    shipment_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    shop_order_id: Mapped[int] = mapped_column(ForeignKey("shop_order.shop_order_id"))
+    request_ref: Mapped[str] = mapped_column(String(64))
+    waybill_code: Mapped[str | None] = mapped_column(String(50))
+    partner_name: Mapped[str] = mapped_column(String(100))
+    send_status: Mapped[str] = mapped_column(String(11))
+    promised_at: Mapped[datetime | None] = mapped_column(DateTime)
+    status: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class ShipmentEvent(Base):
+    __tablename__ = "shipment_event"
+    event_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    shipment_id: Mapped[int] = mapped_column(ForeignKey("shipment.shipment_id"))
+    milestone: Mapped[str] = mapped_column(String(10))
+    event_time: Mapped[datetime] = mapped_column(DateTime)
+    source: Mapped[str] = mapped_column(String(9))
+    recorded_at: Mapped[datetime] = mapped_column(DateTime)

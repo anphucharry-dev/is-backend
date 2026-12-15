@@ -243,3 +243,17 @@ Decided by Phuc on 2026-12-15. These close open-issues.md #44–#48.
 - **Deadline in the callback.** The callback itself checks placed_at + 30 min: a SUCCESS confirmed at or after the deadline is a late payment (the shop orders are cancelled by SYSTEM if not yet cancelled, and a REFUND is opened), whether or not the job has run.
 - **Job.** After locking each ORDER row the job re-reads the CHARGE status and skips the order if it became SUCCESS. An order with a NEEDS_CHECK CHARGE is still cancelled; the job logs a warning.
 - **Lock order everywhere:** ORDERS → PAYMENT_TXN → SHOP_ORDER (then STOCK_RESERVATION).
+
+## Decisions 2026-12-15 (M5b: UC07, UC13, UC08 + 3-day completion job)
+
+Decided by Phuc on 2026-12-15. These close open-issues.md #50–#55.
+
+- **#50 Waybill.** After ACCEPTED the seller requests a waybill; request_ref is saved before sending; the simulated partner answers at once with a waybill_code (SHIPMENT CREATED, promised_at = created_at + 3 days). At most one shipment per shop order that is not CANCELLED or FAILED (a SEND_FAILED request does not count); a second request is 409, the same request_ref returns the existing shipment.
+- **#51** The simulated partner does not answer a waybill cancellation at once (the shop order shows CANCEL_PENDING); POST /demo/shipments/{id}/cancellation {CONFIRM|REFUSE} plays the partner (DEMO_MODE only, called by the shop's seller).
+- **#52 Milestones.** PICKED_UP only from a CREATED shipment of an ACCEPTED shop order; IN_TRANSIT after PICKED_UP; DELIVERED or FAILED after PICKED_UP. A milestone already recorded for the shipment → 409. event_time must be ≥ the previous event's event_time and not in the future. The seller may record only PICKED_UP (source SELLER); the demo endpoint records PICKED_UP, IN_TRANSIT, DELIVERED, FAILED (source SIMULATED, called by the shop's seller).
+- **Shipment status mapping.** PICKED_UP and IN_TRANSIT → IN_TRANSIT; DELIVERED → DELIVERED; FAILED → FAILED; partner-confirmed cancellation → CANCELLED (with a CANCELLED event). Partner refusal → back to CREATED.
+- **#53** The seller can ACCEPT (ONLINE only after a SUCCESS CHARGE) or REJECT (reason required) only a PLACED shop order. REJECTED releases the reservations.
+- **#54** DELIVERED sets the reservations FULFILLED. The buyer confirms receipt (DELIVERED → COMPLETED), or the job completes the shop order 3 days after the DELIVERED event's event_time.
+- **#55** The buyer's order view shows, per shop order, its shipments (waybill, status, promised_at) and milestone history with sources; the latest milestone is the last event by event_time.
+- **Multi-shop money.** The CHARGE amount = lines + fee of the shop orders that are not CANCELLED or REJECTED when the charge is created (409 NOTHING_TO_PAY if none). A shop order is "included in the charge" unless it was already CANCELLED or REJECTED before the charge was requested. Timestamps have one-second precision, so the order of events is read from AUDIT_LOG.log_id: excluded when its CANCEL/REJECT audit row comes before the charge's CREATE row. After a SUCCESS, every included shop order that is CANCELLED or REJECTED gets one REFUND (UNDER_REVIEW); a later cancellation, rejection or failed delivery of an included shop order of a paid order also opens one. The callback treats REJECTED like CANCELLED.
+- **30-minute job** cancels only shop orders still PLACED; it never overwrites REJECTED.

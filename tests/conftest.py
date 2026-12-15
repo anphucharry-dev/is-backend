@@ -127,6 +127,7 @@ def demo_client(db_ready, monkeypatch):
     get_settings.cache_clear()
     try:
         with TestClient(create_app()) as c:
+            c.event_hooks = {"request": [], "response": [_check_response]}
             yield c
     finally:
         monkeypatch.setenv("DEMO_MODE", "false")

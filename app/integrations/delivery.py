@@ -2,12 +2,17 @@
 
 The demo has no real partner (#11). SimulatedPartner answers at once with a flat fee:
 20 000 VND inside the shop's pickup province, 35 000 VND otherwise. Tests install another partner
-with set_partner() (for AWAITING / FAILED answers)."""
+with set_partner() (for AWAITING / FAILED answers).
+
+Waybills (UC07; Decisions 2026-12-15 M5b #50, #51): SimulatedWaybillPartner returns a waybill code at
+once and never answers a cancellation at once (PENDING); the demo endpoint plays its later answer.
+Tests install another one with set_waybill_partner()."""
 
 import re
 import unicodedata
 import uuid
 from dataclasses import dataclass
+from datetime import timedelta
 from decimal import Decimal
 from typing import Protocol
 
@@ -70,3 +75,47 @@ def set_partner(partner: DeliveryPartner | None) -> None:
 
 def get_partner() -> DeliveryPartner:
     return _override or SimulatedPartner()
+
+
+PARTNER_NAME = "Giao hàng mô phỏng"
+PROMISE = timedelta(days=3)
+
+
+@dataclass(frozen=True)
+class WaybillRequest:
+    request_ref: str
+    pickup_address: str
+    ship_address: str
+    item_count: int
+
+
+@dataclass(frozen=True)
+class WaybillAnswer:
+    waybill_code: str
+    partner_name: str
+
+
+class WaybillPartner(Protocol):
+    def create_waybill(self, request: WaybillRequest) -> WaybillAnswer: ...
+
+    def request_cancel(self, waybill_code: str) -> str: ...  # PENDING / CONFIRMED / REFUSED
+
+
+class SimulatedWaybillPartner:
+    def create_waybill(self, request: WaybillRequest) -> WaybillAnswer:
+        return WaybillAnswer(waybill_code=f"SIMWB{uuid.uuid4().hex[:12].upper()}", partner_name=PARTNER_NAME)
+
+    def request_cancel(self, waybill_code: str) -> str:
+        return "PENDING"
+
+
+_waybill_override: WaybillPartner | None = None
+
+
+def set_waybill_partner(partner: WaybillPartner | None) -> None:
+    global _waybill_override
+    _waybill_override = partner
+
+
+def get_waybill_partner() -> WaybillPartner:
+    return _waybill_override or SimulatedWaybillPartner()

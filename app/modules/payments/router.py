@@ -19,7 +19,7 @@ _S = Depends(get_session, scope="function")
 
 @buyer_router.post("/orders/{order_id}/payments", status_code=201, response_model=schemas.PaymentOut,
                    responses=error_responses(*AUTH_BUYER, "ORDER_NOT_FOUND", "NOT_ONLINE_ORDER", "PAYMENT_EXISTS",
-                                             "PAYMENT_WINDOW_CLOSED", VALIDATION))
+                                             "PAYMENT_WINDOW_CLOSED", "NOTHING_TO_PAY", VALIDATION))
 def create_charge(order_id: int, buyer: Buyer = Depends(current_buyer), session: Session = _S):
     """Tạo giao dịch CHARGE cho đơn ONLINE (số tiền lấy từ đơn). Chỉ trong 30 phút sau khi đặt; được thử lại
     khi giao dịch trước thất bại."""

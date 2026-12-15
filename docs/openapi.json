@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Sàn TMĐT thực phẩm chay — backend",
-    "version": "0.5.0 (M5a)"
+    "version": "0.5.1 (M5b)"
   },
   "paths": {
     "/auth/buyer/login": {
@@ -7302,10 +7302,354 @@
         }
       }
     },
+    "/buyers/me/shop-orders/{shop_order_id}/cancel": {
+      "post": {
+        "tags": [
+          "cart and orders (UC12, UC05) buyer"
+        ],
+        "summary": "Cancel Shop Order",
+        "description": "Hủy đơn của một shop: PLACED, hoặc ACCEPTED chưa có vận đơn thì hủy ngay; đã có vận đơn thì chờ đối tác\n(CANCEL_PENDING); từ SHIPPING trở đi không hủy được.",
+        "operationId": "cancel_shop_order_buyers_me_shop_orders__shop_order_id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shop_order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Shop Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopOrderOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_LOCKED`: Tài khoản đã bị khóa.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_LOCKED": {
+                    "summary": "Tài khoản đã bị khóa.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_LOCKED",
+                        "message": "Tài khoản đã bị khóa."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `SHOP_ORDER_NOT_FOUND`: Không tìm thấy đơn của shop.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SHOP_ORDER_NOT_FOUND": {
+                    "summary": "Không tìm thấy đơn của shop.",
+                    "value": {
+                      "error": {
+                        "code": "SHOP_ORDER_NOT_FOUND",
+                        "message": "Không tìm thấy đơn của shop."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `CANCEL_NOT_ALLOWED`: Đơn ở trạng thái này không hủy được; sau khi nhận hàng có thể khiếu nại.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "CANCEL_NOT_ALLOWED": {
+                    "summary": "Đơn ở trạng thái này không hủy được; sau khi nhận hàng có thể khiếu nại.",
+                    "value": {
+                      "error": {
+                        "code": "CANCEL_NOT_ALLOWED",
+                        "message": "Đơn ở trạng thái này không hủy được; sau khi nhận hàng có thể khiếu nại."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/buyers/me/shop-orders/{shop_order_id}/confirm-receipt": {
+      "post": {
+        "tags": [
+          "cart and orders (UC12, UC05) buyer"
+        ],
+        "summary": "Confirm Receipt",
+        "description": "Người mua xác nhận đã nhận hàng: DELIVERED → COMPLETED (nếu không, hệ thống tự hoàn tất sau 3 ngày).",
+        "operationId": "confirm_receipt_buyers_me_shop_orders__shop_order_id__confirm_receipt_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shop_order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Shop Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopOrderOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_LOCKED`: Tài khoản đã bị khóa.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_LOCKED": {
+                    "summary": "Tài khoản đã bị khóa.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_LOCKED",
+                        "message": "Tài khoản đã bị khóa."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `SHOP_ORDER_NOT_FOUND`: Không tìm thấy đơn của shop.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SHOP_ORDER_NOT_FOUND": {
+                    "summary": "Không tìm thấy đơn của shop.",
+                    "value": {
+                      "error": {
+                        "code": "SHOP_ORDER_NOT_FOUND",
+                        "message": "Không tìm thấy đơn của shop."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `SHOP_ORDER_STATUS_CONFLICT`: Trạng thái hiện tại của đơn không cho phép thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SHOP_ORDER_STATUS_CONFLICT": {
+                    "summary": "Trạng thái hiện tại của đơn không cho phép thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "SHOP_ORDER_STATUS_CONFLICT",
+                        "message": "Trạng thái hiện tại của đơn không cho phép thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sellers/me/orders": {
       "get": {
         "tags": [
-          "orders (UC05) seller"
+          "orders (UC05, UC07) seller"
         ],
         "summary": "Seller Orders",
         "description": "Đơn của shop (chỉ xem; nhận hoặc từ chối đơn có ở M5).",
@@ -7382,6 +7726,723 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/sellers/me/shop-orders/{shop_order_id}/accept": {
+      "post": {
+        "tags": [
+          "orders (UC05, UC07) seller"
+        ],
+        "summary": "Accept Shop Order",
+        "description": "Nhận đơn PLACED. Đơn ONLINE chỉ nhận được sau khi thanh toán thành công.",
+        "operationId": "accept_shop_order_sellers_me_shop_orders__shop_order_id__accept_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shop_order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Shop Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerShopOrderOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `SHOP_ORDER_NOT_FOUND`: Không tìm thấy đơn của shop.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SHOP_ORDER_NOT_FOUND": {
+                    "summary": "Không tìm thấy đơn của shop.",
+                    "value": {
+                      "error": {
+                        "code": "SHOP_ORDER_NOT_FOUND",
+                        "message": "Không tìm thấy đơn của shop."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `SHOP_ORDER_STATUS_CONFLICT`: Trạng thái hiện tại của đơn không cho phép thao tác này.\n- `PAYMENT_NOT_CONFIRMED`: Đơn thanh toán online chưa được xác nhận đã trả tiền.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SHOP_ORDER_STATUS_CONFLICT": {
+                    "summary": "Trạng thái hiện tại của đơn không cho phép thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "SHOP_ORDER_STATUS_CONFLICT",
+                        "message": "Trạng thái hiện tại của đơn không cho phép thao tác này."
+                      }
+                    }
+                  },
+                  "PAYMENT_NOT_CONFIRMED": {
+                    "summary": "Đơn thanh toán online chưa được xác nhận đã trả tiền.",
+                    "value": {
+                      "error": {
+                        "code": "PAYMENT_NOT_CONFIRMED",
+                        "message": "Đơn thanh toán online chưa được xác nhận đã trả tiền."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sellers/me/shop-orders/{shop_order_id}/reject": {
+      "post": {
+        "tags": [
+          "orders (UC05, UC07) seller"
+        ],
+        "summary": "Reject Shop Order",
+        "description": "Từ chối đơn PLACED (bắt buộc lý do): nhả hàng đã giữ; đơn đã thanh toán thì mở yêu cầu hoàn tiền.",
+        "operationId": "reject_shop_order_sellers_me_shop_orders__shop_order_id__reject_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shop_order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Shop Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerShopOrderOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `SHOP_ORDER_NOT_FOUND`: Không tìm thấy đơn của shop.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SHOP_ORDER_NOT_FOUND": {
+                    "summary": "Không tìm thấy đơn của shop.",
+                    "value": {
+                      "error": {
+                        "code": "SHOP_ORDER_NOT_FOUND",
+                        "message": "Không tìm thấy đơn của shop."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `SHOP_ORDER_STATUS_CONFLICT`: Trạng thái hiện tại của đơn không cho phép thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SHOP_ORDER_STATUS_CONFLICT": {
+                    "summary": "Trạng thái hiện tại của đơn không cho phép thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "SHOP_ORDER_STATUS_CONFLICT",
+                        "message": "Trạng thái hiện tại của đơn không cho phép thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sellers/me/shop-orders/{shop_order_id}/shipments": {
+      "post": {
+        "tags": [
+          "orders (UC05, UC07) seller"
+        ],
+        "summary": "Request Shipment",
+        "description": "Yêu cầu vận đơn cho đơn đã nhận. Mỗi đơn chỉ một vận đơn còn hiệu lực; gửi thất bại thì yêu cầu lại.",
+        "operationId": "request_shipment_sellers_me_shop_orders__shop_order_id__shipments_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shop_order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Shop Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipmentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentOut"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Cùng request_ref đã tạo vận đơn trước đó: trả lại vận đơn đó",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `SHOP_ORDER_NOT_FOUND`: Không tìm thấy đơn của shop.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SHOP_ORDER_NOT_FOUND": {
+                    "summary": "Không tìm thấy đơn của shop.",
+                    "value": {
+                      "error": {
+                        "code": "SHOP_ORDER_NOT_FOUND",
+                        "message": "Không tìm thấy đơn của shop."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `SHOP_ORDER_STATUS_CONFLICT`: Trạng thái hiện tại của đơn không cho phép thao tác này.\n- `SHIPMENT_EXISTS`: Đơn này đã có vận đơn đang hiệu lực.\n- `REQUEST_KEY_TAKEN`: Mã yêu cầu đã được dùng.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SHOP_ORDER_STATUS_CONFLICT": {
+                    "summary": "Trạng thái hiện tại của đơn không cho phép thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "SHOP_ORDER_STATUS_CONFLICT",
+                        "message": "Trạng thái hiện tại của đơn không cho phép thao tác này."
+                      }
+                    }
+                  },
+                  "SHIPMENT_EXISTS": {
+                    "summary": "Đơn này đã có vận đơn đang hiệu lực.",
+                    "value": {
+                      "error": {
+                        "code": "SHIPMENT_EXISTS",
+                        "message": "Đơn này đã có vận đơn đang hiệu lực."
+                      }
+                    }
+                  },
+                  "REQUEST_KEY_TAKEN": {
+                    "summary": "Mã yêu cầu đã được dùng.",
+                    "value": {
+                      "error": {
+                        "code": "REQUEST_KEY_TAKEN",
+                        "message": "Mã yêu cầu đã được dùng."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sellers/me/shipments/{shipment_id}/events": {
+      "post": {
+        "tags": [
+          "orders (UC05, UC07) seller"
+        ],
+        "summary": "Seller Event",
+        "description": "Shop tự ghi mốc đã lấy hàng (nguồn SELLER); đơn chuyển sang SHIPPING.",
+        "operationId": "seller_event_sellers_me_shipments__shipment_id__events_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Shipment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerEventIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `SHIPMENT_NOT_FOUND`: Không tìm thấy vận đơn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SHIPMENT_NOT_FOUND": {
+                    "summary": "Không tìm thấy vận đơn.",
+                    "value": {
+                      "error": {
+                        "code": "SHIPMENT_NOT_FOUND",
+                        "message": "Không tìm thấy vận đơn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `MILESTONE_EXISTS`: Mốc giao hàng này đã được ghi.\n- `INVALID_MILESTONE`: Mốc giao hàng không hợp lệ với trạng thái hiện tại của vận đơn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "MILESTONE_EXISTS": {
+                    "summary": "Mốc giao hàng này đã được ghi.",
+                    "value": {
+                      "error": {
+                        "code": "MILESTONE_EXISTS",
+                        "message": "Mốc giao hàng này đã được ghi."
+                      }
+                    }
+                  },
+                  "INVALID_MILESTONE": {
+                    "summary": "Mốc giao hàng không hợp lệ với trạng thái hiện tại của vận đơn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_MILESTONE",
+                        "message": "Mốc giao hàng không hợp lệ với trạng thái hiện tại của vận đơn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `INVALID_EVENT_TIME`: Thời điểm của mốc không được ở tương lai hoặc trước mốc trước đó.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_EVENT_TIME": {
+                    "summary": "Thời điểm của mốc không được ở tương lai hoặc trước mốc trước đó.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_EVENT_TIME",
+                        "message": "Thời điểm của mốc không được ở tương lai hoặc trước mốc trước đó."
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/buyers/me/orders/{order_id}/payments": {
@@ -7501,7 +8562,7 @@
             }
           },
           "409": {
-            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `NOT_ONLINE_ORDER`: Đơn này thanh toán khi nhận hàng (COD), không thanh toán online.\n- `PAYMENT_EXISTS`: Đơn đã có một giao dịch thanh toán đang xử lý hoặc đã thành công.\n- `PAYMENT_WINDOW_CLOSED`: Đã quá 30 phút kể từ lúc đặt hoặc đơn đã hủy, không thanh toán được nữa.",
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `NOT_ONLINE_ORDER`: Đơn này thanh toán khi nhận hàng (COD), không thanh toán online.\n- `PAYMENT_EXISTS`: Đơn đã có một giao dịch thanh toán đang xử lý hoặc đã thành công.\n- `PAYMENT_WINDOW_CLOSED`: Đã quá 30 phút kể từ lúc đặt hoặc đơn đã hủy, không thanh toán được nữa.\n- `NOTHING_TO_PAY`: Mọi đơn của shop trong đơn hàng này đã hủy hoặc bị từ chối, không còn gì để thanh toán.",
             "content": {
               "application/json": {
                 "examples": {
@@ -7529,6 +8590,15 @@
                       "error": {
                         "code": "PAYMENT_WINDOW_CLOSED",
                         "message": "Đã quá 30 phút kể từ lúc đặt hoặc đơn đã hủy, không thanh toán được nữa."
+                      }
+                    }
+                  },
+                  "NOTHING_TO_PAY": {
+                    "summary": "Mọi đơn của shop trong đơn hàng này đã hủy hoặc bị từ chối, không còn gì để thanh toán.",
+                    "value": {
+                      "error": {
+                        "code": "NOTHING_TO_PAY",
+                        "message": "Mọi đơn của shop trong đơn hàng này đã hủy hoặc bị từ chối, không còn gì để thanh toán."
                       }
                     }
                   }
@@ -9327,6 +10397,43 @@
         ],
         "title": "ErrorOut"
       },
+      "EventOut": {
+        "properties": {
+          "event_id": {
+            "type": "integer",
+            "title": "Event Id"
+          },
+          "milestone": {
+            "type": "string",
+            "title": "Milestone"
+          },
+          "event_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Event Time",
+            "description": "Thời điểm do nguồn báo"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "PARTNER / SELLER (shop tự nhập) / SIMULATED (dữ liệu mô phỏng)"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "milestone",
+          "event_time",
+          "source",
+          "recorded_at"
+        ],
+        "title": "EventOut"
+      },
       "ImageOut": {
         "properties": {
           "image_id": {
@@ -10183,6 +11290,22 @@
         ],
         "title": "QuoteSetOut"
       },
+      "ReasonIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "ReasonIn"
+      },
       "ReviewDetail": {
         "properties": {
           "version_id": {
@@ -10502,6 +11625,35 @@
         ],
         "title": "ScopeOut"
       },
+      "SellerEventIn": {
+        "properties": {
+          "milestone": {
+            "type": "string",
+            "const": "PICKED_UP",
+            "title": "Milestone",
+            "description": "Shop chỉ được tự ghi mốc đã lấy hàng"
+          },
+          "event_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Time",
+            "description": "Mặc định là bây giờ; có múi giờ, không ở tương lai"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "milestone"
+        ],
+        "title": "SellerEventIn"
+      },
       "SellerMeOut": {
         "properties": {
           "seller_id": {
@@ -10694,6 +11846,36 @@
             "type": "array",
             "title": "Lines"
           },
+          "reject_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reject Reason"
+          },
+          "shipments": {
+            "items": {
+              "$ref": "#/components/schemas/ShipmentOut"
+            },
+            "type": "array",
+            "title": "Shipments",
+            "description": "Vận đơn và các mốc giao hàng (UC08)"
+          },
+          "latest_milestone": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mốc mới nhất theo event_time"
+          },
           "order_id": {
             "type": "integer",
             "title": "Order Id"
@@ -10774,6 +11956,101 @@
         ],
         "title": "SellerSummary"
       },
+      "ShipmentIn": {
+        "properties": {
+          "request_ref": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Request Ref",
+            "description": "Khóa chống gửi trùng; gửi lại cùng giá trị trả lại vận đơn đã tạo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_ref"
+        ],
+        "title": "ShipmentIn"
+      },
+      "ShipmentOut": {
+        "properties": {
+          "shipment_id": {
+            "type": "integer",
+            "title": "Shipment Id"
+          },
+          "shop_order_id": {
+            "type": "integer",
+            "title": "Shop Order Id"
+          },
+          "request_ref": {
+            "type": "string",
+            "title": "Request Ref"
+          },
+          "waybill_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waybill Code"
+          },
+          "partner_name": {
+            "type": "string",
+            "title": "Partner Name"
+          },
+          "send_status": {
+            "type": "string",
+            "title": "Send Status"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "promised_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promised At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventOut"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shipment_id",
+          "shop_order_id",
+          "request_ref",
+          "waybill_code",
+          "partner_name",
+          "send_status",
+          "status",
+          "promised_at",
+          "created_at",
+          "events"
+        ],
+        "title": "ShipmentOut"
+      },
       "ShopOrderOut": {
         "properties": {
           "shop_order_id": {
@@ -10834,6 +12111,36 @@
             },
             "type": "array",
             "title": "Lines"
+          },
+          "reject_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reject Reason"
+          },
+          "shipments": {
+            "items": {
+              "$ref": "#/components/schemas/ShipmentOut"
+            },
+            "type": "array",
+            "title": "Shipments",
+            "description": "Vận đơn và các mốc giao hàng (UC08)"
+          },
+          "latest_milestone": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mốc mới nhất theo event_time"
           }
         },
         "type": "object",

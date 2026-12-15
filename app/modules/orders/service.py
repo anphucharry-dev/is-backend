@@ -323,6 +323,8 @@ def place_order(session: Session, buyer_id: int, data: schemas.OrderIn) -> tuple
 # --- reading orders ---------------------------------------------------------------------------------------
 
 def _shop_order_fields(session: Session, so: ShopOrder) -> dict:
+    from app.modules.orders import fulfilment  # fulfilment imports this module
+
     lines = []
     for line in session.scalars(select(OrderLine).where(OrderLine.shop_order_id == so.shop_order_id).order_by(OrderLine.line_id)):
         version = session.get(ProductVersion, line.version_id)
@@ -332,7 +334,8 @@ def _shop_order_fields(session: Session, so: ShopOrder) -> dict:
     return {"shop_order_id": so.shop_order_id, "seller_id": so.seller_id,
             "shop_name": session.get(Seller, so.seller_id).shop_name, "status": so.status,
             "status_updated_at": so.status_updated_at, "cancelled_by": so.cancelled_by, "cancel_reason": so.cancel_reason, "delivery_fee": int(session.get(DeliveryQuote, so.quote_id).fee),
-            "goods_total": sum(ln.unit_price * ln.quantity for ln in lines), "lines": lines}
+            "goods_total": sum(ln.unit_price * ln.quantity for ln in lines), "lines": lines,
+            **fulfilment.tracking_fields(session, so)}
 
 
 def order_out(session: Session, order: Order) -> schemas.OrderOut:

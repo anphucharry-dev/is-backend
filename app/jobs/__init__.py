@@ -3,18 +3,23 @@
 cancel_unpaid_orders: an ONLINE order whose CHARGE is not SUCCESS 30 minutes after placed_at has its
 shop orders CANCELLED by SYSTEM and their reservations RELEASED, once (ERD §8). No start date: the first
 run also sweeps orders placed before the job existed (#43). Each order is handled in its own transaction,
-locking ORDERS → PAYMENT_TXN → SHOP_ORDER, and the CHARGE status is re-read after the lock."""
+locking ORDERS → PAYMENT_TXN → SHOP_ORDER, and the CHARGE status is re-read after the lock. Only shop
+orders still PLACED are cancelled; REJECTED ones are never overwritten.
+
+complete_delivered_orders: a DELIVERED shop order becomes COMPLETED (by SYSTEM) 3 days after the
+event_time of its DELIVERED milestone (§8; Decisions 2026-12-15 M5b #54)."""
 
 import logging
+from datetime import timedelta
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from sqlalchemy import exists, select
 
 from app.core import clock
 from app.core.db import new_session
-from app.models import Order, PaymentTxn, ShopOrder
-from app.models.enums import CancelledBy, PaymentMethod, ResultStatus, ShopOrderStatus, TxnType
-from app.modules.orders import lifecycle
+from app.models import Order, PaymentTxn, Shipment, ShipmentEvent, ShopOrder
+from app.models.enums import CancelledBy, Milestone, PaymentMethod, ResultStatus, ShopOrderStatus, TxnType
+from app.modules.orders import fulfilment, lifecycle
 from app.modules.payments.service import PAYMENT_WINDOW, UNPAID_REASON
 from app.shared.audit import Actor
 
@@ -63,12 +68,50 @@ def cancel_unpaid_orders() -> int:
     return cancelled
 
 
+def _delivered_due(now) -> list[tuple[int, int]]:
+    s = new_session()
+    try:
+        cutoff = now - timedelta(days=fulfilment.COMPLETE_AFTER_DAYS)
+        return list(s.execute(
+            select(ShopOrder.order_id, ShopOrder.shop_order_id).join(Shipment, Shipment.shop_order_id == ShopOrder.shop_order_id)
+            .join(ShipmentEvent, ShipmentEvent.shipment_id == Shipment.shipment_id)
+            .where(ShopOrder.status == ShopOrderStatus.DELIVERED.value, ShipmentEvent.milestone == Milestone.DELIVERED.value,
+                   ShipmentEvent.event_time <= cutoff)
+            .distinct().order_by(ShopOrder.shop_order_id)).tuples())
+    finally:
+        s.close()
+
+
+def complete_delivered_orders() -> int:
+    """Returns the number of shop orders completed in this run."""
+    now = clock.now()
+    done = 0
+    for order_id, shop_order_id in _delivered_due(now):
+        s = new_session()
+        try:
+            lifecycle.lock_order(s, order_id)
+            lifecycle.lock_charges(s, order_id)
+            so = lifecycle.lock_shop_order(s, shop_order_id)
+            done += fulfilment.complete(s, so, Actor.system(), now)  # re-checks DELIVERED after the lock
+            s.commit()
+        except Exception:
+            s.rollback()
+            logger.exception("completion job failed for shop order %s", shop_order_id)
+        finally:
+            s.close()
+    if done:
+        logger.info("completion job: %s shop order(s) completed", done)
+    return done
+
+
 def build_scheduler() -> BackgroundScheduler:
     scheduler = BackgroundScheduler(timezone=clock.vn_tz())
     scheduler.add_job(cancel_unpaid_orders, "interval", minutes=1, id="cancel_unpaid_orders",
+                      max_instances=1, coalesce=True)
+    scheduler.add_job(complete_delivered_orders, "interval", minutes=10, id="complete_delivered_orders",
                       max_instances=1, coalesce=True)
     return scheduler
 
 
 def run_all_once() -> dict[str, int]:
-    return {"cancel_unpaid_orders": cancel_unpaid_orders()}
+    return {"cancel_unpaid_orders": cancel_unpaid_orders(), "complete_delivered_orders": complete_delivered_orders()}

@@ -2,7 +2,8 @@
 
 Locks always in the order ORDERS → PAYMENT_TXN → SHOP_ORDER. The callback checks the 30-minute deadline
 itself: a SUCCESS at or after placed_at + 30 min is a late payment (shop orders cancelled by SYSTEM if
-still open, one REFUND per shop order in UNDER_REVIEW), whether or not the cancel job has run."""
+still open), whether or not the cancel job has run. After a SUCCESS, every shop order included in the
+charge that is CANCELLED or REJECTED gets one REFUND in UNDER_REVIEW (Decisions 2026-12-15 M5b)."""
 
 import json
 import logging
@@ -14,14 +15,12 @@ from sqlalchemy.orm import Session
 from app.core import clock
 from app.core.errors import Conflict, Invalid, NotFound, Unauthorized
 from app.integrations import payment
-from app.models import Order, PaymentTxn, Refund, ShopOrder
+from app.models import Order, PaymentTxn
 from app.models.enums import (
     CancelledBy,
     PaymentMethod,
-    RefundStatus,
     ResultStatus,
     SendStatus,
-    ShopOrderStatus,
     TxnType,
 )
 from app.modules.orders import lifecycle
@@ -48,9 +47,15 @@ def create_charge(session: Session, buyer_id: int, order_id: int) -> schemas.Pay
         raise Conflict("PAYMENT_EXISTS", "Đơn đã có một giao dịch thanh toán đang xử lý hoặc đã thành công.")
     shop_orders = lifecycle.lock_shop_orders(session, order_id)
     now = clock.now()
-    if now >= order.placed_at + PAYMENT_WINDOW or any(s.status != ShopOrderStatus.PLACED.value for s in shop_orders):
+    if now >= order.placed_at + PAYMENT_WINDOW:
         raise Conflict("PAYMENT_WINDOW_CLOSED", "Đã quá 30 phút kể từ lúc đặt hoặc đơn đã hủy, không thanh toán được nữa.")
-    amount = orders.order_out(session, order).grand_total
+    live = [so for so in shop_orders if so.status not in lifecycle.CLOSED]
+    if not live:
+        raise Conflict("NOTHING_TO_PAY", "Mọi đơn của shop trong đơn hàng này đã hủy hoặc bị từ chối, không còn gì để thanh toán.")
+    amount = 0  # multi-shop money: lines + fee of the shop orders still open (Decisions 2026-12-15 M5b)
+    for so in live:
+        fields = orders._shop_order_fields(session, so)
+        amount += fields["goods_total"] + fields["delivery_fee"]
     txn = PaymentTxn(order_id=order_id, txn_type=TxnType.CHARGE.value, request_ref=uuid.uuid4().hex, amount=amount,
                      send_status=SendStatus.NOT_SENT.value, result_status=ResultStatus.PENDING.value, is_simulated=True,
                      requested_at=now)
@@ -119,28 +124,18 @@ def handle_callback(session: Session, data: schemas.CallbackIn) -> schemas.Payme
     txn.result_status = ResultStatus.SUCCESS.value
     session.flush()
     record(session, Actor.system(), "PAYMENT_TXN", txn.txn_id, "SUCCESS", new={"gateway_ref": data.gateway_ref})
-    late = now >= order.placed_at + PAYMENT_WINDOW or all(s.status == ShopOrderStatus.CANCELLED.value for s in shop_orders)
-    if not late:
-        for so in shop_orders:
+    late = now >= order.placed_at + PAYMENT_WINDOW
+    for so in shop_orders:
+        if late:
+            lifecycle.cancel_shop_order(session, so, CancelledBy.SYSTEM.value, UNPAID_REASON, Actor.system(), now,
+                                        order.buyer_id)
+        elif so.status not in lifecycle.CLOSED:
             notify("SELLER", so.seller_id, "SHOP_ORDER_PAID", {"shop_order_id": so.shop_order_id})
-        return orders.payment_out(txn)
-    for so in shop_orders:
-        lifecycle.cancel_shop_order(session, so, CancelledBy.SYSTEM.value, UNPAID_REASON, Actor.system(), now, order.buyer_id)
-    for so in shop_orders:
-        _open_late_refund(session, order, so, now)
+    # Every shop order the charge paid for that is now CANCELLED or REJECTED gets one REFUND (#47, M5b).
+    for so in lifecycle.included_in_charge(session, txn, shop_orders):
+        if so.status in lifecycle.CLOSED:
+            lifecycle.open_refund(session, order, so, LATE_REFUND_REASON, now)
     return orders.payment_out(txn)
-
-
-def _open_late_refund(session: Session, order: Order, so: ShopOrder, now) -> None:
-    """#47: lines + quote fee of this shop order, UNDER_REVIEW (decided in M6)."""
-    fields = orders._shop_order_fields(session, so)
-    refund = Refund(shop_order_id=so.shop_order_id, amount=fields["goods_total"] + fields["delivery_fee"],
-                    reason=LATE_REFUND_REASON, status=RefundStatus.UNDER_REVIEW.value, opened_at=now)
-    session.add(refund)
-    session.flush()
-    record(session, Actor.system(), "REFUND", refund.refund_id, "OPEN", new={"amount": int(refund.amount)},
-           reason=LATE_REFUND_REASON)
-    notify("BUYER", order.buyer_id, "REFUND_OPENED", {"refund_id": refund.refund_id, "shop_order_id": so.shop_order_id})
 
 
 def demo_result(session: Session, buyer_id: int, txn_id: int, result: str) -> schemas.PaymentOut:

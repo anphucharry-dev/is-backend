@@ -271,3 +271,27 @@ def test_cancel_job_and_late_payment_callback_cancel_once(client, session, fake_
     assert session.scalar(select(func.count()).select_from(AuditLog).where(
         AuditLog.entity_name == "SHOP_ORDER", AuditLog.action == "CANCEL")) == 2
     assert session.scalar(select(func.count()).select_from(Refund)) == 2
+
+
+# --- M5b: buyer cancels while the shop rejects (lock chain ORDERS → PAYMENT_TXN → SHOP_ORDER) -----
+
+def test_buyer_cancel_and_shop_reject_at_once_only_one_wins(client, session, fake_ocr, monkeypatch):
+    from app.models import AuditLog, Buyer, OrderLine, ShopOrder, StockReservation
+    from app.modules.orders import fulfilment
+    from tests.fulfilment_factories import placed
+
+    p = placed(client, session, fake_ocr, q2=0)
+    buyer_id = session.scalar(select(Buyer.buyer_id))
+    real_now = clock.now
+    monkeypatch.setattr(clock, "now", lambda: (time.sleep(0.3), real_now())[1])
+    results = _run_together(2, lambda s, i: fulfilment.cancel_by_buyer(s, buyer_id, p["so1"], "Đổi ý") if i == 0
+                            else fulfilment.reject(s, p["s1"], p["so1"], "Hết hàng"))
+
+    assert sum(isinstance(r, AppError) for r in results) == 1, results
+    assert next(r for r in results if isinstance(r, AppError)).code in ("CANCEL_NOT_ALLOWED", "SHOP_ORDER_STATUS_CONFLICT")
+    session.expire_all()
+    assert session.scalar(select(func.count()).select_from(AuditLog).where(
+        AuditLog.entity_name == "SHOP_ORDER", AuditLog.action.in_(("CANCEL", "REJECT")))) == 1
+    assert session.get(ShopOrder, p["so1"]).status in ("CANCELLED", "REJECTED")
+    assert set(session.scalars(select(StockReservation.status).join(OrderLine, OrderLine.line_id == StockReservation.line_id)
+                               .where(OrderLine.shop_order_id == p["so1"]))) == {"RELEASED"}

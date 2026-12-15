@@ -11,6 +11,7 @@ from app.modules.buyers.router import router as buyers_router
 from app.modules.catalog.router import router as catalog_router
 from app.modules.documents.router import router as documents_router
 from app.modules.orders.router import buyer_router as orders_buyer_router
+from app.modules.orders.router import demo_router as orders_demo_router
 from app.modules.orders.router import seller_router as orders_seller_router
 from app.modules.payments.router import buyer_router as payments_buyer_router
 from app.modules.payments.router import demo_router as payments_demo_router
@@ -40,7 +41,7 @@ async def lifespan(_app: FastAPI):
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title="Sàn TMĐT thực phẩm chay — backend", version="0.5.0 (M5a)", lifespan=lifespan)
+    app = FastAPI(title="Sàn TMĐT thực phẩm chay — backend", version="0.5.1 (M5b)", lifespan=lifespan)
     install_error_handlers(app)
     # The React frontend runs on another origin. Auth is a Bearer token in the Authorization
     # header, not a cookie, so credentials are not allowed.
@@ -57,6 +58,7 @@ def create_app() -> FastAPI:
         app.include_router(r)
     if settings.demo_mode:  # /demo/* exists only in demo mode (Decisions 2026-12-15 M5a)
         app.include_router(payments_demo_router)
+        app.include_router(orders_demo_router)
 
     @app.get("/health", tags=["meta"])
     def health():

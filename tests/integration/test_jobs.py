@@ -90,4 +90,38 @@ def test_scheduler_is_off_in_tests_and_registers_the_job():
     from app.core.config import get_settings
     assert get_settings().scheduler_enabled is False
     scheduler = jobs.build_scheduler()
-    assert [j.id for j in scheduler.get_jobs()] == ["cancel_unpaid_orders"]
+    assert "cancel_unpaid_orders" in [j.id for j in scheduler.get_jobs()]  # exact list: M5b test below
+
+
+# --- M5b ----------------------------------------------------------------------------------------------
+
+def test_cancel_job_never_overwrites_a_rejected_shop_order(client, session, m, fixed_clock):
+    order_id = _order(client, m)
+    so2 = next(s for s in _shop_orders(session, order_id) if s.seller_id == m["s2"])
+    r = client.post(f"/sellers/me/shop-orders/{so2.shop_order_id}/reject", headers=m["h2"], json={"reason": "Hết hàng"})
+    assert r.status_code == 200
+    fixed_clock.advance(minutes=31)
+    assert jobs.cancel_unpaid_orders() == 1
+    rows = {s.seller_id: (s.status, s.cancelled_by) for s in _shop_orders(session, order_id)}
+    assert rows == {m["s1"]: ("CANCELLED", "SYSTEM"), m["s2"]: ("REJECTED", None)}
+
+
+def test_delivered_shop_order_completes_3_days_after_the_delivered_event(demo_client, session, fake_ocr, fixed_clock):
+    from tests.fulfilment_factories import demo_event, placed, shipped
+    p = placed(demo_client, session, fake_ocr, q2=0)
+    shipment_id = shipped(demo_client, p["h1"], p["so1"])
+    demo_event(demo_client, p["h1"], shipment_id, "PICKED_UP")
+    demo_event(demo_client, p["h1"], shipment_id, "DELIVERED")
+    fixed_clock.advance(days=3, seconds=-1)
+    assert jobs.complete_delivered_orders() == 0
+    fixed_clock.advance(seconds=1)
+    assert jobs.complete_delivered_orders() == 1
+    assert jobs.complete_delivered_orders() == 0
+    [so] = _shop_orders(session, p["order"]["order_id"])
+    assert so.status == "COMPLETED"
+    assert session.scalar(select(func.count()).select_from(AuditLog).where(
+        AuditLog.entity_name == "SHOP_ORDER", AuditLog.action == "COMPLETE", AuditLog.actor_type == "SYSTEM")) == 1
+
+
+def test_scheduler_registers_the_completion_job():
+    assert {j.id for j in jobs.build_scheduler().get_jobs()} == {"cancel_unpaid_orders", "complete_delivered_orders"}

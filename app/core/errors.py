@@ -115,6 +115,17 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "PAYMENT_WINDOW_CLOSED": (409, "Đã quá 30 phút kể từ lúc đặt hoặc đơn đã hủy, không thanh toán được nữa."),
     "PAYMENT_NOT_FOUND": (404, "Không tìm thấy giao dịch thanh toán."),
     "INVALID_SIGNATURE": (401, "Chữ ký của cổng thanh toán không hợp lệ."),
+    "NOTHING_TO_PAY": (409, "Mọi đơn của shop trong đơn hàng này đã hủy hoặc bị từ chối, không còn gì để thanh toán."),
+    # fulfilment, cancellation and tracking (app/modules/orders/fulfilment.py)
+    "SHOP_ORDER_NOT_FOUND": (404, "Không tìm thấy đơn của shop."),
+    "SHOP_ORDER_STATUS_CONFLICT": (409, "Trạng thái hiện tại của đơn không cho phép thao tác này."),
+    "PAYMENT_NOT_CONFIRMED": (409, "Đơn thanh toán online chưa được xác nhận đã trả tiền."),
+    "SHIPMENT_EXISTS": (409, "Đơn này đã có vận đơn đang hiệu lực."),
+    "SHIPMENT_NOT_FOUND": (404, "Không tìm thấy vận đơn."),
+    "MILESTONE_EXISTS": (409, "Mốc giao hàng này đã được ghi."),
+    "INVALID_MILESTONE": (409, "Mốc giao hàng không hợp lệ với trạng thái hiện tại của vận đơn."),
+    "INVALID_EVENT_TIME": (422, "Thời điểm của mốc không được ở tương lai hoặc trước mốc trước đó."),
+    "CANCEL_NOT_ALLOWED": (409, "Đơn ở trạng thái này không hủy được; sau khi nhận hàng có thể khiếu nại."),
 }
 
 # Errors of the auth dependencies in app/modules/auth/deps.py, per account kind.

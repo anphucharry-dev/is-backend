@@ -1,8 +1,8 @@
 """Request and response bodies for UC12 (cart, quotes) and UC05 (orders)."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
 from app.shared.types import ApiDateTime
 
@@ -91,6 +91,27 @@ class PaymentOut(BaseModel):
     payment_page: str | None = Field(None, description="Mã trang thanh toán của cổng (chỉ có khi vừa tạo; mô phỏng)")
 
 
+class EventOut(BaseModel):
+    event_id: int
+    milestone: str
+    event_time: ApiDateTime = Field(description="Thời điểm do nguồn báo")
+    source: str = Field(description="PARTNER / SELLER (shop tự nhập) / SIMULATED (dữ liệu mô phỏng)")
+    recorded_at: ApiDateTime
+
+
+class ShipmentOut(BaseModel):
+    shipment_id: int
+    shop_order_id: int
+    request_ref: str
+    waybill_code: str | None
+    partner_name: str
+    send_status: str
+    status: str
+    promised_at: ApiDateTime | None
+    created_at: ApiDateTime
+    events: list[EventOut]
+
+
 class ShopOrderOut(BaseModel):
     shop_order_id: int = Field(description="Mã đơn hiển thị cho người dùng")
     seller_id: int
@@ -102,6 +123,9 @@ class ShopOrderOut(BaseModel):
     delivery_fee: int
     goods_total: int
     lines: list[OrderLineOut]
+    reject_reason: str | None = None
+    shipments: list[ShipmentOut] = Field(default_factory=list, description="Vận đơn và các mốc giao hàng (UC08)")
+    latest_milestone: EventOut | None = Field(None, description="Mốc mới nhất theo event_time")
 
 
 class OrderOut(BaseModel):
@@ -129,3 +153,34 @@ class SellerShopOrderOut(ShopOrderOut):
     ship_name: str
     ship_phone: str
     ship_address: str
+
+
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+
+
+class ReasonIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: Reason
+
+
+class ShipmentIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    request_ref: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$",
+                             description="Khóa chống gửi trùng; gửi lại cùng giá trị trả lại vận đơn đã tạo")
+
+
+class SellerEventIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    milestone: Literal["PICKED_UP"] = Field(description="Shop chỉ được tự ghi mốc đã lấy hàng")
+    event_time: AwareDatetime | None = Field(None, description="Mặc định là bây giờ; có múi giờ, không ở tương lai")
+
+
+class DemoEventIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    milestone: Literal["PICKED_UP", "IN_TRANSIT", "DELIVERED", "FAILED"]
+    event_time: AwareDatetime | None = None
+
+
+class CancellationAnswerIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    answer: Literal["CONFIRM", "REFUSE"]
