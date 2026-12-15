@@ -13,6 +13,8 @@ export function Dashboard() {
   if (shop.isError) return <ErrorState error={shop.error} retry={() => shop.refetch()} />
   const s = shop.data!
   const latest = [...(rounds.data ?? [])].sort((a, b) => b.round_no - a.round_no)[0]
+  // Only the papers attached to this application round; product papers belong on the product pages.
+  const roundDocs = (docs.data ?? []).filter((d) => latest && d.application_id === latest.application_id)
   return (
     <div className="wrap">
       <h1>Tổng quan cửa hàng</h1>
@@ -49,12 +51,12 @@ export function Dashboard() {
           {s.missing_document_types.length > 0 && (
             <p className="flag flag-warn">Còn thiếu giấy tờ bắt buộc: {s.missing_document_types.map((m) => m.type_name).join('; ')}.</p>
           )}
-          <h3>Giấy tờ đã nộp</h3>
-          {(docs.data ?? []).length === 0 ? (
-            <p className="muted">Chưa có giấy tờ.</p>
+          <h3>Giấy tờ trong hồ sơ</h3>
+          {roundDocs.length === 0 ? (
+            <p className="muted">Hồ sơ này chưa kèm giấy tờ nào.</p>
           ) : (
             <ul className="plain">
-              {(docs.data ?? []).map((d) => (
+              {roundDocs.map((d) => (
                 <li key={d.document_id}>
                   {d.type_name} · <span className="muted">{checkStatus(d.check_status)}{d.expiry_date ? ` · hết hạn ${day(d.expiry_date)}` : ''}</span>
                 </li>

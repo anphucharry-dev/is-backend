@@ -175,7 +175,7 @@ button, input, select { font: inherit; color: inherit; }
 .shop { color: var(--muted); font-size: 12px; margin: 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
 .sold { color: var(--muted); font-size: 12px; margin: 0 0 8px; }
-.flag-new { position: absolute; left: 8px; bottom: 8px; background: var(--yellow); color: var(--green-dark); font-size: 12px; font-weight: 700; padding: 0 8px; line-height: 22px; border-radius: 4px; }
+.row-error { color: var(--danger); margin: 8px 0; }
 .price { color: var(--price); font-size: 18px; font-weight: 700; margin: auto 0 0; padding-top: 4px; }
 .pcard-add { padding: 0 12px 12px; }
 .stepper { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--green); border-radius: var(--r-sm); overflow: hidden; min-height: 44px; width: 100%; background: #fff; }
@@ -187,7 +187,6 @@ button, input, select { font: inherit; color: inherit; }
 .badge-vegan { background: #d9f0dc; color: #0a5a30; }
 .badge-veg { background: #fff0c2; color: #6b4a00; }
 .badge-warn { background: var(--warn-bg); color: var(--warn-ink); }
-.badge-new { background: var(--yellow); color: var(--green-dark); }
 .skeleton { aspect-ratio: 3 / 4.4; background: linear-gradient(90deg, #e8eee6, #f4f7f2, #e8eee6); background-size: 200% 100%; animation: shimmer 1.4s infinite linear; border-radius: var(--r); }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
@@ -391,3 +390,31 @@ button, input, select { font: inherit; color: inherit; }
 fieldset.panel { margin-inline: 0; }
 fieldset legend { font-weight: 700; padding: 0 4px; }
 @media (max-width: 760px) { .two-col, .avoid-grid, .chips-row { grid-template-columns: 1fr; } .tabs-4 { grid-template-columns: repeat(2, 1fr); } }
+
+/* Moderator screens: grey accent on the same layout system */
+.admin { --accent: #475569; --green: #475569; --green-dark: #334155; }
+.admin .btn-primary { background: #475569; }
+.admin .btn-primary:hover:not(:disabled) { background: #334155; }
+.admin .choice.on { border-color: #475569; }
+.admin-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: #475569; color: #fff; padding: 10px 16px; border-radius: var(--r) var(--r) 0 0; }
+.admin-bar .btn-ghost { min-height: 36px; }
+.admin-nav { display: flex; gap: 4px; flex-wrap: wrap; background: #fff; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--r) var(--r); padding: 0 8px; margin-bottom: 16px; }
+.admin-nav a { padding: 12px 14px; color: var(--muted); text-decoration: none; font-weight: 500; border-bottom: 3px solid transparent; }
+.admin-nav a.active { color: #334155; border-bottom-color: #475569; font-weight: 700; }
+table.data { width: 100%; border-collapse: collapse; background: var(--card); font-size: 14px; }
+table.data th, table.data td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.data th { background: #f1f5f9; font-weight: 600; white-space: nowrap; }
+.inline-field { display: inline-flex; gap: 8px; align-items: center; margin: 8px 0; }
+.facts dd { overflow-wrap: anywhere; }
+.check-cell { display: grid; gap: 6px; min-width: 220px; }
+.row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.row-actions .btn { min-height: 32px; padding: 0 10px; font-size: 13px; }
+.label-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.label-fig { margin: 0; }
+.label-fig img { width: 100%; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.label-fig figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.label-fig-empty { aspect-ratio: 3 / 4; display: grid; place-items: center; background: #f1f5f9; color: var(--muted); border-radius: 6px; }
+@media (max-width: 720px) { .label-grid { grid-template-columns: 1fr; } }
+.admin .decide { display: flex; gap: 8px; flex-wrap: wrap; }
+.admin .decide label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; background: #fff; }
+.admin .decide label.on { border-color: #475569; background: #f1f5f9; font-weight: 600; }

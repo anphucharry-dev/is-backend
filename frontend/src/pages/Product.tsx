@@ -122,7 +122,6 @@ export function ProductPage() {
         <div className="detail-info">
           <div className="badges">
             <Declaration item={p} />
-            {p.is_new && <span className="badge badge-new">Mới lên sàn</span>}
           </div>
           <h1>{p.product_name}</h1>
           <p className="muted">{[p.brand, p.pack_size].filter(Boolean).join(' · ')}</p>

@@ -36,7 +36,6 @@ export function ProductCard({ item, tag }: { item: CatalogItem; tag?: string }) 
       <Link to={`/san-pham/${item.product_id}`} className="pcard-link">
         <div className="pimg-wrap">
           <ProductImage item={item} />
-          {item.is_new && <span className="flag-new">Mới lên sàn</span>}
           {tag && <span className="match-tag">{tag}</span>}
         </div>
         <h3>{item.product_name}</h3>

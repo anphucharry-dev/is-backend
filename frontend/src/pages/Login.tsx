@@ -7,16 +7,17 @@ import { useAuth } from '../auth/AuthContext'
 type Tab = 'buyer' | 'staff'
 
 export function Login() {
-  const { buyerToken, loginBuyer, checkStaff } = useAuth()
+  const { buyerToken, loginBuyer, loginStaff } = useAuth()
   const navigate = useNavigate()
-  const from = (useLocation().state as { from?: string } | null)?.from ?? '/'
-  const [tab, setTab] = useState<Tab>('buyer')
+  const state = useLocation().state as { from?: string; staff?: boolean } | null
+  const from = state?.from ?? '/'
+  const [tab, setTab] = useState<Tab>(state?.staff ? 'staff' : 'buyer')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const login = useMutation({
-    mutationFn: () => (tab === 'buyer' ? loginBuyer(email, password) : checkStaff(email, password)),
+    mutationFn: () => (tab === 'buyer' ? loginBuyer(email, password) : loginStaff(email, password)),
     onSuccess: () => {
-      if (tab === 'buyer') navigate(from, { replace: true })
+      navigate(tab === 'buyer' ? from : '/admin', { replace: true })
     },
   })
   if (buyerToken && tab === 'buyer' && !login.isPending) return <Navigate to={from} replace />
@@ -41,12 +42,7 @@ export function Login() {
           Nhân viên
         </button>
       </div>
-      {tab === 'staff' && login.isSuccess ? (
-        <div className="state" role="status">
-          <strong>Khu quản trị đang xây dựng</strong>
-          <span className="muted">Đăng nhập nhân viên thành công, nhưng trang quản trị chưa có trong bản này.</span>
-        </div>
-      ) : (
+      {(
         <form onSubmit={submit} className="form" noValidate>
           <label>
             Email

@@ -8,6 +8,13 @@ export function RequireSeller() {
   return <Outlet />
 }
 
+/** Moderator pages need the staff token; the login page opens on its staff tab. */
+export function RequireStaff() {
+  const { staffToken } = useAuth()
+  if (!staffToken) return <Navigate to="/dang-nhap" replace state={{ staff: true, from: '/admin' }} />
+  return <Outlet />
+}
+
 /** Pages that need a buyer token send visitors to the login page and bring them back afterwards. */
 export function RequireBuyer() {
   const { buyerToken } = useAuth()

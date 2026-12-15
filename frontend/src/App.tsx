@@ -1,5 +1,8 @@
-import { Route, Routes } from 'react-router-dom'
-import { RequireBuyer, RequireSeller } from './auth/Guards'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { RequireBuyer, RequireSeller, RequireStaff } from './auth/Guards'
+import { AdminLayout } from './admin/AdminLayout'
+import { ApplicationDetail, Applications } from './admin/Applications'
+import { VersionDetail, Versions } from './admin/Versions'
 import { Layout } from './components/Layout'
 import { Addresses } from './pages/Addresses'
 import { Cart } from './pages/Cart'
@@ -56,6 +59,15 @@ export function App() {
             <Route path="don-hang" element={<ShopOrders />} />
             <Route path="khieu-nai" element={<ShopComplaints />} />
             <Route path="bien-phap" element={<ShopMeasures />} />
+          </Route>
+        </Route>
+        <Route path="admin" element={<RequireStaff />}>
+          <Route element={<AdminLayout />}>
+            <Route index element={<Navigate to="ho-so-nguoi-ban" replace />} />
+            <Route path="ho-so-nguoi-ban" element={<Applications />} />
+            <Route path="ho-so-nguoi-ban/:id" element={<ApplicationDetail />} />
+            <Route path="phien-ban-san-pham" element={<Versions />} />
+            <Route path="phien-ban-san-pham/:id" element={<VersionDetail />} />
           </Route>
         </Route>
         <Route path="*" element={<NotFound />} />

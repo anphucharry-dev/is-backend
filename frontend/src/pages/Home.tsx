@@ -7,7 +7,7 @@ import { CategoryIcon } from '../components/CategoryIcon'
 import { FilterChips, useFilterChips } from '../components/FilterChips'
 import { useImageSearch } from '../components/ImageSearch'
 import { ProductCard } from '../components/ProductCard'
-import { ErrorState, ProductSkeletons } from '../components/States'
+import { ProductSkeletons } from '../components/States'
 
 const MIN_ROW = 5 // a row of badges (best sellers, new) with fewer products than this is hidden, never padded
 
@@ -25,7 +25,14 @@ function Row({ id, title, to, query, keep, hideBelow = 1 }: { id: string; title:
         </Link>
       </div>
       {products.isLoading && <ProductSkeletons count={5} row />}
-      {products.isError && <ErrorState error={products.error} retry={() => products.refetch()} />}
+      {products.isError && (
+        <p className="row-error" role="alert">
+          Không tải được mục này.{' '}
+          <button type="button" className="linklike" onClick={() => products.refetch()}>
+            Thử lại
+          </button>
+        </p>
+      )}
       {products.data && (
         <div className="row">
           {items.map((p) => (
@@ -111,7 +118,7 @@ export function Home() {
       </section>
       <FilterChips chips={chips} onClear={clearAll} />
       <Row id="best" title="Bán chạy" to="/tim-kiem?sap-xep=best_selling" query={{ sort: 'best_selling', page_size: 10 }} keep={(p) => p.sold_count > 0} hideBelow={MIN_ROW} />
-      <Row id="new" title="Mới lên sàn" to="/tim-kiem" query={{ page_size: 10 }} keep={(p) => p.is_new} hideBelow={MIN_ROW} />
+      <Row id="new" title="Mới lên sàn" to="/tim-kiem" query={{ page_size: 10 }} hideBelow={MIN_ROW} />
       {categories.data?.map((c) => (
         <Row key={c.category_id} id={`cat-${c.category_id}`} title={c.category_name} to={`/tim-kiem?danh-muc=${c.category_id}`} query={{ category_id: c.category_id, page_size: 5 }} />
       ))}

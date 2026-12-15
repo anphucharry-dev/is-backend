@@ -34,5 +34,12 @@ export type BatchOut = S['BatchOut']
 export type SellerShopOrderOut = S['SellerShopOrderOut']
 export type SellerComplaintOut = S['SellerComplaintOut']
 export type MeasureOut = S['MeasureOut']
-export type SellerDocumentOut = S['app__modules__selling__schemas__DocumentOut']
+export type SellerDocumentOut = S['app__modules__sellers__schemas__DocumentOut']
 export type DocumentTypeOut = S['app__modules__catalog__router__DocumentTypeOut']
+
+// Moderator screens (/admin)
+export type StaffMeOut = S['StaffMeOut']
+export type ApplicationQueueItem = S['QueueItem']
+export type ApplicationDetailOut = S['ApplicationDetail']
+export type ReviewQueueItem = S['ReviewQueueItem']
+export type ReviewDetailOut = S['ReviewDetail']

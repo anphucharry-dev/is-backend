@@ -83,3 +83,4 @@ export const measureAction = pick({ HIDE_PRODUCT: 'Ẩn sản phẩm', LOCK_BATC
 export const measureStatus = pick({ PROPOSED: 'Đề xuất', ESCALATED: 'Đã chuyển cấp', APPLIED: 'Đang áp dụng', REJECTED: 'Không áp dụng', LIFTED: 'Đã gỡ' })
 export const checkStatus = pick({ UNCHECKED: 'Chưa kiểm tra', VALID: 'Hợp lệ', INVALID: 'Không hợp lệ', EXPIRED: 'Hết hạn' })
 export const decisionType = pick({ APPROVE: 'Đã duyệt', REQUEST_MORE: 'Yêu cầu bổ sung', REJECT: 'Từ chối', AUTO_SUSPEND: 'Tự động tạm ngưng', SUSPEND: 'Đình chỉ', RESTORE: 'Khôi phục' })
+export const scopeStatus = pick({ REQUESTED: 'đang xin', GRANTED: 'đã cấp', REFUSED: 'bị từ chối' })
