@@ -112,7 +112,7 @@ def _check_response(response) -> None:
 
 
 def _datetimes_have_offset(value, where: str, at: str = "$") -> None:
-    """README "Cho frontend": every datetime in a response carries its UTC offset."""
+    """business-rules.md "Time convention": every datetime in a response carries its UTC offset."""
     if isinstance(value, dict):
         for k, v in value.items():
             _datetimes_have_offset(v, where, f"{at}.{k}")

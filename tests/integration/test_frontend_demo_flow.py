@@ -1,6 +1,5 @@
-"""The end-to-end demo of docs/frontend/FRONTEND_M1.md section 9, call for call, on the real seed
-(so the category / document-type IDs printed in that document are checked too).
-If this test changes, update the document."""
+"""End-to-end UC01 demo on the real seed: shop sign-up, request more, resubmit, document check,
+approval, including the error branches."""
 
 import json
 
@@ -111,17 +110,3 @@ def test_shop_signup_request_more_resubmit_check_approve(client, session):
     assert me["missing_document_types"] == []
     assert me["registered_at"].endswith("+07:00") and me["registered_at"][:10] == clock.today().isoformat()
 
-
-def test_seed_ids_printed_in_the_frontend_doc(client, session):
-    _load_seed()
-    from sqlalchemy import text
-    cats = session.execute(text("SELECT category_id, category_name FROM category ORDER BY 1")).all()
-    assert [tuple(c) for c in cats] == [
-        (1, "Gia vị và nước chấm"), (2, "Thực phẩm ăn liền"), (3, "Đồ hộp"),
-        (4, "Đạm thực vật và thực phẩm khô"), (5, "Đồ uống"), (6, "Bánh và đồ ăn vặt")]
-    types = session.execute(text("SELECT doc_type_id, type_name, applies_to, seller_requirement, has_expiry "
-                                 "FROM document_type WHERE applies_to = 'SELLER' ORDER BY 1")).all()
-    assert [tuple(t) for t in types] == [
-        (1, "Giấy chứng nhận đăng ký hộ kinh doanh", "SELLER", "HOUSEHOLD", 0),
-        (2, "Giấy chứng nhận đăng ký doanh nghiệp", "SELLER", "ENTERPRISE", 0),
-        (3, "Giấy chứng nhận cơ sở đủ điều kiện ATTP", "SELLER", "ENTERPRISE", 1)]

@@ -33,7 +33,7 @@ Also decided on 2026-12-14, see business-rules.md "Decisions 2026-12-14": #6, #7
 
 ## E. Test gaps
 19. ADDRESS_IN_USE (DELETE /buyers/me/addresses/{address_id}, 409) is declared in OpenAPI but has no test: it happens only when the address is already used by a shipping quote, which arrives with UC12 / UC05. Add the test in M4.
-20. M1 gaps found while writing docs/frontend/FRONTEND_M1.md. Resolved on 2026-12-14: GET /categories and GET /document-types (public, required_for from rules.mandatory_seller_doc_types), GET /documents/{document_id}/file (owner seller or staff with DOCUMENT_CHECK; staff downloads audited as DOWNLOAD_FILE), and missing_document_types in GET /sellers/me (rules.missing_at_submission). Still open: a seller cannot edit shop name, phone or pickup address after sign-up.
+20. M1 gaps found while writing the frontend handoff document (removed 2026-12-15). Resolved on 2026-12-14: GET /categories and GET /document-types (public, required_for from rules.mandatory_seller_doc_types), GET /documents/{document_id}/file (owner seller or staff with DOCUMENT_CHECK; staff downloads audited as DOWNLOAD_FILE), and missing_document_types in GET /sellers/me (rules.missing_at_submission). Still open: a seller cannot edit shop name, phone or pickup address after sign-up.
 
 ## F. M2 (UC02 + UC04): questions found while planning, 2026-12-15
 All decided on 2026-12-15 (#22 extended, #28 changed for SUSPENDED sellers), see business-rules.md "Decisions 2026-12-15". Kept below for the record.

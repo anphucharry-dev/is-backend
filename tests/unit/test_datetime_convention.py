@@ -1,4 +1,4 @@
-"""Time convention (README "Cho frontend", business-rules "Decisions 2026-12-14"):
+"""Time convention (business-rules.md "Decisions 2026-12-14", Time convention):
 - DATETIME columns hold Vietnam local time without zone (UTC+7, no daylight saving);
 - every datetime in a response is ISO 8601 with its offset, e.g. 2026-12-14T21:42:05+07:00;
 - date-only fields stay YYYY-MM-DD.

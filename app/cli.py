@@ -4,7 +4,7 @@
 The password is typed at the prompt (not shown, not stored in shell history).
 
     .venv\\Scripts\\python -m app.cli export-openapi
-writes the API description for the frontend to docs/frontend/openapi.json."""
+writes the API description to docs/openapi.json."""
 
 import argparse
 import getpass
@@ -42,7 +42,7 @@ def create_staff(email: str, name: str, roles: list[str]) -> int:
         return staff.staff_id
 
 
-OPENAPI_PATH = Path(__file__).resolve().parents[1] / "docs" / "frontend" / "openapi.json"
+OPENAPI_PATH = Path(__file__).resolve().parents[1] / "docs" / "openapi.json"
 
 
 def openapi_json() -> str:
@@ -64,7 +64,7 @@ def main() -> None:
     cs.add_argument("--email", required=True)
     cs.add_argument("--name", required=True)
     cs.add_argument("--role", action="append", required=True, help="Moderator / Support / Administrator; lặp lại để gán nhiều vai trò")
-    eo = sub.add_parser("export-openapi", help="Ghi mô tả API ra docs/frontend/openapi.json")
+    eo = sub.add_parser("export-openapi", help="Ghi mô tả API ra docs/openapi.json")
     eo.add_argument("--out", type=Path, default=OPENAPI_PATH)
     args = parser.parse_args()
     if args.cmd == "export-openapi":

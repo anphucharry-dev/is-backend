@@ -1,4 +1,4 @@
-"""One place for "now" and for the time convention (README "Cho frontend").
+"""One place for "now" and for the time convention (business-rules.md, "Time convention").
 
 - Storage: DATETIME columns have no time zone. They hold Vietnam wall-clock time (UTC+7, no
   daylight saving, so nothing is lost), whole seconds (MySQL rounds fractional seconds, which

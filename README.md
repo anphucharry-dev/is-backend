@@ -52,22 +52,9 @@ Tài liệu API: http://127.0.0.1:8000/docs
 ```
 Kiểm tra code (lint): `.venv\Scripts\python -m ruff check app tests`
 
+Mô tả API: [`docs/openapi.json`](docs/openapi.json). Sau khi đổi endpoint, chạy `.venv\Scripts\python -m app.cli export-openapi` (test báo nếu file đã cũ).
+
 Test integration dùng DB `is_backend_test` (xóa và tạo lại từ `docs/schema.sql` mỗi lần chạy). Nếu chưa cấu hình MySQL, các test này bị skip kèm lý do.
-
-## Cho frontend
-
-Tài liệu bàn giao đầy đủ cho người làm frontend: [`docs/frontend/FRONTEND_M1.md`](docs/frontend/FRONTEND_M1.md), [`docs/frontend/FRONTEND_M2.md`](docs/frontend/FRONTEND_M2.md) và [`docs/frontend/openapi.json`](docs/frontend/openapi.json). Sau khi đổi endpoint, chạy `.venv\Scripts\python -m app.cli export-openapi` (test sẽ báo nếu quên). Địa chỉ frontend được phép gọi API (CORS) đặt trong `CORS_ORIGINS` của `.env`.
-
-### Thời gian
-- **Thời điểm** (`submitted_at`, `decided_at`, `checked_at`, `registered_at`…): chuỗi ISO 8601 **luôn có offset**, theo giờ Việt Nam, ví dụ `"2026-12-14T21:42:05+07:00"`. Dùng thẳng `new Date(s)` hoặc `dayjs(s)` là ra đúng thời điểm, không cần tự cộng hay trừ giờ. Header `Date` của server tính theo GMT, chỉ là cách viết khác của cùng một thời điểm.
-- **Ngày** (`expiry_date`, `issue_date`, `valid_until`, `review_due_date`…): `"YYYY-MM-DD"`, là ngày theo lịch Việt Nam, không có giờ và múi giờ. Hiển thị nguyên chuỗi. **Đừng** đưa qua `new Date("2026-12-31")`: trình duyệt sẽ hiểu chuỗi đó là nửa đêm UTC.
-- Gửi thời điểm lên API (từ M2 trở đi, nếu có): bắt buộc kèm offset (`+07:00` hoặc `Z`). Chuỗi không có offset sẽ bị từ chối.
-- Phía server, DB lưu giờ Việt Nam không kèm múi giờ (Việt Nam không đổi giờ theo mùa nên không mất thông tin). Các job theo thời gian (tự hủy đơn ONLINE sau 30 phút, tự hoàn tất 3 ngày sau DELIVERED, giấy tờ hết hạn) đều tính theo cùng giờ đó (`app/core/clock.py`).
-
-### Lỗi
-- Mọi lỗi có dạng `{"error": {"code": "...", "message": "...", "details": ...}}`. Hãy rẽ nhánh theo `code`; `message` là câu tiếng Việt để hiển thị cho người dùng.
-- Swagger (`/docs`) liệt kê cho từng endpoint các response 401/403/404/409/422 và mọi `code` có thể trả về, mỗi mã kèm một ví dụ. `422 VALIDATION_ERROR` có `details` là danh sách `{field, message}`.
-- Test tự kiểm tra rằng mọi lỗi API trả về đều đã được khai báo, và mọi thời điểm trong response đều có offset.
 
 ## Cấu trúc
 
