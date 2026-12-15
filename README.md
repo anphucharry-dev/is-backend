@@ -57,7 +57,7 @@ cd frontend; npm install; npm run dev
 ```
 Mở http://localhost:5173. Kiểm tra toàn bộ: `npm run check` (typecheck, lint, vitest, build). Muốn có đơn mẫu và mục "Bán chạy", đặt `DEMO_BUYER_EMAIL` và `DEMO_BUYER_PASSWORD` trong `.env` rồi chạy bộ nạp demo (không in mật khẩu). Ảnh banner/danh mục: xem `frontend/public/img/CREDITS.md`. Địa chỉ API đặt bằng `VITE_API_URL` (xem `frontend/.env.example`, mặc định http://localhost:8000). Bật `DEMO_MODE=true` ở backend nếu cần các route `/demo/*`.
 
-Khi API đổi: `npm run gen:api` (trong `frontend/`) sinh lại kiểu từ `docs/openapi.json` và bảng thông báo lỗi tiếng Việt theo `error.code` (`scripts/export_error_messages.py`). Khu quản trị (moderator/admin) chưa có giao diện: đăng nhập tab "Nhân viên" chỉ hiện "Khu quản trị đang xây dựng".
+Khi API đổi: `npm run gen:api` (trong `frontend/`) sinh lại kiểu từ `docs/openapi.json` và bảng thông báo lỗi tiếng Việt theo `error.code` (`scripts/export_error_messages.py`). Khu quản trị có hai trang cho moderator (đăng nhập tab "Nhân viên" rồi vào `/admin`): duyệt hồ sơ người bán (kiểm tra giấy tờ, duyệt / yêu cầu bổ sung / từ chối) và duyệt phiên bản sản phẩm (ảnh nhãn cạnh bảng khai báo). Mọi việc khác của nhân viên vẫn làm qua Swagger (`/docs`).
 
 ## Dữ liệu demo
 
@@ -68,7 +68,15 @@ $env:DEMO_MOD_EMAIL = "mod@san.vn"; $env:DEMO_MOD_PASSWORD = Read-Host; $env:DEM
 ```powershell
 .venv\Scripts\python -m scripts.load_demo_data --base-url http://localhost:8000
 ```
-Cuối cùng in tóm tắt; mã thoát 1 nếu có bước lỗi, 2 nếu thiếu biến môi trường. Chạy lại sẽ bỏ qua phần đã có. Kịch bản `p41` chỉ hiện cảnh báo mâu thuẫn khi máy đã cài Tesseract.
+### Đặt lại dữ liệu demo
+
+Muốn xóa sạch và nạp lại từ đầu, **tự chạy** (script không chạy tự động và hỏi gõ lại tên database trước khi xóa):
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\reset_demo.ps1
+```
+Script xóa và tạo lại database trong `DATABASE_URL` (từ chối database `*_test`), chạy `docs/schema.sql` và `db/seed` 01–03, dọn thư mục tệp tải lên, rồi gọi `app.cli create-staff` (mật khẩu moderator gõ tại prompt, không lưu). Sau đó nhắc bạn khởi động lại backend với `DEMO_MODE=true` và chạy bộ nạp demo; mật khẩu cho bộ nạp lấy từ biến môi trường `DEMO_*` hoặc gõ tại prompt, chỉ truyền cho tiến trình nạp, không ghi vào file.
+
+Bộ nạp: cuối cùng in tóm tắt; mã thoát 1 nếu có bước lỗi, 2 nếu thiếu biến môi trường. Chạy lại sẽ bỏ qua phần đã có. Kịch bản `p41` chỉ hiện cảnh báo mâu thuẫn khi máy đã cài Tesseract.
 
 ## Job định kỳ và chế độ demo
 
@@ -113,4 +121,4 @@ Lộ trình 7 milestone (ghi trong `docs/business-rules.md`, mục "Decisions 20
 | M6b | UC15 Theo dõi hoàn tiền · đối soát NEEDS_CHECK · UC16 Xử lý sản phẩm/lô có vấn đề | hoàn tiền từ khiếu nại có hạn mức và chuyển tiền qua cổng mô phỏng, đối soát giao dịch cần kiểm tra, ẩn sản phẩm / khóa lô | xong, 453 test pass + 2 skip (Tesseract chưa cài) (2026-12-15) |
 | M7 | UC17 Quản lý quyền và tiêu chí duyệt · UC18 Tạm ngừng/khôi phục quyền bán · UC10 Quản trị và báo cáo | job giấy tờ hết hạn | xong, 511 test pass + 2 skip (Tesseract chưa cài) (2026-12-15). Database cũ: chạy một lần `db/seed/03_m7_permissions.sql` (idempotent) |
 | FR-018 | Tìm sản phẩm bằng ảnh (mức cơ bản, #13) | `POST /search/by-image`: mã vạch trong ảnh khớp chính xác, nếu không thì OCR chữ trên bao bì so với tên sản phẩm; cùng bộ lọc với tìm bằng chữ | xong, 522 test pass, 0 skip (Tesseract có `vie`; nhãn demo mang mã vạch EAN-13 quét được) (2026-12-15) |
-| F1 | Giao diện duyệt hàng + nhãn "Đã bán", "Mới lên sàn", "Thuần chay" | `sold_count`, `is_new`, `is_vegan`, `sort=best_selling`; bộ nạp demo tạo đơn mẫu | xong, 526 test pass, 0 skip (2026-12-15) |
+| F1 | Giao diện duyệt hàng + nhãn "Đã bán", "Mới lên sàn", "Thuần chay" | `sold_count`, `is_new`, `is_vegan`, `sort=best_selling`; bộ nạp demo tạo đơn mẫu | xong, 550 test pass, 0 skip (2026-12-15) |

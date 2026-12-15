@@ -20,3 +20,11 @@
 - Đơn: nhận hoặc từ chối, tạo vận đơn, báo đã lấy hàng (PICKED_UP); giải trình khiếu nại; xem biện pháp (chỉ đọc).
 - Màu nhấn xanh ngọc #0E7490 trên cùng hệ bố cục; không có giao diện quản trị.
 - Kiểm: typecheck, lint, vitest, build; chạy thật nhận đơn → vận đơn → lấy hàng và đăng ký cửa hàng mới; ảnh chụp trong `docs/screenshots/f3/`.
+
+## Vòng sửa sau F3 (phase2-fixes)
+- Phí giao: chuẩn hóa tỉnh/thành nhận thêm TP.HCM, TPHCM, HCM, Sài Gòn, HN, ĐN...; địa chỉ lấy hàng của cả 5 nhà bán demo cho đúng khóa tỉnh (có test).
+- Trang chủ: hàng "Bán chạy" / "Mới lên sàn" từng chụp lúc chưa tải xong (9 truy vấn cùng lúc mất tới ~2,7 s), không phải lỗi request; hàng lỗi giờ hiện dòng báo nhỏ kèm "Thử lại". Bỏ nhãn "Mới lên sàn" trên thẻ, chỉ còn hàng 10 sản phẩm mới nhất.
+- Tổng quan người bán chỉ liệt kê giấy tờ gắn với vòng hồ sơ (`application_id`), giấy tờ sản phẩm nằm ở trang sản phẩm. Sửa lời gọi `/sellers/me/versions/undefined` sau khi tạo sản phẩm.
+- Khu quản trị `/admin` (token nhân viên riêng, màu xám): duyệt hồ sơ người bán (kiểm tra từng giấy tờ, duyệt / yêu cầu bổ sung / từ chối) và duyệt phiên bản sản phẩm (ảnh nhãn cạnh bảng khai báo). Chỉ dùng API sẵn có.
+- `scripts/reset_demo.ps1` (+ `.py`) đặt lại DB demo; ảnh chụp luồng thật trong `docs/screenshots/fix/`.
+
