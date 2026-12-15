@@ -1,13 +1,13 @@
-import { Camera, ChevronDown, MapPin, Search as SearchIcon, ShoppingCart, User } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
-import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { useAddresses, useCart, useCategories, useMe } from '../api/hooks'
+import { Camera, ChevronDown, MapPin, Search as SearchIcon, ShoppingCart, Store } from 'lucide-react'
+import { useMemo, useState, type FormEvent } from 'react'
+import { Link, Outlet, useNavigate, useSearchParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '../api/client'
+import { useAddresses, useCart, useMe } from '../api/hooks'
+import type { CatalogPage } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
-import { usePrefs } from '../auth/Prefs'
-import { DietBar } from './DietBar'
-import { ImageSearchDialog } from './ImageSearch'
-
-const PROVINCES = ['Hồ Chí Minh', 'Hà Nội', 'Đà Nẵng', 'Cần Thơ', 'Hải Phòng', 'Bình Dương', 'Đồng Nai', 'Khánh Hòa', 'Lâm Đồng', 'Thừa Thiên Huế']
+import { vnd } from '../lib/format'
+import { ImageSearchCtx, ImageSearchDialog } from './ImageSearch'
 
 function Logo() {
   return (
@@ -22,50 +22,47 @@ function Logo() {
   )
 }
 
+/** "Giao đến" shows the province of the buyer's default address and links to the address book. */
 function Deliver() {
-  const { province, setProvince } = usePrefs()
+  const { buyerToken } = useAuth()
   const addresses = useAddresses()
-  const fallback = addresses.data?.find((a) => a.is_default)?.province ?? addresses.data?.[0]?.province ?? ''
-  const shown = province || fallback
-  const [draft, setDraft] = useState('')
+  const main = addresses.data?.find((a) => a.is_default) ?? addresses.data?.[0]
   return (
-    <details className="deliver">
-      <summary>
-        <MapPin size={18} aria-hidden />
-        <span className="deliver-text">
-          <small>Giao đến</small>
-          <b>{shown || 'Chọn tỉnh/thành'}</b>
+    <div className="deliver">
+      <MapPin size={18} aria-hidden />
+      <div className="deliver-text">
+        <span>
+          Giao đến: <b>{buyerToken ? (main?.province ?? 'chưa có địa chỉ') : 'chưa chọn'}</b>
         </span>
-        <ChevronDown size={16} aria-hidden />
-      </summary>
-      <form
-        className="pop"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (draft.trim()) setProvince(draft.trim())
-          ;(e.currentTarget.closest('details') as HTMLDetailsElement).open = false
-        }}
-      >
-        <label htmlFor="prov">Tỉnh/thành nhận hàng</label>
-        <input id="prov" list="provinces" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={shown || 'Ví dụ: Hồ Chí Minh'} />
-        <datalist id="provinces">
-          {PROVINCES.map((p) => (
-            <option key={p} value={p} />
-          ))}
-        </datalist>
-        <p className="muted">Phí giao hàng được tính theo từng cửa hàng khi bạn đặt hàng.</p>
-        <button type="submit" className="btn btn-primary">
-          Lưu
-        </button>
-      </form>
-    </details>
+        {buyerToken ? <Link to="/tai-khoan/dia-chi">{main ? 'Quản lý địa chỉ' : 'Thêm địa chỉ'}</Link> : <Link to="/dang-nhap">Đăng nhập để chọn địa chỉ</Link>}
+      </div>
+    </div>
   )
+}
+
+/** Up to five search links built from the names of the best-selling real products, falling back to the newest. */
+function usePopular(): string[] {
+  const best = useQuery({
+    queryKey: ['popular'],
+    queryFn: () => api<CatalogPage>('/products/search', { query: { sort: 'best_selling', page_size: 12 } }),
+    staleTime: 5 * 60 * 1000,
+  })
+  return useMemo(() => {
+    const words = new Set<string>()
+    for (const p of best.data?.items ?? []) {
+      const keyword = p.product_name.split(/\s+/).slice(0, 2).join(' ')
+      words.add(keyword)
+      if (words.size === 5) break
+    }
+    return [...words]
+  }, [best.data])
 }
 
 function SearchBar({ onCamera }: { onCamera: () => void }) {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const [text, setText] = useState(params.get('q') ?? '')
+  const popular = usePopular()
   function submit(e: FormEvent) {
     e.preventDefault()
     const query = new URLSearchParams()
@@ -73,36 +70,52 @@ function SearchBar({ onCamera }: { onCamera: () => void }) {
     navigate(`/tim-kiem${query.size ? `?${query}` : ''}`)
   }
   return (
-    <form className="searchbar" role="search" onSubmit={submit}>
-      <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Tìm sản phẩm chay: nước tương, nấm, đậu hũ" aria-label="Tìm sản phẩm" maxLength={100} />
-      <button type="button" className="cam" onClick={onCamera} aria-label="Tìm bằng ảnh" title="Tìm bằng ảnh">
-        <Camera size={22} aria-hidden />
-      </button>
-      <button type="submit" className="go" aria-label="Tìm">
-        <SearchIcon size={22} aria-hidden />
-      </button>
-    </form>
+    <div className="searchcol">
+      <form className="searchbar" role="search" onSubmit={submit}>
+        <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Tìm sản phẩm chay: nước tương, nấm, đậu hũ" aria-label="Tìm sản phẩm" maxLength={100} />
+        <button type="button" className="cam" onClick={onCamera} aria-label="Tìm bằng ảnh" title="Tìm bằng ảnh">
+          <Camera size={22} aria-hidden />
+        </button>
+        <button type="submit" className="go" aria-label="Tìm">
+          <SearchIcon size={22} aria-hidden />
+        </button>
+      </form>
+      {popular.length > 0 && (
+        <p className="popular">
+          <span>Phổ biến:</span>
+          {popular.map((w) => (
+            <Link key={w} to={`/tim-kiem?q=${encodeURIComponent(w)}`}>
+              {w}
+            </Link>
+          ))}
+        </p>
+      )}
+    </div>
   )
 }
 
-function Account() {
+function TopAccount() {
   const { buyerToken, logout } = useAuth()
   const me = useMe()
   if (!buyerToken)
     return (
-      <Link to="/dang-nhap" className="hbtn">
-        <User size={20} aria-hidden />
-        <span>Đăng nhập</span>
-      </Link>
+      <span className="top-links">
+        <Link to="/dang-nhap">Đăng nhập</Link>
+        <Link to="/dang-ky">Đăng ký</Link>
+      </span>
     )
   return (
     <details className="account">
-      <summary className="hbtn">
-        <User size={20} aria-hidden />
+      <summary>
         <span>{me.data?.full_name ?? 'Tài khoản'}</span>
+        <ChevronDown size={14} aria-hidden />
       </summary>
       <div className="pop menu">
         <Link to="/tai-khoan">Tài khoản của tôi</Link>
+        <Link to="/tai-khoan/dia-chi">Địa chỉ nhận hàng</Link>
+        <Link to="/don-hang">Đơn mua</Link>
+        <Link to="/khieu-nai">Khiếu nại</Link>
+        <Link to="/hoan-tien">Hoàn tiền</Link>
         <button type="button" onClick={logout}>
           Đăng xuất
         </button>
@@ -111,47 +124,53 @@ function Account() {
   )
 }
 
-export function Layout() {
+function CartButton() {
+  const { buyerToken } = useAuth()
   const cart = useCart()
-  const categories = useCategories()
-  const [camera, setCamera] = useState(false)
   const count = cart.data?.item_count ?? 0
-  const { pathname, search } = useLocation()
-  const onSearch = pathname === '/tim-kiem'
-  const current = new URLSearchParams(search).get('danh-muc')
   return (
-    <>
+    <Link to="/gio-hang" className="cartlink" aria-label={`Giỏ hàng, ${count} sản phẩm${buyerToken && cart.data ? `, ${vnd(cart.data.goods_total)}` : ''}`}>
+      <span className="cart-icon">
+        <ShoppingCart size={24} aria-hidden />
+        {count > 0 && <span className="badge-count">{count}</span>}
+      </span>
+      <span className="cart-text">
+        Giỏ hàng
+        {buyerToken && cart.data && count > 0 && <b>{vnd(cart.data.goods_total)}</b>}
+      </span>
+    </Link>
+  )
+}
+
+export function Layout() {
+  const [camera, setCamera] = useState(false)
+  return (
+    <ImageSearchCtx.Provider value={() => setCamera(true)}>
       <a className="skip" href="#main">
         Bỏ qua điều hướng
       </a>
       <header className="header">
-        <div className="header-in">
-          <Logo />
-          <Deliver />
-          <SearchBar onCamera={() => setCamera(true)} />
-          <div className="header-right">
-            <Account />
-            <Link to="/gio-hang" className="hbtn cartlink" aria-label={`Giỏ hàng, ${count} sản phẩm`}>
-              <ShoppingCart size={22} aria-hidden />
-              <span className="cart-text">Giỏ hàng</span>
-              {count > 0 && <span className="badge-count">{count}</span>}
-            </Link>
+        <div className="topbar">
+          <div className="topbar-in">
+            <nav className="top-links" aria-label="Kênh khác">
+              <Link to="/kenh-nguoi-ban">
+                <Store size={14} aria-hidden /> Kênh Người Bán
+              </Link>
+              <Link to="/ban-hang/dang-ky">Trở thành người bán</Link>
+              <Link to="/don-hang">Đơn mua</Link>
+            </nav>
+            <TopAccount />
           </div>
         </div>
-        <nav className="catbar" aria-label="Danh mục">
-          <div className="catbar-in">
-            <Link to="/tim-kiem" className={onSearch && !current ? 'on' : ''}>
-              Tất cả
-            </Link>
-            {categories.data?.map((c) => (
-              <Link key={c.category_id} to={`/tim-kiem?danh-muc=${c.category_id}`} className={current === String(c.category_id) ? 'on' : ''}>
-                {c.category_name}
-              </Link>
-            ))}
+        <div className="mainbar">
+          <div className="mainbar-in">
+            <Logo />
+            <SearchBar onCamera={() => setCamera(true)} />
+            <Deliver />
+            <CartButton />
           </div>
-        </nav>
+        </div>
       </header>
-      <DietBar />
       <main className="content" id="main">
         <Outlet />
       </main>
@@ -162,6 +181,6 @@ export function Layout() {
         </div>
       </footer>
       {camera && <ImageSearchDialog onClose={() => setCamera(false)} />}
-    </>
+    </ImageSearchCtx.Provider>
   )
 }

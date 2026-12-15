@@ -259,3 +259,36 @@ def test_photos_of_the_version_on_sale_are_public_others_are_not(client, session
 def test_detail_of_unknown_product(client, ref):
     r = client.get("/products/999")
     assert r.status_code == 404 and r.json()["error"]["code"] == "PRODUCT_NOT_FOUND"
+
+
+# --- data-derived badges: Đã bán, Mới lên sàn, Thuần chay (read-only, no schema change) ---------------------
+
+def test_badges_sold_count_only_from_delivered_orders_new_flag_and_vegan_flag(client, session, demo_client, fixed_clock, fake_ocr):
+    from tests.fulfilment_factories import demo_event, placed, shipped
+
+    p = placed(demo_client, session, fake_ocr)  # shop 1: 2 x p1, shop 2: 1 x p2, both COD and not delivered yet
+    before = {i["product_id"]: i for i in demo_client.get("/products/search").json()["items"]}
+    assert before[p["p1"]]["sold_count"] == 0 and before[p["p2"]]["sold_count"] == 0  # PLACED/ACCEPTED never counts
+    shipment_id = shipped(demo_client, p["h1"], p["so1"])
+    for milestone in ("PICKED_UP", "IN_TRANSIT", "DELIVERED"):
+        assert demo_event(demo_client, p["h1"], shipment_id, milestone).status_code == 200
+    body = demo_client.get("/products/search").json()
+    items = {i["product_id"]: i for i in body["items"]}
+    assert items[p["p1"]]["sold_count"] == 2 and items[p["p2"]]["sold_count"] == 0
+    assert demo_client.get(f"/products/{p['p1']}").json()["sold_count"] == 2
+    # best_selling puts the product with sales first; ties keep the newest-first order
+    assert [i["product_id"] for i in demo_client.get("/products/search", params={"sort": "best_selling"}).json()["items"]][0] == p["p1"]
+    # new on sale for 14 days after approval, then the flag drops
+    assert items[p["p1"]]["is_new"] is True
+    fixed_clock.advance(days=13)
+    assert demo_client.get(f"/products/{p['p1']}").json()["is_new"] is True
+    fixed_clock.advance(days=2)
+    assert demo_client.get(f"/products/{p['p1']}").json()["is_new"] is False
+    assert all(i["is_new"] is False for i in demo_client.get("/products/search").json()["items"])
+
+
+def test_vegan_flag_follows_the_vegan_filter_rule(client, ref, diet_catalog):
+    flags = {i["product_name"]: i["is_vegan"] for i in search(client)["items"]}
+    assert flags == {"Tương thuần chay": True, "Bánh có thể chứa sữa": True, "Mì trứng chưa rõ": False,
+                     "Cà phê sữa": False, "Hạt nêm hành chưa rõ": True, "Sữa đậu nành": True}
+    assert sorted(n for n, v in flags.items() if v) == sorted(names(search(client, diet="VEGAN")))

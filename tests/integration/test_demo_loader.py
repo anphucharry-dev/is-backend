@@ -83,3 +83,25 @@ def test_main_requires_the_password_variables(client, monkeypatch, capsys):
         monkeypatch.delenv(name, raising=False)
     assert loader.main([], client=client) == 2
     assert "DEMO_MOD_PASSWORD" in capsys.readouterr().out
+
+
+def test_sample_orders_make_a_best_sellers_row_and_a_second_run_adds_none(demo_client, session, seeded):
+    lines: list[str] = []
+    buyer = ("khach.demo@demo.example.com", PASSWORD)
+    kwargs = dict(mod_email=MOD, mod_password=PASSWORD, seller_password=PASSWORD, out=lines.append, buyer=buyer)
+    first = loader.load(demo_client, **kwargs)
+    assert first.failures == [], lines
+    assert first.created["orders"] == 3 and first.created["reviews"] == 3
+    statuses = dict(session.execute(text("SELECT status, COUNT(*) FROM shop_order GROUP BY status")).all())
+    assert statuses.get("COMPLETED", 0) >= 3 and statuses.get("DELIVERED", 0) >= 3 and statuses.get("SHIPPING", 0) >= 1
+    sold = [i for i in _search(demo_client, sort="best_selling")["items"] if i["sold_count"] > 0]
+    assert len(sold) >= 5
+    assert [i["sold_count"] for i in sold] == sorted((i["sold_count"] for i in sold), reverse=True)
+    again = loader.load(demo_client, **kwargs)
+    assert again.failures == [] and again.skipped["orders"] == 1 and "orders" not in again.created
+    assert session.execute(text("SELECT COUNT(*) FROM orders")).scalar() == 3
+
+
+def test_without_buyer_variables_the_loader_notes_that_no_orders_were_made(client, seeded):
+    summary, output = _run(client)
+    assert "bỏ qua đơn mẫu" in output and "orders" not in summary.created

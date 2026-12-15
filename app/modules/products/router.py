@@ -80,7 +80,7 @@ def search_products(q: str | None = Query(None, max_length=100, description="T�
                     category_id: int | None = None,
                     diet: Literal["VEGAN", "NON_VEGAN"] | None = Query(None, description="VEGAN: thuần chay; NON_VEGAN: chay (gồm cả thuần chay)."),
                     avoid: list[int] = Query([], description="avoid_item_id cần tránh; chỉ sản phẩm khai ABSENT mới qua."),
-                    sort: Literal["relevance", "price_asc", "price_desc"] = "relevance",
+                    sort: Literal["relevance", "price_asc", "price_desc", "best_selling"] = Query("relevance", description="best_selling: bán nhiều nhất (đơn DELIVERED/COMPLETED), hòa thì mới nhất."),
                     page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100),
                     session: Session = _S):
     """Tìm sản phẩm đang bán được (UC03). Thứ tự luôn kết thúc bằng product_id nên phân trang ổn định."""

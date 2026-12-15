@@ -289,6 +289,9 @@ class CatalogItem(BaseModel):
     may_contain: list[str] = Field(description="Nguyên liệu khai MAY_CONTAIN (cảnh báo, không loại khỏi kết quả).")
     front_image_id: int | None
     approved_at: ApiDateTime
+    sold_count: int = Field(description="Tổng số lượng đã bán: các dòng của đơn shop DELIVERED hoặc COMPLETED")
+    is_new: bool = Field(description="Phiên bản đang bán được duyệt trong 14 ngày gần đây")
+    is_vegan: bool = Field(description="Đạt điều kiện của bộ lọc diet=VEGAN")
 
 
 class CatalogPage(BaseModel):

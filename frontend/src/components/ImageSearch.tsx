@@ -1,10 +1,14 @@
 import { X } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { api, messageOf } from '../api/client'
 import type { ImageSearchOut } from '../api/types'
 import { usePrefs } from '../auth/Prefs'
 import { ProductCard } from './ProductCard'
+
+/** Opens the photo-search dialog from anywhere under Layout. */
+export const ImageSearchCtx = createContext<() => void>(() => {})
+export const useImageSearch = () => useContext(ImageSearchCtx)
 
 const TAGS = { BARCODE: 'Khớp mã vạch', TEXT: 'Khớp chữ trên bao bì' } as const
 

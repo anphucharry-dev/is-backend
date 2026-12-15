@@ -4,7 +4,7 @@ import { imageUrl } from '../api/client'
 import { useProduct, useReviews } from '../api/hooks'
 import type { AvoidStatus, CatalogDetail } from '../api/types'
 import { AddControl } from '../components/AddControl'
-import { DietBadge } from '../components/ProductCard'
+import { Declaration } from '../components/ProductCard'
 import { Stars } from '../components/Stars'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { day, STATUS_LABEL, vnd, when } from '../lib/format'
@@ -120,18 +120,26 @@ export function ProductPage() {
       <div className="detail-top">
         <Gallery product={p} />
         <div className="detail-info">
-          <DietBadge diet={p.diet_type} />
+          <div className="badges">
+            <Declaration item={p} />
+            {p.is_new && <span className="badge badge-new">Mới lên sàn</span>}
+          </div>
           <h1>{p.product_name}</h1>
           <p className="muted">{[p.brand, p.pack_size].filter(Boolean).join(' · ')}</p>
           <p className="detail-price">{vnd(p.current_price)}</p>
           <p>
             Bán bởi <strong>{p.shop.shop_name}</strong>
           </p>
-          {p.may_contain.length > 0 && <p className="warn-box">Có thể chứa: {p.may_contain.join(', ')}</p>}
           <Buy product={p} />
           <dl className="facts">
             <dt>Còn lại</dt>
             <dd>{p.available_quantity} sản phẩm</dd>
+            {p.sold_count > 0 && (
+              <>
+                <dt>Đã bán</dt>
+                <dd>{p.sold_count}</dd>
+              </>
+            )}
             <dt>Hạn dùng gần nhất</dt>
             <dd>{day(p.earliest_expiry_date)}</dd>
             <dt>Đánh giá</dt>

@@ -47,7 +47,7 @@ Tài liệu API: http://127.0.0.1:8000/docs
 
 ## Giao diện web (frontend)
 
-`frontend/` là giao diện khách hàng và người bán (React + Vite + TypeScript, tiếng Việt, thương hiệu tạm "Sàn Chay"). Cần Node.js LTS. Hiện có mốc F1: duyệt sản phẩm, tìm bằng chữ và bằng ảnh, lọc chế độ ăn, đăng ký/đăng nhập.
+`frontend/` là giao diện khách hàng và người bán (React + Vite + TypeScript, tiếng Việt, thương hiệu tạm "Sàn Chay"). Cần Node.js LTS. Có ba mốc: F1 duyệt sản phẩm (tìm bằng chữ và bằng ảnh, lọc chế độ ăn, đăng ký/đăng nhập); F2 mua hàng (giỏ, địa chỉ, báo giá phí giao, đặt hàng ONLINE và COD, trang thanh toán mô phỏng, đơn mua và theo dõi giao hàng, hủy, xác nhận nhận hàng, đánh giá, khiếu nại, hoàn tiền); F3 kênh người bán (đăng ký cửa hàng, vào kênh bằng mật khẩu của cửa hàng, sản phẩm + ảnh nhãn + khai báo + nộp duyệt, lô hàng, nhận/từ chối đơn, vận đơn và lấy hàng, giải trình khiếu nại). Kênh người bán dùng token riêng (`sanchay.seller`), không bao giờ cấp theo email của tài khoản mua hàng.
 
 ```powershell
 .venv\Scripts\python -m uvicorn app.main:app
@@ -55,7 +55,7 @@ Tài liệu API: http://127.0.0.1:8000/docs
 ```powershell
 cd frontend; npm install; npm run dev
 ```
-Mở http://localhost:5173. Địa chỉ API đặt bằng `VITE_API_URL` (xem `frontend/.env.example`, mặc định http://localhost:8000). Bật `DEMO_MODE=true` ở backend nếu cần các route `/demo/*`.
+Mở http://localhost:5173. Kiểm tra toàn bộ: `npm run check` (typecheck, lint, vitest, build). Muốn có đơn mẫu và mục "Bán chạy", đặt `DEMO_BUYER_EMAIL` và `DEMO_BUYER_PASSWORD` trong `.env` rồi chạy bộ nạp demo (không in mật khẩu). Ảnh banner/danh mục: xem `frontend/public/img/CREDITS.md`. Địa chỉ API đặt bằng `VITE_API_URL` (xem `frontend/.env.example`, mặc định http://localhost:8000). Bật `DEMO_MODE=true` ở backend nếu cần các route `/demo/*`.
 
 Khi API đổi: `npm run gen:api` (trong `frontend/`) sinh lại kiểu từ `docs/openapi.json` và bảng thông báo lỗi tiếng Việt theo `error.code` (`scripts/export_error_messages.py`). Khu quản trị (moderator/admin) chưa có giao diện: đăng nhập tab "Nhân viên" chỉ hiện "Khu quản trị đang xây dựng".
 
@@ -113,3 +113,4 @@ Lộ trình 7 milestone (ghi trong `docs/business-rules.md`, mục "Decisions 20
 | M6b | UC15 Theo dõi hoàn tiền · đối soát NEEDS_CHECK · UC16 Xử lý sản phẩm/lô có vấn đề | hoàn tiền từ khiếu nại có hạn mức và chuyển tiền qua cổng mô phỏng, đối soát giao dịch cần kiểm tra, ẩn sản phẩm / khóa lô | xong, 453 test pass + 2 skip (Tesseract chưa cài) (2026-12-15) |
 | M7 | UC17 Quản lý quyền và tiêu chí duyệt · UC18 Tạm ngừng/khôi phục quyền bán · UC10 Quản trị và báo cáo | job giấy tờ hết hạn | xong, 511 test pass + 2 skip (Tesseract chưa cài) (2026-12-15). Database cũ: chạy một lần `db/seed/03_m7_permissions.sql` (idempotent) |
 | FR-018 | Tìm sản phẩm bằng ảnh (mức cơ bản, #13) | `POST /search/by-image`: mã vạch trong ảnh khớp chính xác, nếu không thì OCR chữ trên bao bì so với tên sản phẩm; cùng bộ lọc với tìm bằng chữ | xong, 522 test pass, 0 skip (Tesseract có `vie`; nhãn demo mang mã vạch EAN-13 quét được) (2026-12-15) |
+| F1 | Giao diện duyệt hàng + nhãn "Đã bán", "Mới lên sàn", "Thuần chay" | `sold_count`, `is_new`, `is_vegan`, `sort=best_selling`; bộ nạp demo tạo đơn mẫu | xong, 526 test pass, 0 skip (2026-12-15) |

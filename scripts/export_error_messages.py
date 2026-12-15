@@ -3,9 +3,12 @@
     .venv\\Scripts\\python scripts\\export_error_messages.py        (also run by `npm run gen:api`)"""
 
 import json
+import sys
 from pathlib import Path
 
-from app.core.errors import ERROR_CODES
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from app.core.errors import ERROR_CODES  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[1] / "frontend" / "src" / "api" / "errorMessages.ts"
 

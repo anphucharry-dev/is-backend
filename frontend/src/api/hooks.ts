@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { usePrefs } from '../auth/Prefs'
+import { fold } from '../lib/format'
 import { api } from './client'
 import type { AddressOut, AvoidItemOut, BuyerOut, CartOut, CatalogDetail, CatalogPage, CategoryOut, ReviewPage } from './types'
 
@@ -25,6 +26,14 @@ export const useProduct = (id: number) => useQuery({ queryKey: ['product', id], 
 
 export const useReviews = (id: number, page: number) =>
   useQuery({ queryKey: ['reviews', id, page], queryFn: () => api<ReviewPage>(`/products/${id}/reviews`, { query: { page, page_size: 5 } }), placeholderData: keepPreviousData })
+
+/** Avoid-item ids for names such as "Hành", found whatever the accents or case. */
+export function useAvoidIds(names: string[]): number[] | undefined {
+  const items = useAvoidItems()
+  if (!items.data) return undefined
+  const wanted = names.map(fold)
+  return items.data.filter((i) => wanted.includes(fold(i.item_name))).map((i) => i.avoid_item_id)
+}
 
 export function useMe() {
   const { buyerToken } = useAuth()

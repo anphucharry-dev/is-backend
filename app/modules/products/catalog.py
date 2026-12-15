@@ -1,6 +1,8 @@
 """UC03 · Search products and the public product page (ERD §8 dietary filter; Decisions
 2026-12-15 M3 #31–#34). Purchasability comes from rules.purchase_blocks, never re-implemented here."""
 
+from datetime import timedelta
+
 from sqlalchemy import and_, case, exists, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
@@ -12,19 +14,31 @@ from app.models import (
     Category,
     Document,
     DocumentType,
+    OrderLine,
     Product,
     ProductVersion,
     Seller,
+    ShopOrder,
     VersionAvoidStatus,
     VersionDecision,
     VersionDocument,
     VersionImage,
 )
-from app.models.enums import AvoidStatus, CheckStatus, DietType, ReviewStatus, SellingStatus, VersionDecisionType
+from app.models.enums import (
+    AvoidStatus,
+    CheckStatus,
+    DietType,
+    ReviewStatus,
+    SellingStatus,
+    ShopOrderStatus,
+    VersionDecisionType,
+)
 from app.modules.products import rules, schemas
 from app.modules.reviews import service as reviews
 
 COLLATION = "utf8mb4_0900_ai_ci"  # case- and accent-insensitive; "đ" sorts and compares as "d"
+NEW_DAYS = 14  # "Mới lên sàn": approved within this many days
+SOLD_STATUSES = (ShopOrderStatus.DELIVERED.value, ShopOrderStatus.COMPLETED.value)
 
 
 def _ci(column):
@@ -47,6 +61,14 @@ def _on_sale_version():
     )
 
 
+def _sold_query(product_id):
+    """Units sold of a product, over every version: lines of shop orders DELIVERED or COMPLETED."""
+    return (select(func.coalesce(func.sum(OrderLine.quantity), 0))
+            .join(ShopOrder, ShopOrder.shop_order_id == OrderLine.shop_order_id)
+            .join(ProductVersion, ProductVersion.version_id == OrderLine.version_id)
+            .where(ProductVersion.product_id == product_id, ShopOrder.status.in_(SOLD_STATUSES)))
+
+
 def _approved_at_query(version_id):
     return (select(func.max(VersionDecision.decided_at))
             .where(VersionDecision.version_id == version_id,
@@ -55,6 +77,18 @@ def _approved_at_query(version_id):
 
 def _approved_at():
     return _approved_at_query(ProductVersion.version_id).scalar_subquery()
+
+
+def _is_vegan(session: Session, version: ProductVersion) -> bool:
+    """The diet=VEGAN rule for one version: declared VEGAN and no animal item PRESENT, UNKNOWN or missing."""
+    if version.diet_type != DietType.VEGAN.value:
+        return False
+    animal_ids = list(session.scalars(select(AvoidItem.avoid_item_id).where(AvoidItem.is_animal_product.is_(True),
+                                                                            AvoidItem.is_active.is_(True))))
+    ok = set(session.scalars(select(VersionAvoidStatus.avoid_item_id)
+                             .where(VersionAvoidStatus.version_id == version.version_id,
+                                    VersionAvoidStatus.status.in_([AvoidStatus.ABSENT.value, AvoidStatus.MAY_CONTAIN.value]))))
+    return all(i in ok for i in animal_ids)
 
 
 def _passes(item_id_expr, statuses: list[str], *outer):
@@ -119,6 +153,9 @@ def search(session: Session, *, q: str | None, barcode: str | None, category_id:
         stmt = stmt.order_by(Product.current_price.asc(), Product.product_id)
     elif sort == "price_desc":
         stmt = stmt.order_by(Product.current_price.desc(), Product.product_id)
+    elif sort == "best_selling":
+        stmt = stmt.order_by(_sold_query(Product.product_id).correlate(Product).scalar_subquery().desc(),
+                             approved_at.desc(), Product.product_id)
     else:
         keys = [approved_at.desc(), Product.product_id]
         stmt = stmt.order_by(*([rank] if rank is not None else []), *keys)
@@ -144,7 +181,10 @@ def _item_fields(session: Session, product: Product, version: ProductVersion, ap
             "pack_size": version.pack_size, "diet_type": version.diet_type, "current_price": int(product.current_price),
             "category": {"category_id": category.category_id, "category_name": category.category_name},
             "shop": {"seller_id": seller.seller_id, "shop_name": seller.shop_name},
-            "may_contain": list(may), "front_image_id": front, "approved_at": approved_at}
+            "may_contain": list(may), "front_image_id": front, "approved_at": approved_at,
+            "sold_count": int(session.scalar(_sold_query(product.product_id))),
+            "is_new": approved_at is not None and approved_at >= clock.now() - timedelta(days=NEW_DAYS),
+            "is_vegan": _is_vegan(session, version)}
 
 
 def _item(session, product, version, approved_at) -> schemas.CatalogItem:

@@ -2725,6 +2725,21 @@ export interface components {
              * Format: date-time
              */
             approved_at: string;
+            /**
+             * Sold Count
+             * @description Tổng số lượng đã bán: các dòng của đơn shop DELIVERED hoặc COMPLETED
+             */
+            sold_count: number;
+            /**
+             * Is New
+             * @description Phiên bản đang bán được duyệt trong 14 ngày gần đây
+             */
+            is_new: boolean;
+            /**
+             * Is Vegan
+             * @description Đạt điều kiện của bộ lọc diet=VEGAN
+             */
+            is_vegan: boolean;
             /** Manufacturer */
             manufacturer: string;
             /** Origin */
@@ -2787,6 +2802,21 @@ export interface components {
              * Format: date-time
              */
             approved_at: string;
+            /**
+             * Sold Count
+             * @description Tổng số lượng đã bán: các dòng của đơn shop DELIVERED hoặc COMPLETED
+             */
+            sold_count: number;
+            /**
+             * Is New
+             * @description Phiên bản đang bán được duyệt trong 14 ngày gần đây
+             */
+            is_new: boolean;
+            /**
+             * Is Vegan
+             * @description Đạt điều kiện của bộ lọc diet=VEGAN
+             */
+            is_vegan: boolean;
         };
         /** CatalogPage */
         CatalogPage: {
@@ -7423,7 +7453,8 @@ export interface operations {
                 diet?: ("VEGAN" | "NON_VEGAN") | null;
                 /** @description avoid_item_id cần tránh; chỉ sản phẩm khai ABSENT mới qua. */
                 avoid?: number[];
-                sort?: "relevance" | "price_asc" | "price_desc";
+                /** @description best_selling: bán nhiều nhất (đơn DELIVERED/COMPLETED), hòa thì mới nhất. */
+                sort?: "relevance" | "price_asc" | "price_desc" | "best_selling";
                 page?: number;
                 page_size?: number;
             };

@@ -1,8 +1,9 @@
-import { X } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useAvoidItems, useCategories, useProducts } from '../api/hooks'
+import { useAvoidIds, useCategories, useProducts } from '../api/hooks'
 import { usePrefs } from '../auth/Prefs'
+import { DietBar } from '../components/DietBar'
+import { FilterChips, useFilterChips, type Chip } from '../components/FilterChips'
 import { Pager } from '../components/Pager'
 import { ProductCard } from '../components/ProductCard'
 import { Empty, ErrorState, ProductSkeletons } from '../components/States'
@@ -16,9 +17,8 @@ export function Search() {
   const category = params.get('danh-muc')
   const sort = params.get('sap-xep') ?? 'relevance'
   const page = Number(params.get('trang') ?? '1') || 1
-  const { diet, setDiet, avoid, toggleAvoid, clearAvoid } = usePrefs()
+  const { setDiet, setAvoid } = usePrefs()
   const categories = useCategories()
-  const avoidItems = useAvoidItems()
   const products = useProducts({ q, category_id: category ? Number(category) : undefined, sort, page, page_size: PAGE_SIZE })
   const categoryName = categories.data?.find((c) => String(c.category_id) === category)?.category_name
 
@@ -33,6 +33,18 @@ export function Search() {
     }
   }, [mode, params, setDiet, setParams])
 
+  // ...and so do ?tranh=Hành,Tỏi: ingredient names are matched to avoid items once they are loaded.
+  const avoidNames = params.get('tranh')
+  const avoidIds = useAvoidIds(avoidNames ? avoidNames.split(',') : [])
+  useEffect(() => {
+    if (avoidNames && avoidIds) {
+      setAvoid(avoidIds)
+      const next = new URLSearchParams(params)
+      next.delete('tranh')
+      setParams(next, { replace: true })
+    }
+  }, [avoidNames, avoidIds, params, setAvoid, setParams])
+
   function set(key: string, value: string | null) {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
@@ -40,17 +52,14 @@ export function Search() {
     if (key !== 'trang') next.delete('trang')
     setParams(next)
   }
+  const extra: Chip[] = []
+  if (q) extra.push({ key: 'q', label: `Từ khóa: ${q}`, remove: () => set('q', null) })
+  if (categoryName) extra.push({ key: 'c', label: categoryName, remove: () => set('danh-muc', null) })
+  const { chips, clearAll: clearPrefs } = useFilterChips(extra)
   function clearAll() {
     setParams(new URLSearchParams())
-    setDiet('')
-    clearAvoid()
+    clearPrefs()
   }
-
-  const chips: { key: string; label: string; remove: () => void }[] = []
-  if (q) chips.push({ key: 'q', label: `Từ khóa: ${q}`, remove: () => set('q', null) })
-  if (categoryName) chips.push({ key: 'c', label: categoryName, remove: () => set('danh-muc', null) })
-  if (diet) chips.push({ key: 'd', label: diet === 'VEGAN' ? 'Thuần chay' : 'Chay', remove: () => setDiet('') })
-  for (const id of avoid) chips.push({ key: `a${id}`, label: `Không ${avoidItems.data?.find((i) => i.avoid_item_id === id)?.item_name.toLowerCase() ?? '…'}`, remove: () => toggleAvoid(id) })
 
   return (
     <div className="wrap">
@@ -83,19 +92,8 @@ export function Search() {
           </select>
         </label>
       </div>
-      {chips.length > 0 && (
-        <div className="active-chips" aria-label="Bộ lọc đang dùng">
-          {chips.map((c) => (
-            <button key={c.key} type="button" className="fchip" onClick={c.remove} aria-label={`Bỏ lọc ${c.label}`}>
-              {c.label}
-              <X size={14} aria-hidden />
-            </button>
-          ))}
-          <button type="button" className="btn-link" onClick={clearAll}>
-            Xóa lọc
-          </button>
-        </div>
-      )}
+      <DietBar />
+      <FilterChips chips={chips} onClear={clearAll} />
       {products.isLoading && <ProductSkeletons count={12} />}
       {products.isError && <ErrorState error={products.error} retry={() => products.refetch()} />}
       {products.data && products.data.items.length === 0 && (

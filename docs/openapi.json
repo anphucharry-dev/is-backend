@@ -6029,12 +6029,15 @@
               "enum": [
                 "relevance",
                 "price_asc",
-                "price_desc"
+                "price_desc",
+                "best_selling"
               ],
               "type": "string",
+              "description": "best_selling: bán nhiều nhất (đơn DELIVERED/COMPLETED), hòa thì mới nhất.",
               "default": "relevance",
               "title": "Sort"
-            }
+            },
+            "description": "best_selling: bán nhiều nhất (đơn DELIVERED/COMPLETED), hòa thì mới nhất."
           },
           {
             "name": "page",
@@ -20863,6 +20866,21 @@
             "format": "date-time",
             "title": "Approved At"
           },
+          "sold_count": {
+            "type": "integer",
+            "title": "Sold Count",
+            "description": "Tổng số lượng đã bán: các dòng của đơn shop DELIVERED hoặc COMPLETED"
+          },
+          "is_new": {
+            "type": "boolean",
+            "title": "Is New",
+            "description": "Phiên bản đang bán được duyệt trong 14 ngày gần đây"
+          },
+          "is_vegan": {
+            "type": "boolean",
+            "title": "Is Vegan",
+            "description": "Đạt điều kiện của bộ lọc diet=VEGAN"
+          },
           "manufacturer": {
             "type": "string",
             "title": "Manufacturer"
@@ -20962,6 +20980,9 @@
           "may_contain",
           "front_image_id",
           "approved_at",
+          "sold_count",
+          "is_new",
+          "is_vegan",
           "manufacturer",
           "origin",
           "barcode",
@@ -21040,6 +21061,21 @@
             "type": "string",
             "format": "date-time",
             "title": "Approved At"
+          },
+          "sold_count": {
+            "type": "integer",
+            "title": "Sold Count",
+            "description": "Tổng số lượng đã bán: các dòng của đơn shop DELIVERED hoặc COMPLETED"
+          },
+          "is_new": {
+            "type": "boolean",
+            "title": "Is New",
+            "description": "Phiên bản đang bán được duyệt trong 14 ngày gần đây"
+          },
+          "is_vegan": {
+            "type": "boolean",
+            "title": "Is Vegan",
+            "description": "Đạt điều kiện của bộ lọc diet=VEGAN"
           }
         },
         "type": "object",
@@ -21054,7 +21090,10 @@
           "shop",
           "may_contain",
           "front_image_id",
-          "approved_at"
+          "approved_at",
+          "sold_count",
+          "is_new",
+          "is_vegan"
         ],
         "title": "CatalogItem"
       },

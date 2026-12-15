@@ -4,6 +4,8 @@ users act (docs/demo-data/README.md, Decision #35). Never writes to the database
     set DEMO_MOD_EMAIL=...        an existing moderator (create it with python -m app.cli create-staff)
     set DEMO_MOD_PASSWORD=...
     set DEMO_SELLER_PASSWORD=...  used for every demo seller account
+    set DEMO_BUYER_EMAIL=...      optional, with DEMO_BUYER_PASSWORD: a demo buyer who places sample COD orders;
+    set DEMO_BUYER_PASSWORD=...   they are shipped and delivered through the API (needs DEMO_MODE=true on the server)
     .venv\\Scripts\\python -m scripts.load_demo_data --base-url http://localhost:8000
 
 Prints a summary at the end. Exit code 0 = everything loaded (or already there), 1 = some step
@@ -23,6 +25,8 @@ VN = timezone(timedelta(hours=7))
 PLACEHOLDER_PDF = "%PDF-1.4\n% DỮ LIỆU MÔ PHỎNG - tài liệu giả dùng cho demo, không có giá trị pháp lý\n".encode()
 SOURCE = "Dữ liệu mô phỏng (demo)"
 ENV = ("DEMO_MOD_EMAIL", "DEMO_MOD_PASSWORD", "DEMO_SELLER_PASSWORD")
+ORDER_ROUNDS = 3  # sample orders per buyer: delivered + received, delivered, still in progress
+REVIEW_COMMENTS = ("Đóng gói kỹ, đúng như nhãn.", None, "Hạn dùng còn dài, giao đúng hẹn.")
 
 
 class StepFailed(Exception):
@@ -49,8 +53,11 @@ def _ok(response, expected: int, step: str) -> dict:
 
 
 class Loader:
-    def __init__(self, client, mod_email: str, mod_password: str, seller_password: str, data_dir: Path, out):
+    def __init__(self, client, mod_email: str, mod_password: str, seller_password: str, data_dir: Path, out,
+                 buyer: tuple[str, str] | None = None):
         self.c, self.seller_password, self.data_dir, self.out = client, seller_password, data_dir, out
+        self.buyer = buyer
+        self.shops: list[dict[str, str]] = []  # headers of every ACTIVE demo seller
         self.mod_email, self.mod_password = mod_email, mod_password
         self.created, self.skipped = Counter(), Counter()
         self.summary = Summary()
@@ -191,6 +198,7 @@ class Loader:
                 continue
             try:
                 h = self._login("seller", s["email"], self.seller_password)
+                self.shops.append(h)
                 existing = {p["latest_version"]["product_name"]
                             for p in _ok(self.c.get("/sellers/me/products", headers=h), 200, f"sản phẩm của {s['key']}")}
             except StepFailed as e:
@@ -201,7 +209,73 @@ class Loader:
                     self.product(p, h, existing)
                 except StepFailed as e:
                     self.summary.failures.append(f"{p['key']}: {e}")
+        if self.buyer is not None:
+            try:
+                self.sample_orders(*self.buyer)
+            except StepFailed as e:
+                self.summary.failures.append(f"đơn mẫu: {e}")
+        else:
+            self.summary.notes.append("không có DEMO_BUYER_EMAIL/DEMO_BUYER_PASSWORD: bỏ qua đơn mẫu (chưa có sản phẩm nào có 'Đã bán')")
         return self._finish()
+
+    # --- sample orders: the buyer buys, shops ship, the demo carrier delivers ----------------------
+    def _buyer_login(self, email: str, password: str) -> dict[str, str]:
+        r = self.c.post("/buyers", json={"full_name": "Khách demo", "email": email, "password": password, "phone": "0901234567"})
+        if r.status_code not in (201, 409):
+            _ok(r, 201, "đăng ký khách demo")
+        return self._login("buyer", email, password)
+
+    def sample_orders(self, email: str, password: str) -> None:
+        hb = self._buyer_login(email, password)
+        if _ok(self.c.get("/buyers/me/orders", headers=hb), 200, "đơn của khách demo"):
+            self.skipped["orders"] += 1
+            return
+        addresses = _ok(self.c.get("/buyers/me/addresses", headers=hb), 200, "địa chỉ")
+        address_id = addresses[0]["address_id"] if addresses else _ok(self.c.post("/buyers/me/addresses", headers=hb, json={
+            "recipient_name": "Khách demo", "phone": "0901234567", "street": "5 Nguyễn Huệ", "ward": "Bến Nghé",
+            "province": "TP. Hồ Chí Minh", "is_default": True}), 201, "tạo địa chỉ")["address_id"]
+        stock = []  # per shop: the product ids it can sell now
+        for h in self.shops:
+            items = _ok(self.c.get("/sellers/me/products", headers=h), 200, "sản phẩm của shop")
+            stock.append([p["product_id"] for p in items if p["is_purchasable"] and p["available_quantity"] >= 6])
+        reviews = 0
+        for rnd in range(ORDER_ROUNDS):
+            picks = [(h, ids[rnd]) for h, ids in zip(self.shops, stock, strict=True) if len(ids) > rnd]
+            if not picks:
+                break
+            for _, product_id in picks:
+                _ok(self.c.put(f"/buyers/me/cart/items/{product_id}", headers=hb, json={"quantity": 1 + rnd % 2}), 200, "giỏ hàng")
+            quote = _ok(self.c.post("/buyers/me/quotes", headers=hb, json={"address_id": address_id}), 200, "báo phí giao")
+            if not quote["ready"]:
+                raise StepFailed(f"giỏ hàng chưa sẵn sàng đặt: {quote}")
+            order = _ok(self.c.post("/buyers/me/orders", headers=hb, json={
+                "address_id": address_id, "payment_method": "COD", "request_key": f"demo-order-{rnd + 1}-{sum(map(ord, email))}"}), 201, "đặt đơn")  # no "@" in a request_key
+            self.created["orders"] += 1
+            by_seller = {}
+            for h, _ in picks:
+                by_seller[_ok(self.c.get("/sellers/me", headers=h), 200, "shop")["seller_id"]] = h
+            for k, so in enumerate(order["shop_orders"]):
+                h = by_seller[so["seller_id"]]
+                if so["status"] == "PLACED":
+                    _ok(self.c.post(f"/sellers/me/shop-orders/{so['shop_order_id']}/accept", headers=h), 200, "nhận đơn")
+                if rnd == ORDER_ROUNDS - 1 and k % 2 == 0:
+                    continue  # the newest order stays accepted, waiting for a waybill
+                shipment = _ok(self.c.post(f"/sellers/me/shop-orders/{so['shop_order_id']}/shipments", headers=h, json={
+                    "request_ref": f"demo-ship-{so['shop_order_id']}"}), 201, "vận đơn")
+                milestones = ["PICKED_UP"] if rnd == ORDER_ROUNDS - 1 else ["PICKED_UP", "IN_TRANSIT", "DELIVERED"]
+                for m in milestones:
+                    r = self.c.post(f"/demo/shipments/{shipment['shipment_id']}/events", headers=h, json={"milestone": m})
+                    if r.status_code == 404:
+                        self.summary.notes.append("máy chủ không bật DEMO_MODE: đơn mẫu dừng ở trạng thái đã nhận")
+                        return
+                    _ok(r, 200, f"mốc {m}")
+                if rnd == 0:
+                    _ok(self.c.post(f"/buyers/me/shop-orders/{so['shop_order_id']}/confirm-receipt", headers=hb), 200, "xác nhận nhận hàng")
+                    if reviews < len(REVIEW_COMMENTS):
+                        body = {"rating": 5 - reviews % 2, "comment": REVIEW_COMMENTS[reviews]}
+                        _ok(self.c.post(f"/buyers/me/order-lines/{so['lines'][0]['line_id']}/review", headers=hb, json=body), 201, "đánh giá")
+                        self.created["reviews"] += 1
+                        reviews += 1
 
     def _finish(self) -> Summary:
         self.summary.created = {k: v for k, v in self.created.items() if v}
@@ -218,8 +292,9 @@ class Loader:
         return s
 
 
-def load(client, *, mod_email: str, mod_password: str, seller_password: str, data_dir: Path = DATA_DIR, out=print) -> Summary:
-    return Loader(client, mod_email, mod_password, seller_password, data_dir, out).run()
+def load(client, *, mod_email: str, mod_password: str, seller_password: str, data_dir: Path = DATA_DIR, out=print,
+         buyer: tuple[str, str] | None = None) -> Summary:
+    return Loader(client, mod_email, mod_password, seller_password, data_dir, out, buyer).run()
 
 
 def main(argv: list[str] | None = None, client=None) -> int:
@@ -233,8 +308,10 @@ def main(argv: list[str] | None = None, client=None) -> int:
     if client is None:
         import httpx
         client = httpx.Client(base_url=args.base_url, timeout=120)
+    buyer = ((os.environ["DEMO_BUYER_EMAIL"], os.environ["DEMO_BUYER_PASSWORD"])
+             if os.environ.get("DEMO_BUYER_EMAIL") and os.environ.get("DEMO_BUYER_PASSWORD") else None)
     summary = load(client, mod_email=os.environ["DEMO_MOD_EMAIL"], mod_password=os.environ["DEMO_MOD_PASSWORD"],
-                   seller_password=os.environ["DEMO_SELLER_PASSWORD"])
+                   seller_password=os.environ["DEMO_SELLER_PASSWORD"], buyer=buyer)
     return 1 if summary.failures else 0
 
 

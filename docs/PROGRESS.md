@@ -1,0 +1,22 @@
+# Tiến độ giao diện web (Phase 2)
+
+## F1 restyle (duyệt hàng)
+- Header 2 tầng: thanh trên (Kênh Người Bán, Trở thành người bán, Đơn mua, tài khoản) và thanh chính (tìm kiếm + camera, "Phổ biến", Giao đến, giỏ hàng có số lượng và tổng tiền).
+- Trang chủ: danh mục (kèm số sản phẩm từ API) + banner phẳng + 4 lối tắt lọc thật; hàng Bán chạy, Mới lên sàn (ẩn nếu dưới 5) và mỗi danh mục 5 sản phẩm.
+- Backend: `sold_count`, `is_new`, `is_vegan` trong danh sách/chi tiết sản phẩm, `sort=best_selling`; demo loader tạo đơn mẫu qua API.
+- Ảnh banner/danh mục: chưa có, xem `frontend/public/img/CREDITS.md`.
+- Kiểm: typecheck, lint, vitest, build; ảnh chụp 1440/390 trong `docs/screenshots/f1/`.
+
+## F2 mua hàng
+- Giỏ hàng theo cửa hàng (cờ giá đổi, hết hàng, xác nhận giá mới), sổ địa chỉ, đặt hàng với phí giao theo từng cửa hàng và chọn ONLINE/COD; `request_key` tạo một lần cho mỗi lần đặt.
+- Trang thanh toán mô phỏng (mở giao dịch, chọn thành công/thất bại qua `/demo/payments/*`), đơn mua có lọc theo trạng thái, chi tiết đơn có mốc giao hàng.
+- Hủy đơn kèm lý do, xác nhận đã nhận hàng, đánh giá từng dòng hàng, khiếu nại có tệp bằng chứng (gửi, bổ sung, rút), danh sách hoàn tiền.
+- Không đổi backend; thông báo lỗi tiếng Việt theo `error.code`; ngày giờ hiển thị theo +07:00.
+- Kiểm: typecheck, lint, vitest, build; chạy thật luồng giỏ → đặt → thanh toán online; ảnh chụp trong `docs/screenshots/f2/`.
+
+## F3 kênh người bán
+- `/kenh-nguoi-ban`: đăng nhập cửa hàng bằng mật khẩu của chính cửa hàng (token riêng `sanchay.seller`), hoặc đăng ký cửa hàng kèm giấy tờ (`/ban-hang/dang-ky`).
+- Sản phẩm: tạo, khai báo thành phần và 10 mục cần tránh, ảnh nhãn, giấy tờ sản phẩm, nộp duyệt; đổi giá, ẩn/hiện; lô hàng.
+- Đơn: nhận hoặc từ chối, tạo vận đơn, báo đã lấy hàng (PICKED_UP); giải trình khiếu nại; xem biện pháp (chỉ đọc).
+- Màu nhấn xanh ngọc #0E7490 trên cùng hệ bố cục; không có giao diện quản trị.
+- Kiểm: typecheck, lint, vitest, build; chạy thật nhận đơn → vận đơn → lấy hàng và đăng ký cửa hàng mới; ảnh chụp trong `docs/screenshots/f3/`.
