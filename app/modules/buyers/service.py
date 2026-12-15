@@ -110,6 +110,8 @@ def delete_address(session: Session, buyer_id: int, address_id: int) -> None:
     address = _own_address(session, buyer_id, address_id)
     old = schemas.AddressOut.model_validate(address).model_dump()
     was_default = address.is_default
+    from app.modules.orders.service import delete_unused_quotes  # orders imports nothing from buyers
+    delete_unused_quotes(session, address_id)
     try:
         with session.begin_nested():
             session.delete(address)

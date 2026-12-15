@@ -4,6 +4,7 @@ deciding the same round at once, only one wins."""
 
 import threading
 import time
+from datetime import timedelta
 
 from sqlalchemy import func, select
 
@@ -165,3 +166,82 @@ def test_two_moderators_deciding_the_same_version_only_one_wins(client, session,
     errors = [r for r in results if isinstance(r, AppError)]
     assert len(errors) == 1 and errors[0].code == "VERSION_NOT_PENDING"
     assert session.scalar(select(func.count()).select_from(VersionDecision)) == 1
+
+
+# --- M4: order confirmation (cart rows, then batches by batch_id, FOR UPDATE) ---------------------
+
+def _order_setup(client, session, fake_ocr, stock: int):
+    from tests.order_factories import buyer, market, on_sale, put_item, quote
+    m = market(client, session, fake_ocr)
+    expiry = (clock.today() + timedelta(days=100)).isoformat()
+    p = on_sale(client, m["h1"], m["ref"], fake_ocr, product_name="Phần cuối", batches=((expiry, stock),))
+    return m, p, buyer, put_item, quote
+
+
+def _buyer_id(session, email):
+    from app.models import Buyer
+    session.expire_all()
+    return session.scalar(select(Buyer.buyer_id).where(Buyer.email == email))
+
+
+def test_two_buyers_racing_for_the_last_unit_only_one_gets_it(client, session, fake_ocr, monkeypatch):
+    from app.models import Address, Order, StockReservation
+    from app.modules.orders import schemas as order_schemas
+    from app.modules.orders import service as order_service
+
+    m, p, buyer, put_item, quote = _order_setup(client, session, fake_ocr, stock=1)
+    people = []
+    for email in ("a1@example.com", "a2@example.com"):
+        h, address_id = buyer(client, email=email)
+        assert put_item(client, h, p, 1).status_code == 200
+        assert quote(client, h, address_id).json()["ready"]
+        people.append((_buyer_id(session, email), address_id))
+    _slow(monkeypatch, "now")
+    results = _run_together(2, lambda s, i: order_service.place_order(s, people[i][0], order_schemas.OrderIn(
+        address_id=people[i][1], payment_method="COD", request_key=f"race-last-unit-{i}")))
+
+    session.expire_all()
+    assert sorted(type(r).__name__ for r in results) == ["Conflict", "tuple"]
+    assert next(r for r in results if isinstance(r, AppError)).code == "INSUFFICIENT_STOCK"
+    assert session.scalar(select(func.count()).select_from(Order)) == 1
+    assert session.scalar(select(func.sum(StockReservation.quantity))) == 1
+    assert session.get(Address, people[0][1]) is not None
+
+
+def test_same_buyer_confirming_twice_with_different_keys_creates_one_order(client, session, fake_ocr, monkeypatch):
+    from app.models import Order
+    from app.modules.orders import schemas as order_schemas
+    from app.modules.orders import service as order_service
+    from tests.order_factories import market, ready_cart
+
+    m = market(client, session, fake_ocr)
+    ready_cart(client, m)
+    buyer_id = _buyer_id(session, "an@example.com")
+    _slow(monkeypatch, "now")
+    results = _run_together(2, lambda s, i: order_service.place_order(s, buyer_id, order_schemas.OrderIn(
+        address_id=m["address_id"], payment_method="COD", request_key=f"double-click-{i}")))
+
+    session.expire_all()
+    assert session.scalar(select(func.count()).select_from(Order)) == 1
+    errors = [r for r in results if isinstance(r, AppError)]
+    assert len(errors) == 1 and errors[0].code == "CART_EMPTY" and errors[0].status_code == 422
+
+
+def test_same_request_key_in_parallel_creates_one_order(client, session, fake_ocr, monkeypatch):
+    from app.models import Order
+    from app.modules.orders import schemas as order_schemas
+    from app.modules.orders import service as order_service
+    from tests.order_factories import market, ready_cart
+
+    m = market(client, session, fake_ocr)
+    ready_cart(client, m)
+    buyer_id = _buyer_id(session, "an@example.com")
+    _slow(monkeypatch, "now")
+    results = _run_together(2, lambda s, i: order_service.place_order(s, buyer_id, order_schemas.OrderIn(
+        address_id=m["address_id"], payment_method="COD", request_key="same-key-parallel")))
+
+    session.expire_all()
+    assert session.scalar(select(func.count()).select_from(Order)) == 1
+    assert all(isinstance(r, tuple) for r in results), results
+    assert results[0][0].order_id == results[1][0].order_id
+    assert sorted(created for _, created in results) == [False, True]

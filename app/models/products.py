@@ -113,10 +113,8 @@ class Batch(Base):
 
 
 class StockReservation(Base):
-    """line_id → ORDER_LINE is a foreign key in schema.sql; ORDER_LINE is mapped in M4."""
-
     __tablename__ = "stock_reservation"
-    line_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    line_id: Mapped[int] = mapped_column(ForeignKey("order_line.line_id"), primary_key=True)
     batch_id: Mapped[int] = mapped_column(ForeignKey("batch.batch_id"), primary_key=True)
     quantity: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(9))

@@ -129,3 +129,33 @@ class ReservationStatus(_S):
     RESERVED = "RESERVED"
     RELEASED = "RELEASED"
     FULFILLED = "FULFILLED"
+
+
+class QuoteStatus(_S):
+    AWAITING = "AWAITING"
+    QUOTED = "QUOTED"
+    FAILED = "FAILED"
+    EXPIRED = "EXPIRED"
+
+
+class PaymentMethod(_S):
+    ONLINE = "ONLINE"
+    COD = "COD"
+
+
+class ShopOrderStatus(_S):
+    PLACED = "PLACED"
+    ACCEPTED = "ACCEPTED"
+    REJECTED = "REJECTED"
+    SHIPPING = "SHIPPING"
+    DELIVERED = "DELIVERED"
+    COMPLETED = "COMPLETED"
+    CANCEL_PENDING = "CANCEL_PENDING"
+    CANCELLED = "CANCELLED"
+
+
+class CancelledBy(_S):
+    BUYER = "BUYER"
+    SELLER = "SELLER"
+    SYSTEM = "SYSTEM"
+    STAFF = "STAFF"

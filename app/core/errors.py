@@ -99,6 +99,16 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "BATCH_NOT_FOUND": (404, "Không tìm thấy lô hàng."),
     "BATCH_CODE_TAKEN": (409, "Mã lô đã có ở sản phẩm này."),
     "QUANTITY_BELOW_RESERVED": (409, "Số lượng tồn không được thấp hơn số lượng đã giữ cho đơn hàng."),
+    # cart, quotes and orders (app/modules/orders)
+    "CART_ITEM_NOT_FOUND": (404, "Sản phẩm này không có trong giỏ hàng."),
+    "PRODUCT_NOT_PURCHASABLE": (409, "Sản phẩm hiện không mua được."),
+    "INSUFFICIENT_STOCK": (409, "Không đủ hàng cho số lượng yêu cầu."),
+    "CART_EMPTY": (422, "Giỏ hàng đang trống."),
+    "CART_HAS_UNAVAILABLE_ITEMS": (409, "Có sản phẩm trong giỏ không còn mua được, vui lòng sửa giỏ hàng."),
+    "PRICE_CHANGED": (409, "Giá đã thay đổi, vui lòng xác nhận lại giá."),
+    "QUOTE_REQUIRED": (409, "Cần lấy lại phí giao hàng cho giỏ hàng và địa chỉ này."),
+    "REQUEST_KEY_TAKEN": (409, "Mã yêu cầu đã được dùng."),
+    "ORDER_NOT_FOUND": (404, "Không tìm thấy đơn hàng."),
 }
 
 # Errors of the auth dependencies in app/modules/auth/deps.py, per account kind.

@@ -32,7 +32,7 @@ Also decided on 2026-12-14, see business-rules.md "Decisions 2026-12-14": #6, #7
 18. The DFD tab is in Vietnamese and calls data stores D1–D8; the ERD maps them to tables (erd.md §4).
 
 ## E. Test gaps
-19. ADDRESS_IN_USE (DELETE /buyers/me/addresses/{address_id}, 409) is declared in OpenAPI but has no test: it happens only when the address is already used by a shipping quote, which arrives with UC12 / UC05. Add the test in M4.
+19. Resolved in M4 (test_cart.py tests both cases). ADDRESS_IN_USE (DELETE /buyers/me/addresses/{address_id}, 409) was declared in OpenAPI without a test: it happens only when the address is already used by a shipping quote, which arrives with UC12 / UC05. Add the test in M4.
 20. M1 gaps found while writing the frontend handoff document (removed 2026-12-15). Resolved on 2026-12-14: GET /categories and GET /document-types (public, required_for from rules.mandatory_seller_doc_types), GET /documents/{document_id}/file (owner seller or staff with DOCUMENT_CHECK; staff downloads audited as DOWNLOAD_FILE), and missing_document_types in GET /sellers/me (rules.missing_at_submission). Still open: a seller cannot edit shop name, phone or pickup address after sign-up.
 
 ## F. M2 (UC02 + UC04): questions found while planning, 2026-12-15
@@ -55,3 +55,14 @@ All decided on 2026-12-15, see business-rules.md "Decisions 2026-12-15 (M3)".
 33. **Expiry date on the detail page.** UC03 says the detail page shows "the expiry date", but a product can have several batches. Proposal: show the earliest expiry among sellable batches (the batch sold first), plus total available quantity.
 34. **"Content the marketplace has verified" on the detail page.** Proposal: the names of the VALID linked product documents (type, issuer, expiry), the checked-at date, and the avoid-item table with MAY_CONTAIN warnings; no files, numbers or seller legal data.
 35. **Demo loader accounts.** Staff cannot be created through the API (only `python -m app.cli create-staff`). Proposal: the loader requires one existing moderator, given by DEMO_MOD_EMAIL / DEMO_MOD_PASSWORD, and uses DEMO_SELLER_PASSWORD for all demo sellers (environment variables, never in files). Seller documents are placeholder PDFs marked "DỮ LIỆU MÔ PHỎNG". The `p41` conflict only shows when Tesseract is installed.
+
+## H. M4 (UC12 cart and quotes + UC05 place order): questions found while planning, 2026-12-15
+36. **Quote lifetime (#8, still open).** Proposal: a QUOTED quote expires 30 minutes after it is answered (expires_at = requested_at + 30 min); an expired one is marked EXPIRED when read, and the buyer requests a new quote.
+37. **Delivery partner (#11).** Proposal: an adapter like OCR, with a simulated partner that answers at once using a flat fee: 20 000 VND same province as the pickup address, 35 000 VND otherwise (province = last comma part of the address). A test fake can return FAILED or AWAITING. No real partner API.
+38. **Cart signature.** Proposal: SHA-256 of the sorted "product_id:quantity:current_price" of that shop's cart lines, so a change in quantity, items or price needs a new quote.
+39. **Which batches are reserved.** Proposal: earliest expiry first (FEFO), unlocked and unexpired, splitting one line across batches when needed (STOCK_RESERVATION allows several rows per line).
+40. **Price confirmation (YC-05).** Proposal: if current_price differs from cart_item.price_at_add, checkout returns 409 PRICE_CHANGED with the new prices; the buyer calls "confirm prices", which sets price_at_add = current_price, then gets a new quote.
+41. **Unpurchasable items in the cart.** Proposal: adding needs a purchasable product and quantity ≤ sellable quantity; the cart view flags lines that became unpurchasable or short; checkout refuses the whole cart (409 with the line list), nothing is created.
+42. **ONLINE in M4.** Proposal: M4 records payment_method ONLINE and leaves the shop orders PLACED; the CHARGE, the 30-minute cancel job and seller ACCEPT come in M5.
+All decided on 2026-12-15 (#37 changed), see business-rules.md "Decisions 2026-12-15 (M4)".
+43. **For M5.** The auto-cancel job (ONLINE, CHARGE not SUCCESS 30 minutes after placed_at) must also sweep ONLINE orders placed before the job existed (orders created in M4).

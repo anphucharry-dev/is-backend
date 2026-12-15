@@ -85,7 +85,7 @@ Lộ trình 7 milestone (ghi trong `docs/business-rules.md`, mục "Decisions 20
 | M1 | UC11 Quản lý tài khoản và địa chỉ · UC01 Đăng ký nhà bán | đăng nhập 3 loại tài khoản, phân quyền, audit | xong, 140/140 test pass (2026-12-14) |
 | M2 | UC02 Duyệt sản phẩm · UC04 Cập nhật giá và lô | OCR nhãn (Tesseract, chỉ cảnh báo), `is_purchasable` dùng chung cho M3/M5 | xong, 270 test pass + 2 skip (test Tesseract thật, máy chưa cài) (2026-12-15) |
 | M3 | UC03 Tìm sản phẩm | chỉ tìm bằng chữ + mã vạch; bộ nạp demo qua API | xong, 266 test pass + 2 skip (Tesseract chưa cài) (2026-12-15) |
-| M4 | UC12 Giỏ hàng và báo giá theo shop · UC05 Đặt hàng | | |
+| M4 | UC12 Giỏ hàng và báo giá theo shop · UC05 Đặt hàng | đối tác giao hàng mô phỏng (phí cố định theo tỉnh), giữ hàng FEFO | xong, 303 test pass + 2 skip (Tesseract chưa cài) (2026-12-15) |
 | M5 | UC06 Thanh toán online · UC07 Xử lý giao hàng · UC08 Theo dõi đơn · UC13 Yêu cầu hủy đơn | job tự hủy đơn ONLINE chưa thanh toán thành công sau 30 phút từ lúc đặt; job tự chuyển COMPLETED 3 ngày sau khi DELIVERED | |
 | M6 | UC14 Đánh giá sản phẩm · UC09 Giải quyết khiếu nại · UC15 Theo dõi hoàn tiền · UC16 Xử lý sản phẩm/lô có vấn đề | | |
 | M7 | UC17 Quản lý quyền và tiêu chí duyệt · UC18 Tạm ngừng/khôi phục quyền bán · UC10 Quản trị và báo cáo | job giấy tờ hết hạn | |

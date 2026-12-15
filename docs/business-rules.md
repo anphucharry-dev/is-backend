@@ -205,3 +205,19 @@ Decided by Phuc on 2026-12-15. These close open-issues.md #31–#35.
 - **#34** "Verified content" on the detail page: VALID linked product documents (type, issuer, expiry), checked-at date, and the avoid-item table with MAY_CONTAIN warnings. No files, document numbers or seller legal data.
 - **Dietary filter, missing rows.** A missing VERSION_AVOID_STATUS row counts as UNKNOWN: in Vegan mode a missing row for any animal-product avoid item excludes the product, and for a ticked ingredient a missing row excludes it (§8 "UNKNOWN or a missing row never passes an exclusion filter").
 - **#35 Demo loader.** scripts/load_demo_data.py uses the API only. It needs one existing moderator (DEMO_MOD_EMAIL / DEMO_MOD_PASSWORD) and DEMO_SELLER_PASSWORD for the demo sellers, all from environment variables. Seller documents are placeholder PDFs marked "DỮ LIỆU MÔ PHỎNG". It prints a summary at the end and exits non-zero if any step fails.
+
+## Decisions 2026-12-15 (M4: UC12 + UC05)
+
+Decided by Phuc on 2026-12-15. These close open-issues.md #36–#42 (and #8, #11 for the demo).
+
+- **#36 Quote lifetime.** A QUOTED quote expires 30 minutes after it is answered. A quote found past expires_at is marked EXPIRED; the buyer requests a new one.
+- **#37 Simulated delivery partner.** Adapter with a simulated partner that answers at once: 20 000 VND when the buyer's province equals the shop's pickup province, else 35 000 VND. The buyer's province is ADDRESS.province; only SELLER.pickup_address is parsed (last comma segment). Both are normalised (accents stripped, "Tỉnh", "Thành phố", "TP." removed, case ignored). A pickup province that cannot be read gets the inter-province fee; quoting never fails because of it.
+- **#38 cart_signature** = SHA-256 of the sorted "product_id:quantity:current_price" of that shop's cart lines.
+- **#39 Reservation** takes unlocked, unexpired batches with the earliest expiry first (FEFO), splitting a line across batches when needed.
+- **#40 Price changed.** Checkout returns 409 PRICE_CHANGED with the new prices; POST /buyers/me/cart/confirm-prices sets price_at_add = current_price; then a new quote is needed (the signature includes the price).
+- **#41** Only a purchasable product can be added, with quantity ≤ its sellable quantity. The cart flags lines that became unpurchasable, short or repriced; checkout refuses the whole cart and creates nothing.
+- **#42** M4 records payment_method ONLINE and leaves shop orders PLACED; CHARGE, the 30-minute cancel job and ACCEPT come in M5.
+- **Order transaction.** Locks the buyer's CART_ITEM rows FOR UPDATE first, then the BATCH rows by batch_id. A second confirm with another request_key finds the cart empty: 422 CART_EMPTY.
+- **request_key.** Same buyer: 200 with the order already created (the first create is 201). Owned by another buyer: 409 REQUEST_KEY_TAKEN; their order is never returned.
+- **Quotes and addresses.** Deleting an address deletes its delivery quotes that no shop order uses; 409 ADDRESS_IN_USE only if a shop order uses one. A quote used by a shop order is never used again (shop_order.quote_id is UNIQUE).
+- **Order code** shown to users = shop_order_id. ORDER.ship_address = "street, ward, province".
