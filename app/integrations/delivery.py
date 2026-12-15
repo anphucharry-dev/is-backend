@@ -19,6 +19,12 @@ from typing import Protocol
 SAME_PROVINCE_FEE = Decimal(20000)
 INTER_PROVINCE_FEE = Decimal(35000)
 _PREFIXES = re.compile(r"^(tinh|thanh pho|tp\.?)\s*")
+# Common short forms, keyed without spaces or dots; every one maps to the key the buyer's province gets.
+_ALIASES = {
+    "hcm": "ho chi minh", "hochiminh": "ho chi minh", "saigon": "ho chi minh", "sg": "ho chi minh", "tphcm": "ho chi minh",
+    "hn": "ha noi", "hanoi": "ha noi", "dn": "da nang", "danang": "da nang", "ct": "can tho", "cantho": "can tho",
+    "hp": "hai phong", "haiphong": "hai phong",
+}
 
 
 def normalize_province(name: str | None) -> str | None:
@@ -29,6 +35,7 @@ def normalize_province(name: str | None) -> str | None:
     text = "".join(ch for ch in text if unicodedata.category(ch) != "Mn").lower()
     text = re.sub(r"\s+", " ", text).strip()
     text = _PREFIXES.sub("", text).strip(" .")
+    text = _ALIASES.get(re.sub(r"[\s.]", "", text), text)
     return text or None
 
 

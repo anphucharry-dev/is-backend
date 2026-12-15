@@ -96,6 +96,15 @@ def test_province_names_are_normalised_and_unreadable_pickup_is_inter_province(c
     assert quote(client, m["hb"], hanoi).json()["shops"][0]["fee"] == 35000
 
 
+def test_thu_duc_pickup_written_tp_hcm_is_the_same_province_as_a_ho_chi_minh_buyer(client, session, m):
+    """Demo seller Vườn Chay An Lạc writes its pickup as '..., TP. Thủ Đức, TP.HCM'; the buyer's province is 'TP. Hồ Chí Minh'."""
+    put_item(client, m["hb"], m["p1"], 1)
+    hcm = add_address(client, m["hb"], "TP. Hồ Chí Minh")
+    for pickup in ("12 Đường số 5, P. Linh Tây, TP. Thủ Đức, TP.HCM", "45 Nguyễn Văn Linh, Q.7, TP.HCM", "8 Hẻm 120, Q.3, TPHCM", "1 Lê Lợi, HCM"):
+        set_pickup(session, m["s1"], pickup)
+        assert quote(client, m["hb"], hcm).json()["shops"][0]["fee"] == 20000, pickup
+
+
 def test_quote_needs_a_cart_and_own_address(client, m):
     r = quote(client, m["hb"], m["address_id"])
     assert r.status_code == 422 and r.json()["error"]["code"] == "CART_EMPTY"
