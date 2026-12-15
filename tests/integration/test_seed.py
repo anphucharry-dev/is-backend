@@ -37,3 +37,19 @@ def test_seed_loads_and_matches_decisions(db_ready):
         mandatory = {r[0] for r in q("SELECT item_name FROM avoid_item WHERE is_mandatory")}
         assert {"Hành", "Tỏi", "Hẹ", "Kiệu"} <= mandatory
         assert q("SELECT COUNT(*) FROM staff") == [(0,)]  # staff are created with app.cli, never in seed SQL
+
+
+def test_seed_categories_and_seller_document_types(session):
+    """Approved seed (Decisions #10, #10a): the six categories and the three seller document types,
+    with their IDs (the demo scenario and db/seed rely on them)."""
+    _load_seed()
+    cats = session.execute(text("SELECT category_id, category_name FROM category ORDER BY 1")).all()
+    assert [tuple(c) for c in cats] == [
+        (1, "Gia vị và nước chấm"), (2, "Thực phẩm ăn liền"), (3, "Đồ hộp"),
+        (4, "Đạm thực vật và thực phẩm khô"), (5, "Đồ uống"), (6, "Bánh và đồ ăn vặt")]
+    types = session.execute(text("SELECT doc_type_id, type_name, applies_to, seller_requirement, has_expiry "
+                                 "FROM document_type WHERE applies_to = 'SELLER' ORDER BY 1")).all()
+    assert [tuple(t) for t in types] == [
+        (1, "Giấy chứng nhận đăng ký hộ kinh doanh", "SELLER", "HOUSEHOLD", 0),
+        (2, "Giấy chứng nhận đăng ký doanh nghiệp", "SELLER", "ENTERPRISE", 0),
+        (3, "Giấy chứng nhận cơ sở đủ điều kiện ATTP", "SELLER", "ENTERPRISE", 1)]
