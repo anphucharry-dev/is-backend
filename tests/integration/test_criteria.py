@@ -212,3 +212,20 @@ def test_deactivating_is_the_only_way_to_retire_an_item_and_reactivating_is_an_i
     assert edit_item(client, ad, old, is_active=True, confirm_impact=True).status_code == 200
     assert err(edit_item(client, ad, 999, item_name="x")) == (404, "AVOID_ITEM_NOT_FOUND")
     assert err(edit_item(client, ad, egg, item_name="Sữa")) == (409, "AVOID_ITEM_NAME_TAKEN")
+
+
+def test_two_edits_in_the_same_second_still_change_the_version(client, session, fixed_clock):
+    """#82: the clock does not move between the two edits, yet the second one made with the old version gets 409."""
+    ref, ad, _ = setup(client, session)
+    t = new_type(client, ad).json()
+    fixed_clock.advance(seconds=5)
+    edit = {"type_name": "Giấy kiểm định A", "seller_requirement": "NONE", "has_expiry": False, "reason": "Sửa lần 1",
+            "expected_updated_at": t["updated_at"]}
+    url = f"/staff/criteria/document-types/{t['doc_type_id']}"
+    first = client.put(url, headers=ad, json=edit)
+    assert first.status_code == 200 and first.json()["updated_at"] != t["updated_at"]
+    second = client.put(url, headers=ad, json={**edit, "type_name": "Giấy kiểm định B"})  # same second, old version
+    assert err(second) == (409, "STALE_VERSION")
+    third = client.put(url, headers=ad, json={**edit, "type_name": "Giấy kiểm định B", "expected_updated_at": first.json()["updated_at"]})
+    assert third.status_code == 200 and third.json()["updated_at"] != first.json()["updated_at"]
+

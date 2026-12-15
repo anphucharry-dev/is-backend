@@ -27,6 +27,7 @@ from app.models.enums import AppliesTo, AvoidStatus, DietType, SellingStatus
 from app.modules.criteria import schemas
 from app.modules.products.catalog import _on_sale_version
 from app.shared.audit import Actor, record
+from app.shared.versions import next_version
 
 
 def _stale() -> Conflict:
@@ -84,7 +85,7 @@ def edit_document_type(session: Session, staff_id: int, doc_type_id: int, data: 
     _check_requirement(t.applies_to, data.seller_requirement)
     _name_free(session, data.type_name, except_id=t.doc_type_id)
     old = _type_snapshot(t)
-    t.type_name, t.seller_requirement, t.has_expiry, t.updated_at = data.type_name, data.seller_requirement, data.has_expiry, clock.now()
+    t.type_name, t.seller_requirement, t.has_expiry, t.updated_at = data.type_name, data.seller_requirement, data.has_expiry, next_version(t.updated_at)
     session.flush()
     record(session, Actor.staff(staff_id), "DOCUMENT_TYPE", t.doc_type_id, "EDIT", old=old, new=_type_snapshot(t), reason=data.reason)
     return _type_out(t)
@@ -143,7 +144,7 @@ def set_required(session: Session, staff_id: int, category_id: int, doc_type_id:
         if not _same(r.updated_at, data.expected_updated_at):
             raise _stale()
         old = r.is_mandatory
-        r.is_mandatory, r.updated_at = data.is_mandatory, now
+        r.is_mandatory, r.updated_at = data.is_mandatory, next_version(r.updated_at)
         session.flush()
         record(session, Actor.staff(staff_id), "REQUIRED_DOCUMENT", entity, "CHANGE", old={"is_mandatory": old},
                new={"is_mandatory": data.is_mandatory}, reason=data.reason)

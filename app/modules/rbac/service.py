@@ -15,6 +15,7 @@ from app.core.errors import Conflict, Invalid, NotFound
 from app.models import Permission, Role, RolePermission, Staff, StaffRole
 from app.modules.rbac import schemas
 from app.shared.audit import Actor, record
+from app.shared.versions import next_version
 
 MANAGE = "PERMISSION_MANAGE"
 LIMITED = "REFUND_APPROVE"
@@ -123,7 +124,7 @@ def put_grant(session: Session, staff_id: int, role_id: int, code: str, data: sc
         if not _same_version(grant, data.expected_updated_at):
             raise _stale()
         old = None if grant.max_amount is None else int(grant.max_amount)
-        grant.max_amount, grant.updated_at = data.max_amount, now
+        grant.max_amount, grant.updated_at = data.max_amount, next_version(grant.updated_at)
         session.flush()
         record(session, Actor.staff(staff_id), "ROLE_PERMISSION", entity, "CHANGE_LIMIT", old={"max_amount": old},
                new={"max_amount": data.max_amount}, reason=data.reason)
