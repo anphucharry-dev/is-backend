@@ -67,6 +67,7 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "UNKNOWN_CATEGORY": (422, "Danh mục không tồn tại."),
     "BAD_FILE_TYPE": (422, "Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP."),
     "BAD_FILE_SIZE": (422, "Tệp rỗng hoặc quá lớn."),
+    "BAD_IMAGE": (422, "Không đọc được ảnh, hãy thử ảnh khác."),
     # UC01 moderator side
     "APPLICATION_NOT_FOUND": (404, "Không tìm thấy hồ sơ."),
     "APPLICATION_NOT_PENDING": (409, "Hồ sơ này không còn chờ xét; hãy mở vòng hồ sơ hiện tại."),

@@ -121,3 +121,5 @@ All decided on 2026-12-15, see business-rules.md "Decisions 2026-12-15 (M5b)".
 
 82. **`updated_at` has whole-second resolution.** Resolved (owner, 2026-12-15): every UC17 write sets `updated_at = GREATEST(now, previous + 1 second)` (`app/shared/versions.py`), so the version always changes; tested with two edits in the same second.
 83. **Minor: RefundStatus FAILED in the overview.** The refund summary lists all six statuses, including FAILED (the transfer was refused), in enum order.
+
+13 (update, owner 2026-12-15): decided as the basic level, barcode + OCR, no image-vector similarity. Implemented as `POST /search/by-image`, see business-rules.md "Decisions 2026-12-15 (FR-018 image search)".

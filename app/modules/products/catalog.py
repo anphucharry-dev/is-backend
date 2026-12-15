@@ -75,6 +75,11 @@ def _check_avoid_ids(session: Session, avoid: list[int]) -> None:
                       details={"avoid_item_ids": unknown})
 
 
+def check_avoid_items(session: Session, avoid: list[int]) -> None:
+    if avoid:
+        _check_avoid_ids(session, avoid)
+
+
 def search(session: Session, *, q: str | None, barcode: str | None, category_id: int | None, diet: str | None,
            avoid: list[int], sort: str, page: int, page_size: int) -> schemas.CatalogPage:
     if avoid:

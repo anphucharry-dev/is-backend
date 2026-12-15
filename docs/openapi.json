@@ -6191,6 +6191,140 @@
         }
       }
     },
+    "/search/by-image": {
+      "post": {
+        "tags": [
+          "image search (FR-018)"
+        ],
+        "summary": "Search By Image",
+        "description": "Tìm theo ảnh: mã vạch trong ảnh khớp chính xác (BARCODE); nếu không, đọc chữ trên bao bì và so với tên sản phẩm (TEXT).\nCùng bộ lọc mua được, thuần chay và tránh nguyên liệu như tìm bằng chữ. Không thấy gì: danh sách rỗng kèm message.",
+        "operationId": "search_by_image_search_by_image_post",
+        "parameters": [
+          {
+            "name": "diet",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "VEGAN",
+                    "NON_VEGAN"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Như GET /products/search.",
+              "title": "Diet"
+            },
+            "description": "Như GET /products/search."
+          },
+          {
+            "name": "avoid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "description": "Như GET /products/search.",
+              "default": [],
+              "title": "Avoid"
+            },
+            "description": "Như GET /products/search."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_search_by_image_search_by_image_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageSearchOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_AVOID_ITEM`: Nguyên liệu cần tránh không tồn tại hoặc đã ngừng dùng.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_AVOID_ITEM": {
+                    "summary": "Nguyên liệu cần tránh không tồn tại hoặc đã ngừng dùng.",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_AVOID_ITEM",
+                        "message": "Nguyên liệu cần tránh không tồn tại hoặc đã ngừng dùng."
+                      }
+                    }
+                  },
+                  "BAD_FILE_TYPE": {
+                    "summary": "Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.",
+                    "value": {
+                      "error": {
+                        "code": "BAD_FILE_TYPE",
+                        "message": "Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP."
+                      }
+                    }
+                  },
+                  "BAD_FILE_SIZE": {
+                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "value": {
+                      "error": {
+                        "code": "BAD_FILE_SIZE",
+                        "message": "Tệp rỗng hoặc quá lớn."
+                      }
+                    }
+                  },
+                  "BAD_IMAGE": {
+                    "summary": "Không đọc được ảnh, hãy thử ảnh khác.",
+                    "value": {
+                      "error": {
+                        "code": "BAD_IMAGE",
+                        "message": "Không đọc được ảnh, hãy thử ảnh khác."
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/buyers/me/cart": {
       "get": {
         "tags": [
@@ -20202,6 +20336,21 @@
         ],
         "title": "Body_register_sellers_register_post"
       },
+      "Body_search_by_image_search_by_image_post": {
+        "properties": {
+          "photo": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Photo",
+            "description": "Ảnh chụp bao bì (JPG, PNG hoặc WEBP)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "photo"
+        ],
+        "title": "Body_search_by_image_search_by_image_post"
+      },
       "Body_submit_buyers_me_complaints_post": {
         "properties": {
           "shop_order_id": {
@@ -21396,6 +21545,55 @@
           "ocr_fields"
         ],
         "title": "ImageOut"
+      },
+      "ImageSearchOut": {
+        "properties": {
+          "matched_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "BARCODE",
+                  "TEXT"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched By"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "matched_by",
+          "message",
+          "items",
+          "total"
+        ],
+        "title": "ImageSearchOut"
       },
       "LabelCheckOut": {
         "properties": {

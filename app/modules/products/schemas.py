@@ -298,6 +298,13 @@ class CatalogPage(BaseModel):
     page_size: int
 
 
+class ImageSearchOut(BaseModel):
+    matched_by: Literal["BARCODE", "TEXT"] | None
+    message: str | None
+    items: list[CatalogItem]
+    total: int
+
+
 class VerifiedDocumentOut(BaseModel):
     type_name: str
     issuer: str
