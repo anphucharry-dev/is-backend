@@ -5,6 +5,7 @@ import { messageOf } from '../api/client'
 import { errorMessages } from '../api/errorMessages'
 import { fetchImage, openFile, useStaffApi, useVersion, useVersionQueue } from '../api/staff'
 import { useAuth } from '../auth/AuthContext'
+import { DocCheck } from './DocCheck'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
 import { vnd, when } from '../lib/format'
@@ -150,8 +151,9 @@ export function VersionDetail() {
           <ul className="plain">
             {v.documents.map((d) => (
               <li key={d.document_id}>
-                {d.type_name} · {d.issuer} · {checkStatus(d.check_status)}{' '}
+                {d.type_name} · {d.issuer} · {checkStatus(d.check_status)}{d.verify_source ? ` (${d.verify_source})` : ''}{' '}
                 <button type="button" className="linklike" onClick={() => openFile(`/documents/${d.document_id}/file`, staffToken).catch(() => toast('Không mở được tệp.', 'error'))}>Mở tệp</button>
+                {d.check_status === 'UNCHECKED' && <DocCheck documentId={d.document_id} />}
               </li>
             ))}
           </ul>

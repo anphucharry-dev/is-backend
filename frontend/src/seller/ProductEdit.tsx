@@ -2,8 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Fragment, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { messageOf } from '../api/client'
-import { useDocumentTypes, useSellerApi, useShopProduct, useShopVersion } from '../api/seller'
-import type { BatchOut, SellerProductDetail, VersionOut } from '../api/types'
+import { useDocumentTypes, useSellerApi, useSellerQuery, useShopProduct, useShopVersion } from '../api/seller'
+import type { BatchOut, SellerDocumentOut, SellerProductDetail, VersionOut } from '../api/types'
 import { Field } from '../components/Field'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
@@ -86,6 +86,7 @@ function Documents({ version, onChange }: { version: VersionOut; onChange: () =>
   const call = useSellerApi()
   const toast = useToast()
   const types = useDocumentTypes('PRODUCT')
+  const mine = useSellerQuery<SellerDocumentOut[]>(['documents'], '/sellers/me/documents')
   const file = useRef<HTMLInputElement>(null)
   const [f, setF] = useState({ doc_type_id: '', document_no: '', issuer: '', issue_date: '', expiry_date: '' })
   const editable = EDITABLE.includes(version.review_status)
@@ -106,16 +107,52 @@ function Documents({ version, onChange }: { version: VersionOut; onChange: () =>
     },
     onError: (e) => toast(messageOf(e), 'error'),
   })
+  const attach = useMutation({
+    mutationFn: (ids: number[]) => call(`/sellers/me/versions/${version.version_id}/documents`, { method: 'PUT', json: { document_ids: ids } }),
+    onSuccess: () => { onChange(); toast('Đã cập nhật giấy tờ của phiên bản này.') },
+    onError: (e) => toast(messageOf(e), 'error'),
+  })
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
+  const attachedIds = version.documents.map((d) => d.document_id)
+  const productTypeIds = new Set((types.data ?? []).map((t) => t.doc_type_id))
+  // Papers the shop already uploaded for products (not the registration papers) and not yet on this version.
+  const reusable = (mine.data ?? []).filter((d) => productTypeIds.has(d.doc_type_id) && !d.application_id && !attachedIds.includes(d.document_id))
   return (
     <section className="panel">
       <h2>Giấy tờ sản phẩm</h2>
-      {version.missing_document_types.length > 0 && <p className="flag flag-warn">Còn thiếu: {version.missing_document_types.map((m) => m.type_name).join('; ')}.</p>}
+      {version.missing_document_types.length > 0 && (
+        <div className="flag flag-warn">
+          Còn thiếu giấy tờ bắt buộc của nhóm hàng này:
+          <ul className="plain">
+            {version.missing_document_types.map((m) => (
+              <li key={m.doc_type_id}>
+                {m.type_name}
+                {editable && <> · <button type="button" className="linklike" onClick={() => setF((x) => ({ ...x, doc_type_id: String(m.doc_type_id) }))}>Tải lên giấy này</button></>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {version.documents.length === 0 ? <p className="muted">Chưa gắn giấy tờ nào.</p> : (
-        <ul className="plain">{version.documents.map((d) => (<li key={d.document_id}>{d.type_name} · <span className="muted">{checkStatus(d.check_status)}{d.expiry_date ? ` · hết hạn ${day(d.expiry_date)}` : ''}</span></li>))}</ul>
+        <ul className="plain">{version.documents.map((d) => (<li key={d.document_id}>{d.type_name} · <span className="muted">{checkStatus(d.check_status)}{d.expiry_date ? ` · hết hạn ${day(d.expiry_date)}` : ''}</span>{editable && <> · <button type="button" className="linklike" disabled={attach.isPending} onClick={() => attach.mutate(attachedIds.filter((id) => id !== d.document_id))}>Gỡ khỏi phiên bản</button></>}</li>))}</ul>
+      )}
+      {editable && reusable.length > 0 && (
+        <div className="doc-block">
+          <b>Giấy tờ cửa hàng đã tải lên trước đó</b>
+          <ul className="plain">
+            {reusable.slice(0, 6).map((d) => (
+              <li key={d.document_id}>
+                {d.type_name} · <span className="muted">{checkStatus(d.check_status)}{d.expiry_date ? ` · hết hạn ${day(d.expiry_date)}` : ''}</span> ·{' '}
+                <button type="button" className="linklike" disabled={attach.isPending} onClick={() => attach.mutate([...attachedIds, d.document_id])}>Gắn vào phiên bản này</button>
+              </li>
+            ))}
+          </ul>
+          {reusable.length > 6 && <p className="muted">Và {reusable.length - 6} giấy tờ khác.</p>}
+        </div>
       )}
       {editable && (
         <form className="form inline-form" onSubmit={(e) => { e.preventDefault(); if (file.current?.files?.length) upload.mutate() }}>
+          <b>Tải giấy tờ mới</b>
           <Field label="Loại giấy tờ" htmlFor="dc-type">
             <select id="dc-type" value={f.doc_type_id} onChange={set('doc_type_id')} required>
               <option value="">Chọn loại</option>
