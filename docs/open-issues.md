@@ -6,10 +6,10 @@
 Decided on 2026-12-14 and moved to business-rules.md: when an order is COMPLETED, which statuses can be cancelled, ONLINE + COD payment, the 30-minute unpaid timeout, ACCEPTED → SHIPPING at PICKED_UP.
 Also decided on 2026-12-14, see business-rules.md "Decisions 2026-12-14": #6, #7, #12, #13, the erd.md conflict on submitting a version without mandatory documents (§8 wins), and the pending-seller / active-seller questions (B1, B2). #9 and #10 (seed in db/seed/) were approved with two changes, #10a and #10b.
 
-1. **COD and failed delivery.** If a COD shop order's delivery FAILS (buyer refuses or is absent), does it go CANCELLED (cancelled_by SYSTEM) with stock returned, or is a second delivery attempted? Is there a COD limit (maximum order value, or buyers who refused before)?
+1. (Decided 2026-12-15, see business-rules.md "Decisions 2026-12-15 (before M5)".) **COD and failed delivery.** If a COD shop order's delivery FAILS (buyer refuses or is absent), does it go CANCELLED (cancelled_by SYSTEM) with stock returned, or is a second delivery attempted? Is there a COD limit (maximum order value, or buyers who refused before)?
 2. **COD money from the partner.** The model treats COD money as collected when the shop order is DELIVERED. The partner's remittance to the marketplace and the payout to sellers are out of scope (no table). Confirm this is acceptable for the demo.
-3. **Partner refuses a waybill cancellation.** Rule: the shop order goes back to ACCEPTED. Confirm the buyer is then told and can only complain after delivery.
-4. **Who confirms the PICKED_UP milestone** in the demo: the simulated partner, or the seller entering it by hand (source SELLER).
+3. (Decided 2026-12-15, see business-rules.md "Decisions 2026-12-15 (before M5)".) **Partner refuses a waybill cancellation.** Rule: the shop order goes back to ACCEPTED. Confirm the buyer is then told and can only complain after delivery.
+4. (Decided 2026-12-15, see business-rules.md "Decisions 2026-12-15 (before M5)".) **Who confirms the PICKED_UP milestone** in the demo: the simulated partner, or the seller entering it by hand (source SELLER).
 5. **COMPLAINT transitions (UC09).** The six statuses exist but no transition table.
 6. **NEED_MORE on a product version.** Does the seller edit the same version and resubmit, or create version_no + 1? (For seller applications the Doc says every resubmit is a new round.)
 7. **Rejected seller** (selling_status REJECTED): may they submit a new round?
@@ -17,7 +17,7 @@ Also decided on 2026-12-14, see business-rules.md "Decisions 2026-12-14": #6, #7
 9. **Permission catalogue.** Only REFUND_APPROVE is named. The full list of permission codes per role (Moderator, Support, Administrator) and the default max_amount are not defined.
 10. **Seed data.** The list of CATEGORY rows, DOCUMENT_TYPE rows (+ seller_requirement, has_expiry), REQUIRED_DOCUMENT pairs and AVOID_ITEM rows (Egg, Milk, Honey, Garlic …, is_animal_product, mandatory) is not written as a table anywhere. Needed before UC01/UC02/UC03 can run.
 11. **External partners.** Payment gateway and delivery partner are simulated in the demo (SHIPMENT_EVENT.source SIMULATED, is_simulated flag, UC06 "label the simulated source"). Which real API, if any, is out of scope; build adapters with a fake implementation first.
-12. **Notifications** are DFD output flows with no table (ERD §9). Decide how the backend sends them (email, in-app polling, log only for the demo).
+12. (Decided 2026-12-15, see business-rules.md "Decisions 2026-12-15 (before M5)".) **Notifications** are DFD output flows with no table (ERD §9). Decide how the backend sends them (email, in-app polling, log only for the demo).
 13. **Image search.** Basic level = text + OCR/barcode; advanced = image-vector similarity (VERSION_IMAGE.image_vector). Which level the demo must reach is not fixed (Tab 9).
 
 ## B. Not cross-checked line by line
@@ -66,3 +66,12 @@ All decided on 2026-12-15, see business-rules.md "Decisions 2026-12-15 (M3)".
 42. **ONLINE in M4.** Proposal: M4 records payment_method ONLINE and leaves the shop orders PLACED; the CHARGE, the 30-minute cancel job and seller ACCEPT come in M5.
 All decided on 2026-12-15 (#37 changed), see business-rules.md "Decisions 2026-12-15 (M4)".
 43. **For M5.** The auto-cancel job (ONLINE, CHARGE not SUCCESS 30 minutes after placed_at) must also sweep ONLINE orders placed before the job existed (orders created in M4).
+
+## I. M5a (UC06 pay online + 30-minute cancel job): questions found while planning, 2026-12-15
+44. **Retry after a failed payment.** ERD says one CHARGE per ORDER. Proposal: a new CHARGE may be created only when every earlier CHARGE of the order is FAILED or SEND_FAILED, and only within the 30 minutes; at most one CHARGE is PENDING or SUCCESS at a time.
+45. **Simulated gateway flow.** Proposal: POST /buyers/me/orders/{order_id}/payments creates the CHARGE (request_ref saved first, amount = grand total of the order) and returns a simulated payment page reference; the demo endpoint POST /demo/payments/{txn_id}/result {SUCCESS|FAILED} plays the buyer finishing payment and makes the gateway send its callback. The callback endpoint POST /payments/gateway/callback is public but signed (HMAC-SHA256 with GATEWAY_SECRET from .env).
+46. **Amount or reference mismatch** in a callback: the transaction becomes NEEDS_CHECK, the order is not changed; staff reconcile later (no screen in M5a).
+47. **Late payment refund amount.** Proposal: one REFUND per shop order of the cancelled order, amount = its lines (quantity × unit_price) + its quote fee, reason "Thanh toán đến sau khi đơn đã hủy".
+48. **Scheduler.** Proposal: APScheduler (new dependency) BackgroundScheduler started with the app, the cancel job every minute; SCHEDULER_ENABLED=false in tests, which call the job function directly; also `python -m app.cli run-jobs` to run it once.
+All decided on 2026-12-15, see business-rules.md "Decisions 2026-12-15 (M5a)".
+49. **For M6 (Support).** An order whose CHARGE is NEEDS_CHECK is still auto-cancelled at 30 minutes (the job logs a warning). Reconciling NEEDS_CHECK transactions belongs to M6 Support.

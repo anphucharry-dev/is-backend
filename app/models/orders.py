@@ -1,9 +1,10 @@
-"""CART_ITEM, DELIVERY_QUOTE, ORDER (table ORDERS), SHOP_ORDER, ORDER_LINE (ERD; UC12, UC05)."""
+"""CART_ITEM, DELIVERY_QUOTE, ORDER (table ORDERS), SHOP_ORDER, ORDER_LINE (UC12, UC05), PAYMENT_TXN and
+REFUND (UC06; refunds are decided in M6)."""
 
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import DECIMAL, DateTime, ForeignKey, Integer, String
+from sqlalchemy import DECIMAL, Boolean, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
@@ -65,3 +66,32 @@ class OrderLine(Base):
     version_id: Mapped[int] = mapped_column(ForeignKey("product_version.version_id"))
     quantity: Mapped[int] = mapped_column(Integer)
     unit_price: Mapped[Decimal] = mapped_column(DECIMAL(12, 0))
+
+
+class Refund(Base):
+    __tablename__ = "refund"
+    refund_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    shop_order_id: Mapped[int] = mapped_column(ForeignKey("shop_order.shop_order_id"))
+    complaint_id: Mapped[int | None] = mapped_column(Integer)  # FK → COMPLAINT in schema.sql; COMPLAINT is mapped in M6
+    amount: Mapped[Decimal] = mapped_column(DECIMAL(12, 0))
+    reason: Mapped[str] = mapped_column(String(255))
+    status: Mapped[str] = mapped_column(String(12))
+    decided_by: Mapped[int | None] = mapped_column(ForeignKey("staff.staff_id"))
+    opened_at: Mapped[datetime] = mapped_column(DateTime)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class PaymentTxn(Base):
+    __tablename__ = "payment_txn"
+    txn_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.order_id"))
+    refund_id: Mapped[int | None] = mapped_column(ForeignKey("refund.refund_id"))
+    txn_type: Mapped[str] = mapped_column(String(6))
+    request_ref: Mapped[str] = mapped_column(String(64))
+    gateway_ref: Mapped[str | None] = mapped_column(String(64))
+    amount: Mapped[Decimal] = mapped_column(DECIMAL(12, 0))
+    send_status: Mapped[str] = mapped_column(String(11))
+    result_status: Mapped[str] = mapped_column(String(11))
+    is_simulated: Mapped[bool] = mapped_column(Boolean)
+    requested_at: Mapped[datetime] = mapped_column(DateTime)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime)

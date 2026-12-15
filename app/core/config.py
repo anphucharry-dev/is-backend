@@ -28,6 +28,13 @@ class Settings(BaseSettings):
     tesseract_cmd: str | None = None  # path to tesseract.exe; default: PATH, then C:\\Program Files\\Tesseract-OCR
     ocr_language: str = "vie"
 
+    # Simulated payment gateway (app/integrations/payment.py): callbacks are signed with this secret.
+    gateway_secret: str = "dev-only-gateway-secret"
+    # /demo/* routes (simulated gateway result, shipment milestones) exist only when true.
+    demo_mode: bool = False
+    # APScheduler jobs (app/jobs.py) start with the app.
+    scheduler_enabled: bool = True
+
     # Frontend origins allowed by CORS, comma-separated (scheme + host + port, no path).
     cors_origins: str = "http://localhost:5173,http://localhost:3000"
 

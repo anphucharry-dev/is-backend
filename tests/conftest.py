@@ -22,6 +22,10 @@ os.environ["UPLOAD_DIR"] = tempfile.mkdtemp(prefix="is-backend-uploads-")
 os.environ.setdefault("JWT_SECRET", "test-secret-test-secret-test-secret")
 # Tests never call the real OCR program; tests that need OCR use the fake_ocr fixture.
 os.environ["OCR_ENGINE"] = "none"
+# Scheduled jobs never run on their own in tests; tests call the job functions directly.
+os.environ["SCHEDULER_ENABLED"] = "false"
+os.environ["DEMO_MODE"] = "false"
+os.environ.setdefault("GATEWAY_SECRET", "test-gateway-secret")
 get_settings.cache_clear()
 
 TEST_URL = get_settings().database_url
@@ -74,6 +78,44 @@ def fake_ocr():
     ocr.set_engine(engine)
     yield engine
     ocr.set_engine(None)
+
+
+class FixedClock:
+    """clock.now() / clock.today() frozen at .value; move it with .advance(seconds=...)."""
+
+    def __init__(self, value):
+        self.value = value
+
+    def advance(self, **delta):
+        from datetime import timedelta
+        self.value = self.value + timedelta(**delta)
+
+
+@pytest.fixture
+def fixed_clock(monkeypatch):
+    from app.core import clock
+
+    fc = FixedClock(clock.now())
+    monkeypatch.setattr(clock, "now", lambda: fc.value)
+    monkeypatch.setattr(clock, "today", lambda: fc.value.date())
+    return fc
+
+
+@pytest.fixture
+def demo_client(db_ready, monkeypatch):
+    """An app built with DEMO_MODE=true (the /demo/* routes exist)."""
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    monkeypatch.setenv("DEMO_MODE", "true")
+    get_settings.cache_clear()
+    try:
+        with TestClient(create_app()) as c:
+            yield c
+    finally:
+        monkeypatch.setenv("DEMO_MODE", "false")
+        get_settings.cache_clear()
 
 
 @pytest.fixture

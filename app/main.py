@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,6 +12,9 @@ from app.modules.catalog.router import router as catalog_router
 from app.modules.documents.router import router as documents_router
 from app.modules.orders.router import buyer_router as orders_buyer_router
 from app.modules.orders.router import seller_router as orders_seller_router
+from app.modules.payments.router import buyer_router as payments_buyer_router
+from app.modules.payments.router import demo_router as payments_demo_router
+from app.modules.payments.router import gateway_router as payments_gateway_router
 from app.modules.products.router import catalog_router as products_catalog_router
 from app.modules.products.router import public_router as products_public_router
 from app.modules.products.router import seller_router as products_seller_router
@@ -21,22 +25,38 @@ from app.modules.staff.router import router as staff_router
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    scheduler = None
+    if get_settings().scheduler_enabled:
+        from app.jobs import build_scheduler
+
+        scheduler = build_scheduler()
+        scheduler.start()
+    yield
+    if scheduler is not None:
+        scheduler.shutdown(wait=False)
+
+
 def create_app() -> FastAPI:
-    app = FastAPI(title="Sàn TMĐT thực phẩm chay — backend", version="0.4.0 (M4)")
+    settings = get_settings()
+    app = FastAPI(title="Sàn TMĐT thực phẩm chay — backend", version="0.5.0 (M5a)", lifespan=lifespan)
     install_error_handlers(app)
     # The React frontend runs on another origin. Auth is a Bearer token in the Authorization
     # header, not a cookie, so credentials are not allowed.
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=get_settings().cors_origin_list,
+        allow_origins=settings.cors_origin_list,
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
     )
     for r in (auth_router, buyers_router, sellers_router, staff_router, catalog_router, documents_router,
               products_seller_router, products_staff_router, products_public_router, products_catalog_router,
-              orders_buyer_router, orders_seller_router):
+              orders_buyer_router, orders_seller_router, payments_buyer_router, payments_gateway_router):
         app.include_router(r)
+    if settings.demo_mode:  # /demo/* exists only in demo mode (Decisions 2026-12-15 M5a)
+        app.include_router(payments_demo_router)
 
     @app.get("/health", tags=["meta"])
     def health():

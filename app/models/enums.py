@@ -159,3 +159,30 @@ class CancelledBy(_S):
     SELLER = "SELLER"
     SYSTEM = "SYSTEM"
     STAFF = "STAFF"
+
+
+class TxnType(_S):
+    CHARGE = "CHARGE"
+    REFUND = "REFUND"
+
+
+class SendStatus(_S):
+    NOT_SENT = "NOT_SENT"
+    SENT = "SENT"
+    SEND_FAILED = "SEND_FAILED"
+
+
+class ResultStatus(_S):
+    PENDING = "PENDING"
+    SUCCESS = "SUCCESS"
+    FAILED = "FAILED"
+    NEEDS_CHECK = "NEEDS_CHECK"
+
+
+class RefundStatus(_S):
+    UNDER_REVIEW = "UNDER_REVIEW"
+    ESCALATED = "ESCALATED"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"

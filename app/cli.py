@@ -4,7 +4,10 @@
 The password is typed at the prompt (not shown, not stored in shell history).
 
     .venv\\Scripts\\python -m app.cli export-openapi
-writes the API description to docs/openapi.json."""
+writes the API description to docs/openapi.json.
+
+    .venv\\Scripts\\python -m app.cli run-jobs
+runs the scheduled jobs once (they also run every minute inside the app when SCHEDULER_ENABLED=true)."""
 
 import argparse
 import getpass
@@ -66,9 +69,14 @@ def main() -> None:
     cs.add_argument("--role", action="append", required=True, help="Moderator / Support / Administrator; lặp lại để gán nhiều vai trò")
     eo = sub.add_parser("export-openapi", help="Ghi mô tả API ra docs/openapi.json")
     eo.add_argument("--out", type=Path, default=OPENAPI_PATH)
+    sub.add_parser("run-jobs", help="Chạy các job định kỳ một lần (hủy đơn ONLINE chưa thanh toán sau 30 phút)")
     args = parser.parse_args()
     if args.cmd == "export-openapi":
         print(f"Đã ghi {export_openapi(args.out)}")
+    elif args.cmd == "run-jobs":
+        from app.jobs import run_all_once
+
+        print(run_all_once())
     elif args.cmd == "create-staff":
         print(f"Đã tạo staff_id={create_staff(args.email, args.name, args.role)}")
 

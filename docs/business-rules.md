@@ -221,3 +221,25 @@ Decided by Phuc on 2026-12-15. These close open-issues.md #36–#42 (and #8, #11
 - **request_key.** Same buyer: 200 with the order already created (the first create is 201). Owned by another buyer: 409 REQUEST_KEY_TAKEN; their order is never returned.
 - **Quotes and addresses.** Deleting an address deletes its delivery quotes that no shop order uses; 409 ADDRESS_IN_USE only if a shop order uses one. A quote used by a shop order is never used again (shop_order.quote_id is UNIQUE).
 - **Order code** shown to users = shop_order_id. ORDER.ship_address = "street, ward, province".
+
+## Decisions 2026-12-15 (before M5: open-issues #1, #3, #4, #12)
+
+Decided by Phuc on 2026-12-15. M5 is split into M5a (UC06 + 30-minute cancel job) and M5b (UC07, UC13, UC08 + 3-day completion job).
+
+- **#1 Delivery FAILED** (COD or ONLINE): the shop order becomes CANCELLED, cancelled_by SYSTEM, cancel_reason "delivery failed", reservations RELEASED. No second attempt, no COD limit. An ONLINE shop order whose CHARGE was SUCCESS also opens a REFUND in UNDER_REVIEW. "No cancellation from SHIPPING on" applies to buyers only.
+- **#3 Partner refuses a waybill cancellation:** the shop order goes back to ACCEPTED; the buyer can only complain after delivery.
+- **#4 PICKED_UP and other milestones:** a demo endpoint advances shipment milestones with source SIMULATED; the seller may also record PICKED_UP by hand (source SELLER).
+- **#12 Notifications:** log only (notify()); the frontend polls statuses. No email.
+
+## Decisions 2026-12-15 (M5a: UC06 + 30-minute cancel job)
+
+Decided by Phuc on 2026-12-15. These close open-issues.md #44–#48.
+
+- **#44** A new CHARGE may be created only when every earlier CHARGE of the order is FAILED or SEND_FAILED, and only before placed_at + 30 min; at most one CHARGE is PENDING, SUCCESS or NEEDS_CHECK.
+- **#45 Simulated gateway.** POST /buyers/me/orders/{order_id}/payments creates the CHARGE (request_ref saved first, amount = grand total from the database). The gateway answers on POST /payments/gateway/callback, signed with HMAC-SHA256 over the raw body (GATEWAY_SECRET), compared with hmac.compare_digest. POST /demo/payments/{txn_id}/result plays the buyer finishing payment; /demo/* routes exist only when DEMO_MODE=true (default false), only the order's buyer may call them, and the amount always comes from the database.
+- **#46** Amount or reference mismatch → NEEDS_CHECK, order unchanged. A second SUCCESS on an order already paid → NEEDS_CHECK, no state change.
+- **#47** Late payment: one REFUND per shop order, amount = its lines + its quote fee, reason "Thanh toán đến sau khi đơn đã hủy", status UNDER_REVIEW.
+- **#48** APScheduler BackgroundScheduler runs the cancel job every minute (SCHEDULER_ENABLED, off in tests); `python -m app.cli run-jobs` runs it once.
+- **Deadline in the callback.** The callback itself checks placed_at + 30 min: a SUCCESS confirmed at or after the deadline is a late payment (the shop orders are cancelled by SYSTEM if not yet cancelled, and a REFUND is opened), whether or not the job has run.
+- **Job.** After locking each ORDER row the job re-reads the CHARGE status and skips the order if it became SUCCESS. An order with a NEEDS_CHECK CHARGE is still cancelled; the job logs a warning.
+- **Lock order everywhere:** ORDERS → PAYMENT_TXN → SHOP_ORDER (then STOCK_RESERVATION).

@@ -245,3 +245,29 @@ def test_same_request_key_in_parallel_creates_one_order(client, session, fake_oc
     assert all(isinstance(r, tuple) for r in results), results
     assert results[0][0].order_id == results[1][0].order_id
     assert sorted(created for _, created in results) == [False, True]
+
+
+# --- M5a: cancel job and a late SUCCESS callback at once (ORDERS row lock) -----------------------
+
+def test_cancel_job_and_late_payment_callback_cancel_once(client, session, fake_ocr, monkeypatch):
+    from app import jobs
+    from app.models import AuditLog, Refund
+    from app.modules.payments import schemas as pay_schemas
+    from app.modules.payments import service as pay_service
+    from tests.order_factories import market, place, ready_cart
+
+    m = market(client, session, fake_ocr)
+    ready_cart(client, m)
+    order = place(client, m["hb"], m["address_id"], payment_method="ONLINE").json()
+    txn = client.post(f"/buyers/me/orders/{order['order_id']}/payments", headers=m["hb"]).json()
+    later = clock.now() + timedelta(minutes=31)
+    monkeypatch.setattr(clock, "now", lambda: (time.sleep(0.3), later)[1])
+    data = pay_schemas.CallbackIn(request_ref=txn["request_ref"], gateway_ref="GW-RACE-0001", amount=txn["amount"],
+                                  result="SUCCESS")
+    results = _run_together(2, lambda s, i: jobs.cancel_unpaid_orders() if i == 0 else pay_service.handle_callback(s, data))
+
+    assert not any(isinstance(r, Exception) for r in results), results
+    session.expire_all()
+    assert session.scalar(select(func.count()).select_from(AuditLog).where(
+        AuditLog.entity_name == "SHOP_ORDER", AuditLog.action == "CANCEL")) == 2
+    assert session.scalar(select(func.count()).select_from(Refund)) == 2

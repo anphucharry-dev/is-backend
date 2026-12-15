@@ -25,19 +25,21 @@ from app.models import (
     DeliveryQuote,
     Order,
     OrderLine,
+    PaymentTxn,
     Product,
     ProductVersion,
     Seller,
     ShopOrder,
     StockReservation,
 )
-from app.models.enums import QuoteStatus, ReservationStatus, ShopOrderStatus
+from app.models.enums import PaymentMethod, QuoteStatus, ReservationStatus, ResultStatus, ShopOrderStatus, TxnType
 from app.modules.orders import schemas
 from app.modules.products import rules
 from app.shared.audit import Actor, record
 from app.shared.notify import notify
 
 QUOTE_LIFETIME = timedelta(minutes=30)  # Decision #36
+PAYMENT_WINDOW = timedelta(minutes=30)  # ERD §8 order lifecycle
 
 
 # --- shared helpers ---------------------------------------------------------------------------------
@@ -329,7 +331,7 @@ def _shop_order_fields(session: Session, so: ShopOrder) -> dict:
                                           unit_price=int(line.unit_price)))
     return {"shop_order_id": so.shop_order_id, "seller_id": so.seller_id,
             "shop_name": session.get(Seller, so.seller_id).shop_name, "status": so.status,
-            "status_updated_at": so.status_updated_at, "delivery_fee": int(session.get(DeliveryQuote, so.quote_id).fee),
+            "status_updated_at": so.status_updated_at, "cancelled_by": so.cancelled_by, "cancel_reason": so.cancel_reason, "delivery_fee": int(session.get(DeliveryQuote, so.quote_id).fee),
             "goods_total": sum(ln.unit_price * ln.quantity for ln in lines), "lines": lines}
 
 
@@ -338,10 +340,33 @@ def order_out(session: Session, order: Order) -> schemas.OrderOut:
         select(ShopOrder).where(ShopOrder.order_id == order.order_id).order_by(ShopOrder.shop_order_id))]
     goods = sum(s.goods_total for s in shop_orders)
     fees = sum(s.delivery_fee for s in shop_orders)
+    charges = list(session.scalars(select(PaymentTxn).where(PaymentTxn.order_id == order.order_id,
+                                                            PaymentTxn.txn_type == TxnType.CHARGE.value)
+                                   .order_by(PaymentTxn.txn_id)))
+    online = order.payment_method == PaymentMethod.ONLINE.value
     return schemas.OrderOut(order_id=order.order_id, request_key=order.request_key, payment_method=order.payment_method,
                             placed_at=order.placed_at, ship_name=order.ship_name, ship_phone=order.ship_phone,
                             ship_address=order.ship_address, goods_total=goods, delivery_total=fees, grand_total=goods + fees,
-                            shop_orders=shop_orders)
+                            payment_status=payment_status(order, charges),
+                            pay_before=order.placed_at + PAYMENT_WINDOW if online else None,
+                            payments=[payment_out(t) for t in charges], shop_orders=shop_orders)
+
+
+def payment_out(txn: PaymentTxn, page: str | None = None) -> schemas.PaymentOut:
+    return schemas.PaymentOut(txn_id=txn.txn_id, request_ref=txn.request_ref, amount=int(txn.amount), send_status=txn.send_status,
+                              result_status=txn.result_status, is_simulated=txn.is_simulated, requested_at=txn.requested_at,
+                              confirmed_at=txn.confirmed_at, payment_page=page)
+
+
+def payment_status(order: Order, charges: list[PaymentTxn]) -> str:
+    if order.payment_method != PaymentMethod.ONLINE.value:
+        return "NOT_REQUIRED"
+    statuses = {t.result_status for t in charges}
+    for status, label in ((ResultStatus.SUCCESS, "PAID"), (ResultStatus.NEEDS_CHECK, "NEEDS_CHECK"),
+                          (ResultStatus.PENDING, "PENDING")):
+        if status.value in statuses:
+            return label
+    return "UNPAID"
 
 
 def list_orders(session: Session, buyer_id: int) -> list[schemas.OrderOut]:

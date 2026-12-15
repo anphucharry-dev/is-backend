@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Sàn TMĐT thực phẩm chay — backend",
-    "version": "0.4.0 (M4)"
+    "version": "0.5.0 (M5a)"
   },
   "paths": {
     "/auth/buyer/login": {
@@ -7384,6 +7384,345 @@
         ]
       }
     },
+    "/buyers/me/orders/{order_id}/payments": {
+      "post": {
+        "tags": [
+          "payments (UC06) buyer"
+        ],
+        "summary": "Create Charge",
+        "description": "Tạo giao dịch CHARGE cho đơn ONLINE (số tiền lấy từ đơn). Chỉ trong 30 phút sau khi đặt; được thử lại\nkhi giao dịch trước thất bại.",
+        "operationId": "create_charge_buyers_me_orders__order_id__payments_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_LOCKED`: Tài khoản đã bị khóa.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_LOCKED": {
+                    "summary": "Tài khoản đã bị khóa.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_LOCKED",
+                        "message": "Tài khoản đã bị khóa."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `ORDER_NOT_FOUND`: Không tìm thấy đơn hàng.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ORDER_NOT_FOUND": {
+                    "summary": "Không tìm thấy đơn hàng.",
+                    "value": {
+                      "error": {
+                        "code": "ORDER_NOT_FOUND",
+                        "message": "Không tìm thấy đơn hàng."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `NOT_ONLINE_ORDER`: Đơn này thanh toán khi nhận hàng (COD), không thanh toán online.\n- `PAYMENT_EXISTS`: Đơn đã có một giao dịch thanh toán đang xử lý hoặc đã thành công.\n- `PAYMENT_WINDOW_CLOSED`: Đã quá 30 phút kể từ lúc đặt hoặc đơn đã hủy, không thanh toán được nữa.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_ONLINE_ORDER": {
+                    "summary": "Đơn này thanh toán khi nhận hàng (COD), không thanh toán online.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_ONLINE_ORDER",
+                        "message": "Đơn này thanh toán khi nhận hàng (COD), không thanh toán online."
+                      }
+                    }
+                  },
+                  "PAYMENT_EXISTS": {
+                    "summary": "Đơn đã có một giao dịch thanh toán đang xử lý hoặc đã thành công.",
+                    "value": {
+                      "error": {
+                        "code": "PAYMENT_EXISTS",
+                        "message": "Đơn đã có một giao dịch thanh toán đang xử lý hoặc đã thành công."
+                      }
+                    }
+                  },
+                  "PAYMENT_WINDOW_CLOSED": {
+                    "summary": "Đã quá 30 phút kể từ lúc đặt hoặc đơn đã hủy, không thanh toán được nữa.",
+                    "value": {
+                      "error": {
+                        "code": "PAYMENT_WINDOW_CLOSED",
+                        "message": "Đã quá 30 phút kể từ lúc đặt hoặc đơn đã hủy, không thanh toán được nữa."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/gateway/callback": {
+      "post": {
+        "tags": [
+          "payments (UC06) gateway"
+        ],
+        "summary": "Gateway Callback",
+        "description": "Cổng thanh toán báo kết quả. Header X-Gateway-Signature = HMAC-SHA256(GATEWAY_SECRET, thân request).\nCùng một câu trả lời gửi lại được ghi một lần.",
+        "operationId": "gateway_callback_payments_gateway_callback_post",
+        "parameters": [
+          {
+            "name": "x-gateway-signature",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Gateway-Signature"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `INVALID_SIGNATURE`: Chữ ký của cổng thanh toán không hợp lệ.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_SIGNATURE": {
+                    "summary": "Chữ ký của cổng thanh toán không hợp lệ.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_SIGNATURE",
+                        "message": "Chữ ký của cổng thanh toán không hợp lệ."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `PAYMENT_NOT_FOUND`: Không tìm thấy giao dịch thanh toán.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "PAYMENT_NOT_FOUND": {
+                    "summary": "Không tìm thấy giao dịch thanh toán.",
+                    "value": {
+                      "error": {
+                        "code": "PAYMENT_NOT_FOUND",
+                        "message": "Không tìm thấy giao dịch thanh toán."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "request_ref": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "title": "Request Ref",
+                    "type": "string"
+                  },
+                  "gateway_ref": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "title": "Gateway Ref",
+                    "type": "string"
+                  },
+                  "amount": {
+                    "exclusiveMinimum": 0,
+                    "title": "Amount",
+                    "type": "integer"
+                  },
+                  "result": {
+                    "enum": [
+                      "SUCCESS",
+                      "FAILED"
+                    ],
+                    "title": "Result",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "request_ref",
+                  "gateway_ref",
+                  "amount",
+                  "result"
+                ],
+                "title": "CallbackIn",
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -9292,6 +9631,38 @@
             "type": "integer",
             "title": "Grand Total"
           },
+          "payment_status": {
+            "type": "string",
+            "enum": [
+              "NOT_REQUIRED",
+              "UNPAID",
+              "PENDING",
+              "PAID",
+              "NEEDS_CHECK"
+            ],
+            "title": "Payment Status",
+            "description": "NOT_REQUIRED: COD. Còn lại theo các giao dịch CHARGE của đơn ONLINE"
+          },
+          "pay_before": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Before",
+            "description": "Hạn thanh toán của đơn ONLINE (placed_at + 30 phút)"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentOut"
+            },
+            "type": "array",
+            "title": "Payments"
+          },
           "shop_orders": {
             "items": {
               "$ref": "#/components/schemas/ShopOrderOut"
@@ -9312,6 +9683,9 @@
           "goods_total",
           "delivery_total",
           "grand_total",
+          "payment_status",
+          "pay_before",
+          "payments",
           "shop_orders"
         ],
         "title": "OrderOut"
@@ -9335,6 +9709,81 @@
           "new_password"
         ],
         "title": "PasswordChangeIn"
+      },
+      "PaymentOut": {
+        "properties": {
+          "txn_id": {
+            "type": "integer",
+            "title": "Txn Id"
+          },
+          "request_ref": {
+            "type": "string",
+            "title": "Request Ref"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "send_status": {
+            "type": "string",
+            "title": "Send Status"
+          },
+          "result_status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SUCCESS",
+              "FAILED",
+              "NEEDS_CHECK"
+            ],
+            "title": "Result Status"
+          },
+          "is_simulated": {
+            "type": "boolean",
+            "title": "Is Simulated"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Requested At"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "payment_page": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Page",
+            "description": "Mã trang thanh toán của cổng (chỉ có khi vừa tạo; mô phỏng)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "txn_id",
+          "request_ref",
+          "amount",
+          "send_status",
+          "result_status",
+          "is_simulated",
+          "requested_at",
+          "confirmed_at"
+        ],
+        "title": "PaymentOut"
       },
       "ProductCreateIn": {
         "properties": {
@@ -10208,6 +10657,28 @@
             "format": "date-time",
             "title": "Status Updated At"
           },
+          "cancelled_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
           "delivery_fee": {
             "type": "integer",
             "title": "Delivery Fee"
@@ -10256,6 +10727,8 @@
           "shop_name",
           "status",
           "status_updated_at",
+          "cancelled_by",
+          "cancel_reason",
           "delivery_fee",
           "goods_total",
           "lines",
@@ -10325,6 +10798,28 @@
             "format": "date-time",
             "title": "Status Updated At"
           },
+          "cancelled_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
           "delivery_fee": {
             "type": "integer",
             "title": "Delivery Fee"
@@ -10348,6 +10843,8 @@
           "shop_name",
           "status",
           "status_updated_at",
+          "cancelled_by",
+          "cancel_reason",
           "delivery_fee",
           "goods_total",
           "lines"

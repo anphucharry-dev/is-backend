@@ -79,12 +79,26 @@ class OrderLineOut(BaseModel):
     unit_price: int
 
 
+class PaymentOut(BaseModel):
+    txn_id: int
+    request_ref: str
+    amount: int
+    send_status: str
+    result_status: Literal["PENDING", "SUCCESS", "FAILED", "NEEDS_CHECK"]
+    is_simulated: bool
+    requested_at: ApiDateTime
+    confirmed_at: ApiDateTime | None
+    payment_page: str | None = Field(None, description="Mã trang thanh toán của cổng (chỉ có khi vừa tạo; mô phỏng)")
+
+
 class ShopOrderOut(BaseModel):
     shop_order_id: int = Field(description="Mã đơn hiển thị cho người dùng")
     seller_id: int
     shop_name: str
     status: str
     status_updated_at: ApiDateTime
+    cancelled_by: str | None
+    cancel_reason: str | None
     delivery_fee: int
     goods_total: int
     lines: list[OrderLineOut]
@@ -101,6 +115,10 @@ class OrderOut(BaseModel):
     goods_total: int
     delivery_total: int
     grand_total: int
+    payment_status: Literal["NOT_REQUIRED", "UNPAID", "PENDING", "PAID", "NEEDS_CHECK"] = Field(
+        description="NOT_REQUIRED: COD. Còn lại theo các giao dịch CHARGE của đơn ONLINE")
+    pay_before: ApiDateTime | None = Field(description="Hạn thanh toán của đơn ONLINE (placed_at + 30 phút)")
+    payments: list[PaymentOut]
     shop_orders: list[ShopOrderOut]
 
 

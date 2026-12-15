@@ -109,6 +109,12 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "QUOTE_REQUIRED": (409, "Cần lấy lại phí giao hàng cho giỏ hàng và địa chỉ này."),
     "REQUEST_KEY_TAKEN": (409, "Mã yêu cầu đã được dùng."),
     "ORDER_NOT_FOUND": (404, "Không tìm thấy đơn hàng."),
+    # online payment (app/modules/payments)
+    "NOT_ONLINE_ORDER": (409, "Đơn này thanh toán khi nhận hàng (COD), không thanh toán online."),
+    "PAYMENT_EXISTS": (409, "Đơn đã có một giao dịch thanh toán đang xử lý hoặc đã thành công."),
+    "PAYMENT_WINDOW_CLOSED": (409, "Đã quá 30 phút kể từ lúc đặt hoặc đơn đã hủy, không thanh toán được nữa."),
+    "PAYMENT_NOT_FOUND": (404, "Không tìm thấy giao dịch thanh toán."),
+    "INVALID_SIGNATURE": (401, "Chữ ký của cổng thanh toán không hợp lệ."),
 }
 
 # Errors of the auth dependencies in app/modules/auth/deps.py, per account kind.

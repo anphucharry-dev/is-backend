@@ -56,6 +56,12 @@ $env:DEMO_MOD_EMAIL = "mod@san.vn"; $env:DEMO_MOD_PASSWORD = Read-Host; $env:DEM
 ```
 Cuối cùng in tóm tắt; mã thoát 1 nếu có bước lỗi, 2 nếu thiếu biến môi trường. Chạy lại sẽ bỏ qua phần đã có. Kịch bản `p41` chỉ hiện cảnh báo mâu thuẫn khi máy đã cài Tesseract.
 
+## Job định kỳ và chế độ demo
+
+- Job tự hủy đơn ONLINE chưa thanh toán sau 30 phút chạy mỗi phút trong app (APScheduler) khi `SCHEDULER_ENABLED=true`. Chạy tay một lần: `.venv\Scripts\python -m app.cli run-jobs`.
+- Cổng thanh toán là mô phỏng; callback ký bằng `GATEWAY_SECRET` (đặt trong `.env`).
+- Các route `/demo/*` (giả lập người mua thanh toán xong, sau này là các mốc giao hàng) chỉ có khi `DEMO_MODE=true`.
+
 ## Test
 
 ```powershell
@@ -86,6 +92,7 @@ Lộ trình 7 milestone (ghi trong `docs/business-rules.md`, mục "Decisions 20
 | M2 | UC02 Duyệt sản phẩm · UC04 Cập nhật giá và lô | OCR nhãn (Tesseract, chỉ cảnh báo), `is_purchasable` dùng chung cho M3/M5 | xong, 270 test pass + 2 skip (test Tesseract thật, máy chưa cài) (2026-12-15) |
 | M3 | UC03 Tìm sản phẩm | chỉ tìm bằng chữ + mã vạch; bộ nạp demo qua API | xong, 266 test pass + 2 skip (Tesseract chưa cài) (2026-12-15) |
 | M4 | UC12 Giỏ hàng và báo giá theo shop · UC05 Đặt hàng | đối tác giao hàng mô phỏng (phí cố định theo tỉnh), giữ hàng FEFO | xong, 303 test pass + 2 skip (Tesseract chưa cài) (2026-12-15) |
-| M5 | UC06 Thanh toán online · UC07 Xử lý giao hàng · UC08 Theo dõi đơn · UC13 Yêu cầu hủy đơn | job tự hủy đơn ONLINE chưa thanh toán thành công sau 30 phút từ lúc đặt; job tự chuyển COMPLETED 3 ngày sau khi DELIVERED | |
+| M5a | UC06 Thanh toán online | cổng thanh toán mô phỏng (callback ký HMAC), job tự hủy đơn ONLINE chưa thanh toán sau 30 phút (APScheduler) | xong, 324 test pass + 2 skip (Tesseract chưa cài) (2026-12-15) |
+| M5b | UC07 Xử lý giao hàng · UC08 Theo dõi đơn · UC13 Yêu cầu hủy đơn | job tự chuyển COMPLETED 3 ngày sau khi DELIVERED | |
 | M6 | UC14 Đánh giá sản phẩm · UC09 Giải quyết khiếu nại · UC15 Theo dõi hoàn tiền · UC16 Xử lý sản phẩm/lô có vấn đề | | |
 | M7 | UC17 Quản lý quyền và tiêu chí duyệt · UC18 Tạm ngừng/khôi phục quyền bán · UC10 Quản trị và báo cáo | job giấy tờ hết hạn | |
