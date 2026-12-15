@@ -2,6 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -22,6 +23,9 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 10 * 1024 * 1024
 
     timezone: str = "Asia/Ho_Chi_Minh"
+
+    # bcrypt work factor (12 in production; the test suite lowers it to keep runs short).
+    bcrypt_rounds: int = Field(12, ge=4, le=16)
 
     # OCR of label photos (app/integrations/ocr.py). "none" stores every field UNREADABLE.
     ocr_engine: Literal["tesseract", "none"] = "tesseract"

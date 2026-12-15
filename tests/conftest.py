@@ -26,6 +26,8 @@ os.environ["OCR_ENGINE"] = "none"
 os.environ["SCHEDULER_ENABLED"] = "false"
 os.environ["DEMO_MODE"] = "false"
 os.environ.setdefault("GATEWAY_SECRET", "test-gateway-secret")
+# Lowest bcrypt cost: hashing stays real bcrypt, only cheaper (production default is 12).
+os.environ["BCRYPT_ROUNDS"] = "4"
 get_settings.cache_clear()
 
 TEST_URL = get_settings().database_url
@@ -50,6 +52,18 @@ def _prepare_database() -> None:
     _db_state["ready"] = True
 
 
+def _dirty_tables(conn) -> list[str]:
+    """Tables the previous test left rows in, or whose AUTO_INCREMENT moved (rows inserted then deleted).
+    Only these are cleaned: every test still starts with empty tables and IDs from 1, without paying
+    for DELETE + ALTER on every table each time."""
+    conn.execute(text("SET SESSION information_schema_stats_expiry = 0"))  # exact AUTO_INCREMENT values
+    rows = conn.execute(text("SELECT TABLE_NAME, AUTO_INCREMENT FROM information_schema.TABLES "
+                             "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE'")).all()
+    probe = " UNION ALL ".join(f"(SELECT '{name}' FROM `{name}` LIMIT 1)" for name, _ in rows)
+    non_empty = {r[0] for r in conn.execute(text(probe))} if rows else set()
+    return [name for name, auto in rows if name in non_empty or (auto or 1) > 1]
+
+
 @pytest.fixture
 def db_ready():
     _prepare_database()
@@ -58,13 +72,14 @@ def db_ready():
     reset_engine()
     engine = get_engine()
     with engine.begin() as conn:
-        conn.execute(text("SET FOREIGN_KEY_CHECKS = 0"))
-        tables = [r[0] for r in conn.execute(text("SHOW TABLES"))]
-        for t in tables:
-            # audit_log refuses DELETE (trigger); TRUNCATE is DDL and bypasses it on purpose, tests only.
-            conn.execute(text(f"TRUNCATE TABLE `{t}`" if t == "audit_log" else f"DELETE FROM `{t}`"))
-            conn.execute(text(f"ALTER TABLE `{t}` AUTO_INCREMENT = 1"))
-        conn.execute(text("SET FOREIGN_KEY_CHECKS = 1"))
+        dirty = _dirty_tables(conn)
+        if dirty:
+            conn.execute(text("SET FOREIGN_KEY_CHECKS = 0"))
+            for t in dirty:
+                # audit_log refuses DELETE (trigger); TRUNCATE is DDL and bypasses it on purpose, tests only.
+                conn.execute(text(f"TRUNCATE TABLE `{t}`" if t == "audit_log" else f"DELETE FROM `{t}`"))
+                conn.execute(text(f"ALTER TABLE `{t}` AUTO_INCREMENT = 1"))
+            conn.execute(text("SET FOREIGN_KEY_CHECKS = 1"))
     yield engine
 
 

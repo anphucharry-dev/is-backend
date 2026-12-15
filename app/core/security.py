@@ -19,7 +19,7 @@ class AccountKind(str, Enum):
 
 def hash_password(plain: str) -> str:
     # bcrypt only reads the first 72 bytes; passwords are limited to 72 bytes in the schemas.
-    return bcrypt.hashpw(plain.encode("utf-8"), bcrypt.gensalt()).decode("ascii")
+    return bcrypt.hashpw(plain.encode("utf-8"), bcrypt.gensalt(get_settings().bcrypt_rounds)).decode("ascii")
 
 
 def verify_password(plain: str, hashed: str) -> bool:
@@ -29,12 +29,15 @@ def verify_password(plain: str, hashed: str) -> bool:
         return False
 
 
-# A fixed hash so a login for an unknown email costs the same time as a wrong password.
-_DUMMY_HASH = bcrypt.hashpw(b"timing-equaliser", bcrypt.gensalt()).decode("ascii")
+# A hash with the configured cost, so a login for an unknown email costs the same time as a wrong password.
+_dummy_hash: dict[int, str] = {}
 
 
 def burn_password_check(plain: str) -> None:
-    verify_password(plain, _DUMMY_HASH)
+    rounds = get_settings().bcrypt_rounds
+    if rounds not in _dummy_hash:
+        _dummy_hash[rounds] = bcrypt.hashpw(b"timing-equaliser", bcrypt.gensalt(rounds)).decode("ascii")
+    verify_password(plain, _dummy_hash[rounds])
 
 
 @dataclass(frozen=True)
