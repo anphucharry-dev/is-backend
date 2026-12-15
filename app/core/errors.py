@@ -60,7 +60,7 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "SHOP_NAME_TAKEN": (409, "Tên shop đã có người dùng."),
     "ACCOUNT_TAKEN": (409, "Email hoặc tên shop vừa được đăng ký."),
     "UNKNOWN_DOCUMENT_TYPE": (422, "Loại giấy tờ không tồn tại."),
-    "WRONG_DOCUMENT_KIND": (422, "Giấy tờ này là giấy tờ sản phẩm, không nộp trong hồ sơ nhà bán."),
+    "WRONG_DOCUMENT_KIND": (422, "Loại giấy tờ không đúng chỗ: giấy nhà bán nộp trong hồ sơ, giấy sản phẩm gắn vào phiên bản."),
     "EXPIRY_REQUIRED": (422, "Loại giấy này cần ngày hết hạn."),
     "EXPIRY_BEFORE_ISSUE": (422, "Ngày hết hạn trước ngày cấp."),
     "BAD_FILE_INDEX": (422, "Không có tệp tương ứng với giấy tờ."),
@@ -79,7 +79,26 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "DOCUMENT_ALREADY_CHECKED": (409, "Giấy tờ này đã được kiểm tra."),
     "DOCUMENT_EXPIRED": (409, "Giấy tờ đã hết hạn, không thể xác nhận hợp lệ."),
     # document file download
-    "FILE_NOT_FOUND": (404, "Không tìm thấy tệp của giấy tờ này."),
+    "FILE_NOT_FOUND": (404, "Không tìm thấy tệp."),
+    # UC02 seller side
+    "SELLER_SUSPENDED": (403, "Shop đang bị đình chỉ: chỉ được xem, không được thay đổi sản phẩm."),
+    "PRODUCT_NOT_FOUND": (404, "Không tìm thấy sản phẩm."),
+    "VERSION_NOT_FOUND": (404, "Không tìm thấy phiên bản sản phẩm."),
+    "IMAGE_NOT_FOUND": (404, "Không tìm thấy ảnh nhãn."),
+    "UNKNOWN_AVOID_ITEM": (422, "Nguyên liệu cần tránh không tồn tại hoặc đã ngừng dùng."),
+    "DRAFT_EXISTS": (409, "Sản phẩm đã có một bản nháp; hãy sửa bản nháp đó."),
+    "VERSION_NOT_DRAFT": (409, "Chỉ sửa hoặc nộp được phiên bản đang là bản nháp."),
+    "SELLER_NOT_ACTIVE": (409, "Shop chưa được quyền bán (trạng thái khác ACTIVE)."),
+    "CATEGORY_NOT_GRANTED": (409, "Danh mục của sản phẩm chưa được cấp trong phạm vi bán hiện tại của shop."),
+    "MISSING_LABEL_PHOTOS": (422, "Cần ít nhất ảnh mặt trước (FRONT) và ảnh thành phần (INGREDIENTS)."),
+    "MISSING_AVOID_DECLARATIONS": (422, "Chưa khai báo đủ các nguyên liệu cần tránh bắt buộc."),
+    # UC02 moderator side
+    "VERSION_NOT_PENDING": (409, "Phiên bản này không còn chờ duyệt; hãy mở phiên bản hiện tại."),
+    "VEGAN_ANIMAL_PRESENT": (409, "Sản phẩm khai thuần chay nhưng có nguyên liệu động vật ở trạng thái PRESENT."),
+    # UC04 price and batch
+    "BATCH_NOT_FOUND": (404, "Không tìm thấy lô hàng."),
+    "BATCH_CODE_TAKEN": (409, "Mã lô đã có ở sản phẩm này."),
+    "QUANTITY_BELOW_RESERVED": (409, "Số lượng tồn không được thấp hơn số lượng đã giữ cho đơn hàng."),
 }
 
 # Errors of the auth dependencies in app/modules/auth/deps.py, per account kind.

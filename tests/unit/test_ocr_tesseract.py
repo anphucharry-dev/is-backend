@@ -1,0 +1,46 @@
+"""The real OCR engine on the demo label of p41 (docs/demo-data/labels). Skipped when Tesseract
+with Vietnamese data is not installed (README "OCR (Tesseract)")."""
+
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from app.integrations.ocr import TesseractEngine, find_tesseract
+from app.modules.products import label
+
+LABELS = Path(__file__).resolve().parents[2] / "docs" / "demo-data" / "labels"
+COMMAND = find_tesseract(None)
+
+
+def _has_vie(command: str | None) -> bool:
+    if command is None:
+        return False
+    try:
+        out = subprocess.run([command, "--list-langs"], capture_output=True, timeout=30, check=False)
+    except OSError:
+        return False
+    return "vie" in out.stdout.decode(errors="replace").split()
+
+
+pytestmark = pytest.mark.skipif(not _has_vie(COMMAND), reason="Tesseract with Vietnamese data (vie) is not installed")
+
+
+def test_p41_label_shows_milk_and_conflicts_with_a_vegan_declaration():
+    engine = TesseractEngine(COMMAND)
+    texts = []
+    for face, name in (("FRONT", "p41_front.png"), ("INGREDIENTS", "p41_ingredients.png")):
+        result = engine.read((LABELS / name).read_bytes(), ".png")
+        assert result is not None and result.words
+        text, _ = label.read_fields(face, result)
+        texts.append(text)
+    check = label.check(texts, "VEGAN", [(2, "Sữa", True, "ABSENT"), (1, "Trứng", True, "ABSENT")])
+    assert [c.item_name for c in check.avoid_conflicts] == ["Sữa"]
+
+
+def test_p04_label_has_no_conflict():
+    engine = TesseractEngine(COMMAND)
+    texts = [label.read_fields(face, engine.read((LABELS / f"p04_{face.lower()}.png").read_bytes(), ".png"))[0]
+             for face in ("FRONT", "INGREDIENTS")]
+    check = label.check(texts, "VEGAN", [(1, "Trứng", True, "ABSENT"), (2, "Sữa", True, "ABSENT"), (3, "Mật ong", True, "ABSENT")])
+    assert check.avoid_conflicts == []

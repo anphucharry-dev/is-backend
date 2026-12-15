@@ -20,6 +20,8 @@ _settings = get_settings()
 os.environ["DATABASE_URL"] = _settings.test_database_url
 os.environ["UPLOAD_DIR"] = tempfile.mkdtemp(prefix="is-backend-uploads-")
 os.environ.setdefault("JWT_SECRET", "test-secret-test-secret-test-secret")
+# Tests never call the real OCR program; tests that need OCR use the fake_ocr fixture.
+os.environ["OCR_ENGINE"] = "none"
 get_settings.cache_clear()
 
 TEST_URL = get_settings().database_url
@@ -60,6 +62,18 @@ def db_ready():
             conn.execute(text(f"ALTER TABLE `{t}` AUTO_INCREMENT = 1"))
         conn.execute(text("SET FOREIGN_KEY_CHECKS = 1"))
     yield engine
+
+
+@pytest.fixture
+def fake_ocr():
+    """Replace the OCR engine (app/integrations/ocr.py) with tests.fakes.FakeOcr for one test."""
+    from app.integrations import ocr
+    from tests.fakes import FakeOcr
+
+    engine = FakeOcr()
+    ocr.set_engine(engine)
+    yield engine
+    ocr.set_engine(None)
 
 
 @pytest.fixture

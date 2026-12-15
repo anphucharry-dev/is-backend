@@ -74,3 +74,58 @@ class ActorType(_S):
     STAFF = "STAFF"
     SYSTEM = "SYSTEM"
     PARTNER = "PARTNER"
+
+
+class DietType(_S):
+    VEGAN = "VEGAN"
+    VEGETARIAN = "VEGETARIAN"
+
+
+class ReviewStatus(_S):
+    DRAFT = "DRAFT"
+    PENDING = "PENDING"
+    NEED_MORE = "NEED_MORE"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    SUPERSEDED = "SUPERSEDED"
+
+
+class ImageFace(_S):
+    FRONT = "FRONT"
+    INGREDIENTS = "INGREDIENTS"
+    BARCODE = "BARCODE"
+    OTHER = "OTHER"
+
+
+class OcrFieldName(_S):
+    NAME = "NAME"
+    BRAND = "BRAND"
+    PACK_SIZE = "PACK_SIZE"
+    INGREDIENTS = "INGREDIENTS"
+    WARNING = "WARNING"
+    VEGAN_CLAIM = "VEGAN_CLAIM"
+    BARCODE = "BARCODE"
+
+
+class ReadStatus(_S):
+    READ = "READ"
+    UNREADABLE = "UNREADABLE"
+
+
+class VersionDecisionType(_S):
+    APPROVE = "APPROVE"
+    REQUEST_MORE = "REQUEST_MORE"
+    REJECT = "REJECT"
+
+
+class AvoidStatus(_S):
+    PRESENT = "PRESENT"
+    MAY_CONTAIN = "MAY_CONTAIN"
+    ABSENT = "ABSENT"
+    UNKNOWN = "UNKNOWN"
+
+
+class ReservationStatus(_S):
+    RESERVED = "RESERVED"
+    RELEASED = "RELEASED"
+    FULFILLED = "FULFILLED"

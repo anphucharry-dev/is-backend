@@ -1,4 +1,4 @@
-"""docs/frontend/FRONTEND_M1.md is read by the frontend developer, who does not read the code.
+"""docs/frontend/FRONTEND_M*.md are read by the frontend developer, who does not read the code.
 These checks keep it in step with docs/frontend/openapi.json and the code: no invented endpoint,
 error code or field name, and every endpoint documented."""
 
@@ -16,9 +16,10 @@ from app.core.errors import ERROR_CODES, VALIDATION, declared_error_codes
 from app.models import enums
 
 DOCS = Path(__file__).resolve().parents[2] / "docs" / "frontend"
-DOC = (DOCS / "FRONTEND_M1.md").read_text(encoding="utf-8")
+DOC_FILES = sorted(DOCS.glob("FRONTEND_M*.md"))
+DOC = "\n\n".join(p.read_text(encoding="utf-8") for p in DOC_FILES)
 SPEC = json.loads((DOCS / "openapi.json").read_text(encoding="utf-8"))
-ENDPOINT = re.compile(r"\b(GET|POST|PATCH|DELETE) (/[A-Za-z0-9_\-/{}]*)")
+ENDPOINT = re.compile(r"\b(GET|POST|PUT|PATCH|DELETE) (/[A-Za-z0-9_\-/{}]*)")
 STATUS_CODE = re.compile(r"\b(401|403|404|409|422) ([A-Z][A-Z_]+)\b")
 SEED = (Path(__file__).resolve().parents[2] / "db" / "seed" / "01_roles_permissions.sql").read_text(encoding="utf-8")
 
@@ -44,7 +45,7 @@ def test_every_api_endpoint_is_documented():
             assert "/health" in DOC
             continue
         for method in item:
-            assert (method.upper(), path) in documented, f"{method.upper()} {path} missing from FRONTEND_M1.md"
+            assert (method.upper(), path) in documented, f"{method.upper()} {path} missing from docs/frontend/FRONTEND_M*.md"
 
 
 def _screens() -> list[tuple[str, str]]:
@@ -77,7 +78,20 @@ def _vocabulary_upper() -> set[str]:
     values = {m.value for e in vars(enums).values() if isinstance(e, type) and issubclass(e, enums.Enum)
               for m in e}  # type: ignore[attr-defined]
     permissions = set(re.findall(r"'([A-Z_]{4,})'", SEED))
-    return set(ERROR_CODES) | {VALIDATION} | values | permissions
+    return set(ERROR_CODES) | {VALIDATION} | values | permissions | _spec_enum_values(SPEC)
+
+
+def _spec_enum_values(node) -> set[str]:
+    """Literal values of request/response fields (e.g. purchase_blocks), as listed in openapi.json."""
+    found: set[str] = set()
+    if isinstance(node, dict):
+        found.update(v for v in node.get("enum", []) if isinstance(v, str))
+        for v in node.values():
+            found |= _spec_enum_values(v)
+    elif isinstance(node, list):
+        for v in node:
+            found |= _spec_enum_values(v)
+    return found
 
 
 ENV_EXAMPLE = (Path(__file__).resolve().parents[2] / ".env.example").read_text(encoding="utf-8")

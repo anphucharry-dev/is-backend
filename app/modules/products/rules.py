@@ -1,0 +1,150 @@
+"""Product rules that span several tables (ERD §8; Decisions 2026-12-15). M3 (search) and M5
+(order confirmation) reuse purchase_blocks / is_purchasable; do not copy these checks elsewhere."""
+
+from datetime import date
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from app.models import (
+    AvoidItem,
+    Batch,
+    Document,
+    DocumentType,
+    Product,
+    ProductVersion,
+    RequiredDocument,
+    Seller,
+    StockReservation,
+    VersionAvoidStatus,
+    VersionDocument,
+)
+from app.models.enums import AppliesTo, AvoidStatus, CheckStatus, DietType, ReservationStatus, ReviewStatus, SellingStatus
+from app.modules.sellers import rules as seller_rules
+
+# --- batches ---------------------------------------------------------------------------------
+
+def reserved_quantities(session: Session, batch_ids: list[int]) -> dict[int, int]:
+    """RESERVED quantity per batch (STOCK_RESERVATION, written from M4 on)."""
+    if not batch_ids:
+        return {}
+    rows = session.execute(
+        select(StockReservation.batch_id, func.coalesce(func.sum(StockReservation.quantity), 0))
+        .where(StockReservation.batch_id.in_(batch_ids), StockReservation.status == ReservationStatus.RESERVED.value)
+        .group_by(StockReservation.batch_id)
+    ).all()
+    return {b: int(q) for b, q in rows}
+
+
+def is_expired(batch: Batch, today: date) -> bool:
+    return batch.expiry_date < today
+
+
+def available(batch: Batch, reserved: int) -> int:
+    """Available = quantity_on_hand − RESERVED, never below zero (§8)."""
+    return max(batch.quantity_on_hand - reserved, 0)
+
+
+def is_sellable(batch: Batch, reserved: int, today: date) -> bool:
+    """UC04 alt flow: expired or locked batches are excluded from the sellable quantity."""
+    return not batch.is_locked and not is_expired(batch, today) and available(batch, reserved) > 0
+
+
+def sellable_quantity(session: Session, product_id: int, today: date) -> int:
+    batches = session.scalars(select(Batch).where(Batch.product_id == product_id)).all()
+    reserved = reserved_quantities(session, [b.batch_id for b in batches])
+    return sum(available(b, reserved.get(b.batch_id, 0)) for b in batches if is_sellable(b, reserved.get(b.batch_id, 0), today))
+
+
+# --- versions --------------------------------------------------------------------------------
+
+def latest_submitted_version(session: Session, product_id: int) -> ProductVersion | None:
+    """The highest version_no with submitted_at set (§8)."""
+    return session.scalars(
+        select(ProductVersion).where(ProductVersion.product_id == product_id, ProductVersion.submitted_at.is_not(None))
+        .order_by(ProductVersion.version_no.desc()).limit(1)
+    ).first()
+
+
+def latest_version(session: Session, product_id: int) -> ProductVersion:
+    return session.scalars(select(ProductVersion).where(ProductVersion.product_id == product_id)
+                           .order_by(ProductVersion.version_no.desc()).limit(1)).one()
+
+
+def category_granted(session: Session, seller_id: int, category_id: int) -> bool:
+    return any(c.category_id == category_id for c in seller_rules.granted_categories(session, seller_id))
+
+
+def purchase_blocks(session: Session, product: Product, today: date) -> list[str]:
+    """Why a product cannot be bought now; empty means purchasable (ERD §8 "Purchasable product")."""
+    blocks = []
+    seller = session.get(Seller, product.seller_id)
+    if seller.selling_status != SellingStatus.ACTIVE.value:
+        blocks.append("SELLER_NOT_ACTIVE")
+    if not category_granted(session, product.seller_id, product.category_id):
+        blocks.append("CATEGORY_NOT_GRANTED")
+    if product.seller_hidden:
+        blocks.append("SELLER_HIDDEN")
+    if product.staff_hidden:
+        blocks.append("STAFF_HIDDEN")
+    latest = latest_submitted_version(session, product.product_id)
+    if latest is None or latest.review_status != ReviewStatus.APPROVED.value:
+        blocks.append("LATEST_VERSION_NOT_APPROVED")
+    if sellable_quantity(session, product.product_id, today) <= 0:
+        blocks.append("NO_SELLABLE_BATCH")
+    return blocks
+
+
+def is_purchasable(session: Session, product: Product, today: date) -> bool:
+    return not purchase_blocks(session, product, today)
+
+
+# --- documents and declarations --------------------------------------------------------------
+
+def mandatory_product_doc_types(session: Session, category_id: int) -> list[DocumentType]:
+    return list(session.scalars(
+        select(DocumentType).join(RequiredDocument, RequiredDocument.doc_type_id == DocumentType.doc_type_id)
+        .where(RequiredDocument.category_id == category_id, RequiredDocument.is_mandatory.is_(True),
+               DocumentType.applies_to == AppliesTo.PRODUCT.value)
+        .order_by(DocumentType.doc_type_id)
+    ))
+
+
+def _missing_docs(session: Session, version_id: int, category_id: int, today: date, statuses: list[str]) -> list[DocumentType]:
+    held = set(session.scalars(
+        select(Document.doc_type_id).join(VersionDocument, VersionDocument.document_id == Document.document_id)
+        .where(VersionDocument.version_id == version_id, Document.check_status.in_(statuses),
+               or_(Document.expiry_date.is_(None), Document.expiry_date >= today))
+    ))
+    return [t for t in mandatory_product_doc_types(session, category_id) if t.doc_type_id not in held]
+
+
+def missing_docs_at_submission(session: Session, version_id: int, category_id: int, today: date) -> list[DocumentType]:
+    """Mandatory types with no linked document at all (or only invalid / expired ones). Shown to the
+    seller; submission is not blocked (Decision A)."""
+    return _missing_docs(session, version_id, category_id, today, [CheckStatus.VALID.value, CheckStatus.UNCHECKED.value])
+
+
+def missing_docs_for_approval(session: Session, version_id: int, category_id: int, today: date) -> list[DocumentType]:
+    """Mandatory types without a linked VALID, unexpired document (blocks APPROVE, §8)."""
+    return _missing_docs(session, version_id, category_id, today, [CheckStatus.VALID.value])
+
+
+def missing_avoid_items(session: Session, version_id: int) -> list[AvoidItem]:
+    """Active mandatory AVOID_ITEMs the version has not declared (blocks submission, §8)."""
+    declared = set(session.scalars(select(VersionAvoidStatus.avoid_item_id).where(VersionAvoidStatus.version_id == version_id)))
+    items = session.scalars(select(AvoidItem).where(AvoidItem.is_active.is_(True), AvoidItem.is_mandatory.is_(True))
+                            .order_by(AvoidItem.avoid_item_id)).all()
+    return [i for i in items if i.avoid_item_id not in declared]
+
+
+def animal_items_present(session: Session, version: ProductVersion) -> list[AvoidItem]:
+    """For a VEGAN version: animal items declared PRESENT (blocks APPROVE, §8)."""
+    if version.diet_type != DietType.VEGAN.value:
+        return []
+    return list(session.scalars(
+        select(AvoidItem).join(VersionAvoidStatus, VersionAvoidStatus.avoid_item_id == AvoidItem.avoid_item_id)
+        .where(VersionAvoidStatus.version_id == version.version_id, VersionAvoidStatus.status == AvoidStatus.PRESENT.value,
+               AvoidItem.is_animal_product.is_(True))
+        .order_by(AvoidItem.avoid_item_id)
+    ))

@@ -180,3 +180,17 @@ Decided by Phuc on 2026-12-14. These close the matching items in open-issues.md.
   - M6 = UC14 + UC09 + UC15 + UC16.
   - M7 = UC17 + UC18 + UC10, with the scheduled job for expired documents (ACTIVE → TEMP_SUSPENDED, AUTO_SUSPEND).
   - Rule: a milestone is finished only when its tests pass, together with every earlier milestone's tests. Work on the next milestone starts only after that.
+
+## Decisions 2026-12-15 (M2: UC02 + UC04)
+
+Decided by Phuc on 2026-12-15. These close open-issues.md #21–#30.
+
+- **is_purchasable (§8).** One function decides whether a product can be bought: seller ACTIVE; category GRANTED in the seller's current scope; neither seller_hidden nor staff_hidden; the latest submitted version (highest version_no with submitted_at set) is APPROVED; at least one batch that is not locked, not expired (expiry_date ≥ today) and has available quantity > 0 (quantity_on_hand − RESERVED). Submitting version 2 takes the product off sale even though version 1 is still APPROVED; approving version 2 puts it back. M3 (search) and M5 reuse this function.
+- **#21 OCR.** An OCR adapter: Tesseract with Vietnamese data (`vie`) when installed; otherwise every expected field of the photo is stored UNREADABLE (never guessed). Tests use a fake adapter. README explains how to install Tesseract on Windows. The `p41` demo needs Tesseract.
+- **#22 Label conflict.** A fixed keyword list per animal AVOID_ITEM (egg, milk, honey). `label_conflict` is set when the label text contains a keyword and the seller declared the item ABSENT or UNKNOWN. Plant milks ("sữa đậu nành", "sữa dừa", "sữa hạt" and the like) never match. `conflict_flag` is also set when diet_type is VEGAN and the OCR VEGAN_CLAIM is a vegetarian-only claim (for example "chay trứng sữa", "lacto", "ovo"). Both only warn the moderator; nothing is decided automatically.
+- **#23** The seller may add batches before the product is approved. **#24** A batch may be created already expired; it is never sellable. **#25** The seller may change `quantity_on_hand` and `expiry_date` of a batch, never `batch_code`; batches are not deleted; `quantity_on_hand` may not drop below the RESERVED quantity; `is_locked` changes only through MEASURE (UC16).
+- **#26** A product's category is fixed at creation. **#27** At most one DRAFT version per product; a new DRAFT (version_no + 1, copied from the latest version, including its photos, OCR results and document links) may be opened whatever the state of the latest version; versions are never deleted.
+- **#28** A SUSPENDED seller may only read: no draft, price, batch or document changes. Other statuses (PENDING, ACTIVE, TEMP_SUSPENDED, REJECTED) may edit drafts, price and batches; submitting needs ACTIVE and a GRANTED category (B1).
+- **#29** APPROVE re-checks that the seller is ACTIVE and the category still GRANTED; REQUEST_MORE and REJECT are always allowed on the current PENDING version.
+- **#30** Label photos are served only to the owner seller and staff with PRODUCT_REVIEW in M2 (`GET /product-images/{image_id}/file`); photos of approved versions become public in M3.
+

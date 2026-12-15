@@ -1,0 +1,270 @@
+"""Request and response models of UC02 (product versions) and UC04 (price and batches)."""
+
+from datetime import date
+from decimal import Decimal
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.modules.sellers.schemas import CategoryRef, DocTypeRef, DocumentOut
+from app.shared.types import ApiDateTime, text
+
+DietTypeIn = Literal["VEGAN", "VEGETARIAN"]
+FaceIn = Literal["FRONT", "INGREDIENTS", "BARCODE", "OTHER"]
+Price = Annotated[int, Field(gt=0, lt=10**12, description="VND, số nguyên > 0")]
+Quantity = Annotated[int, Field(ge=0, le=2_000_000_000)]
+Barcode = Annotated[str, Field(pattern=r"^\d{8,14}$", max_length=20)]
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class AvoidStatusIn(_Strict):
+    avoid_item_id: int
+    status: Literal["PRESENT", "MAY_CONTAIN", "ABSENT", "UNKNOWN"]
+
+
+def _unique_items(v: list[AvoidStatusIn] | None) -> list[AvoidStatusIn] | None:
+    if v is not None:
+        ids = [a.avoid_item_id for a in v]
+        if len(ids) != len(set(ids)):
+            raise ValueError("each avoid_item_id may appear only once")
+    return v
+
+
+class VersionContentIn(_Strict):
+    """Label content of a version (UC02 step 1–2). Every field is required when creating."""
+    product_name: text(150)
+    brand: text(100) | None = None
+    manufacturer: text(150)
+    origin: text(100)
+    barcode: Barcode | None = None
+    pack_size: text(50)
+    ingredients_text: text(5000)
+    warnings_text: text(500) | None = None
+    storage_instructions: text(255)
+    diet_type: DietTypeIn
+    avoid_statuses: list[AvoidStatusIn] = Field(default_factory=list)
+
+    _unique = field_validator("avoid_statuses")(_unique_items)
+
+
+class VersionPatchIn(_Strict):
+    """Change a DRAFT. Fields left out stay as they are. avoid_statuses replaces the status of the
+    items it lists and leaves the others."""
+    product_name: text(150) | None = None
+    brand: text(100) | None = None
+    manufacturer: text(150) | None = None
+    origin: text(100) | None = None
+    barcode: Barcode | None = None
+    pack_size: text(50) | None = None
+    ingredients_text: text(5000) | None = None
+    warnings_text: text(500) | None = None
+    storage_instructions: text(255) | None = None
+    diet_type: DietTypeIn | None = None
+    avoid_statuses: list[AvoidStatusIn] | None = None
+
+    _unique = field_validator("avoid_statuses")(_unique_items)
+
+    @model_validator(mode="after")
+    def _required_not_cleared(self):
+        cleared = [f for f in REQUIRED_CONTENT if f in self.model_fields_set and getattr(self, f) is None]
+        if cleared:
+            raise ValueError(f"these fields cannot be empty: {', '.join(cleared)}")
+        return self
+
+
+REQUIRED_CONTENT = ("product_name", "manufacturer", "origin", "pack_size", "ingredients_text", "storage_instructions",
+                    "diet_type")
+
+
+class ProductCreateIn(_Strict):
+    category_id: int
+    current_price: Price
+    version: VersionContentIn
+
+
+class ProductPatchIn(_Strict):
+    current_price: Price | None = None
+    seller_hidden: bool | None = None
+
+
+class VersionDocumentsIn(_Strict):
+    document_ids: list[int] = Field(max_length=50)
+
+
+class ProductDocumentIn(_Strict):
+    doc_type_id: int
+    document_no: text(50) | None = None
+    issuer: text(150)
+    issue_date: date
+    expiry_date: date | None = None
+    review_due_date: date | None = None
+
+
+class BatchCreateIn(_Strict):
+    batch_code: text(50)
+    expiry_date: date
+    quantity_on_hand: Quantity
+
+
+class BatchPatchIn(_Strict):
+    quantity_on_hand: Quantity | None = None
+    expiry_date: date | None = None
+
+
+class VersionDecisionIn(_Strict):
+    decision: Literal["APPROVE", "REQUEST_MORE", "REJECT"]
+    reason: text(500)
+
+
+# --- responses -----------------------------------------------------------------------------
+
+class AvoidItemOut(BaseModel):
+    avoid_item_id: int
+    item_name: str
+    is_animal_product: bool
+    is_mandatory: bool
+
+
+class AvoidStatusOut(BaseModel):
+    avoid_item_id: int
+    item_name: str
+    is_animal_product: bool
+    status: str
+    label_conflict: bool
+
+
+class OcrFieldOut(BaseModel):
+    field_name: str
+    read_value: str | None
+    read_status: str
+    confidence: Decimal | None
+    box_x: int | None
+    box_y: int | None
+    box_w: int | None
+    box_h: int | None
+
+
+class ImageOut(BaseModel):
+    image_id: int
+    face: str
+    file_url: str
+    ocr_text: str | None
+    uploaded_at: ApiDateTime
+    ocr_fields: list[OcrFieldOut]
+
+
+class AvoidConflictOut(BaseModel):
+    avoid_item_id: int
+    item_name: str
+    declared: str
+    keywords: list[str] = Field(description="Từ khóa động vật OCR đọc được trên nhãn")
+
+
+class LabelCheckOut(BaseModel):
+    """Cảnh báo cho moderator; không tự quyết định gì (Decisions 2026-12-15, #22)."""
+    conflict_flag: bool
+    avoid_conflicts: list[AvoidConflictOut]
+    vegetarian_claims: list[str] = Field(description="Tuyên bố chỉ-chay-thường trên nhãn của sản phẩm khai VEGAN")
+
+
+class VersionDecisionOut(BaseModel):
+    decision_type: str
+    reason: str
+    decided_at: ApiDateTime
+
+
+class VersionSummary(BaseModel):
+    version_id: int
+    version_no: int
+    product_name: str
+    diet_type: str
+    review_status: str
+    conflict_flag: bool
+    submitted_at: ApiDateTime | None
+
+
+class VersionOut(VersionSummary):
+    product_id: int
+    brand: str | None
+    manufacturer: str
+    origin: str
+    barcode: str | None
+    pack_size: str
+    ingredients_text: str
+    warnings_text: str | None
+    storage_instructions: str
+    avoid_statuses: list[AvoidStatusOut]
+    images: list[ImageOut]
+    documents: list[DocumentOut]
+    decisions: list[VersionDecisionOut]
+    label_check: LabelCheckOut
+    missing_document_types: list[DocTypeRef] = Field(
+        description="Giấy bắt buộc của danh mục chưa được gắn (hoặc chỉ có bản không hợp lệ / hết hạn)")
+    missing_avoid_items: list[AvoidItemOut] = Field(description="Nguyên liệu bắt buộc chưa khai báo (chặn nộp)")
+
+
+class BatchOut(BaseModel):
+    batch_id: int
+    batch_code: str
+    expiry_date: date
+    quantity_on_hand: int
+    reserved_quantity: int
+    available_quantity: int = Field(description="quantity_on_hand − phần đã giữ (RESERVED)")
+    is_locked: bool
+    is_expired: bool
+    is_sellable: bool = Field(description="Chưa khóa, chưa hết hạn và còn hàng")
+    updated_at: ApiDateTime
+
+
+PurchaseBlock = Literal["SELLER_NOT_ACTIVE", "CATEGORY_NOT_GRANTED", "SELLER_HIDDEN", "STAFF_HIDDEN",
+                        "LATEST_VERSION_NOT_APPROVED", "NO_SELLABLE_BATCH"]
+
+
+class ProductOut(BaseModel):
+    product_id: int
+    category: CategoryRef
+    current_price: int
+    seller_hidden: bool
+    staff_hidden: bool
+    created_at: ApiDateTime
+    latest_version: VersionSummary
+    approved_version_no: int | None
+    available_quantity: int = Field(description="Tổng số lượng bán được của các lô bán được")
+    is_purchasable: bool
+    purchase_blocks: list[PurchaseBlock] = Field(description="Lý do chưa mua được (rỗng khi is_purchasable)")
+
+
+class ProductDetailOut(ProductOut):
+    versions: list[VersionSummary]
+    batches: list[BatchOut]
+
+
+class SellerRef(BaseModel):
+    seller_id: int
+    shop_name: str
+    selling_status: str
+
+
+class ReviewQueueItem(BaseModel):
+    version_id: int
+    product_id: int
+    version_no: int
+    product_name: str
+    diet_type: str
+    conflict_flag: bool
+    review_status: str
+    submitted_at: ApiDateTime | None
+    seller: SellerRef
+    category: CategoryRef
+    missing_document_count: int
+
+
+class ReviewDetail(VersionOut):
+    seller: SellerRef
+    category: CategoryRef
+    current_price: int
+    approval_blocks: list[str] = Field(description="Mã lỗi APPROVE sẽ trả về nếu duyệt lúc này (rỗng = duyệt được)")
+    previous_approved_version_id: int | None

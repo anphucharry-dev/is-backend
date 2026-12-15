@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -21,6 +22,11 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 10 * 1024 * 1024
 
     timezone: str = "Asia/Ho_Chi_Minh"
+
+    # OCR of label photos (app/integrations/ocr.py). "none" stores every field UNREADABLE.
+    ocr_engine: Literal["tesseract", "none"] = "tesseract"
+    tesseract_cmd: str | None = None  # path to tesseract.exe; default: PATH, then C:\\Program Files\\Tesseract-OCR
+    ocr_language: str = "vie"
 
     # Frontend origins allowed by CORS, comma-separated (scheme + host + port, no path).
     cors_origins: str = "http://localhost:5173,http://localhost:3000"

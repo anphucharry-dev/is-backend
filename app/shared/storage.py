@@ -55,10 +55,19 @@ _URL_PREFIX = "/files/"
 _MEDIA_BY_SUFFIX = {suffix: media for media, suffix in ALLOWED.items()}
 
 
+IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp")
+
+
+def require_image(file: IncomingFile) -> None:
+    """Label photos are images only (no PDF)."""
+    if file.content_type not in IMAGE_TYPES:
+        raise Invalid("BAD_FILE_TYPE", "Ảnh nhãn chỉ nhận JPG, PNG hoặc WEBP.", {"filename": file.filename})
+
+
 def resolve(file_url: str) -> tuple[Path, str]:
     """The stored file behind a file_url, and its media type. Refuses anything that would leave
     UPLOAD_DIR (.., absolute paths, drive letters, backslashes) or is not an allowed file type."""
-    missing = NotFound("FILE_NOT_FOUND", "Không tìm thấy tệp của giấy tờ này.")
+    missing = NotFound("FILE_NOT_FOUND", "Không tìm thấy tệp.")
     if not file_url.startswith(_URL_PREFIX):
         raise missing
     rel = file_url[len(_URL_PREFIX):]

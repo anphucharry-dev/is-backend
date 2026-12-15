@@ -81,3 +81,87 @@ def test_two_moderators_deciding_the_same_round_only_one_wins(client, session, m
     errors = [r for r in results if isinstance(r, AppError)]
     assert len(errors) == 1 and errors[0].code == "APPLICATION_NOT_PENDING"
     assert session.scalar(select(func.count()).select_from(SellerDecision)) == 1
+
+
+# --- M2: product versions (at most one DRAFT, one PENDING, one decision per version) ------------
+
+def _slow(monkeypatch, name):
+    """Sleep inside clock.<name>() so that, without the product row lock, parallel requests would
+    all pass their read-then-write check (same trick as the moderator test above)."""
+    real = getattr(clock, name)
+
+    def slow():
+        time.sleep(0.3)
+        return real()
+
+    monkeypatch.setattr(clock, name, slow)
+
+
+def _product_setup(client, session, fake_ocr):
+    from tests.product_factories import active_seller, product_reference, submitted_version
+
+    ref = product_reference(session)
+    seller_id, h = active_seller(client, session, ref)
+    product_id, version_id = submitted_version(client, h, ref, fake_ocr)
+    return ref, seller_id, h, product_id, version_id
+
+
+def test_parallel_new_drafts_leave_exactly_one_draft(client, session, fake_ocr, monkeypatch):
+    from app.models import ProductVersion, Seller
+    from app.modules.products import service as product_service
+
+    _, seller_id, _, product_id, _ = _product_setup(client, session, fake_ocr)
+    _slow(monkeypatch, "now")
+    results = _run_together(4, lambda s, i: product_service.open_draft(s, s.get(Seller, seller_id), product_id))
+
+    session.expire_all()
+    drafts = session.scalars(select(ProductVersion).where(ProductVersion.product_id == product_id,
+                                                          ProductVersion.review_status == "DRAFT")).all()
+    assert len(drafts) == 1
+    assert sorted(type(r).__name__ for r in results).count("Conflict") == 3
+
+
+def test_parallel_submissions_leave_exactly_one_pending_version(client, session, fake_ocr, monkeypatch):
+    """Two DRAFTs cannot exist through the API (see above); they are written directly here to
+    race two submissions of the same product."""
+    from app.models import ProductVersion, Seller, VersionAvoidStatus, VersionImage
+    from app.modules.products import service as product_service
+
+    _, seller_id, h, product_id, v1 = _product_setup(client, session, fake_ocr)
+    base = session.get(ProductVersion, v1)
+    drafts = []
+    for no in (2, 3):
+        d = ProductVersion(product_id=product_id, version_no=no, review_status="DRAFT", submitted_at=None, conflict_flag=False,
+                           **{f: getattr(base, f) for f in product_service.CONTENT_FIELDS})
+        session.add(d)
+        session.flush()
+        for s in session.scalars(select(VersionAvoidStatus).where(VersionAvoidStatus.version_id == v1)).all():
+            session.add(VersionAvoidStatus(version_id=d.version_id, avoid_item_id=s.avoid_item_id, status=s.status, label_conflict=False))
+        for img in session.scalars(select(VersionImage).where(VersionImage.version_id == v1)).all():
+            session.add(VersionImage(version_id=d.version_id, face=img.face, file_url=img.file_url, uploaded_at=img.uploaded_at))
+        drafts.append(d.version_id)
+    session.commit()
+
+    _slow(monkeypatch, "now")
+    _run_together(2, lambda s, i: product_service.submit(s, s.get(Seller, seller_id), drafts[i]))
+
+    session.expire_all()
+    pending = session.scalars(select(ProductVersion.version_no).where(ProductVersion.product_id == product_id,
+                                                                      ProductVersion.review_status == "PENDING")).all()
+    assert len(pending) == 1
+
+
+def test_two_moderators_deciding_the_same_version_only_one_wins(client, session, fake_ocr, monkeypatch):
+    from app.models import VersionDecision
+    from app.modules.products import review
+    from app.modules.products.schemas import VersionDecisionIn
+
+    *_, version_id = _product_setup(client, session, fake_ocr)
+    mods = [create_staff(session, f"mod-p{i}@san.vn", ["Moderator"]) for i in range(2)]
+    _slow(monkeypatch, "today")
+    decision = VersionDecisionIn(decision="APPROVE", reason="Đạt")
+    results = _run_together(2, lambda s, i: review.decide(s, Actor.staff(mods[i]), version_id, decision))
+
+    errors = [r for r in results if isinstance(r, AppError)]
+    assert len(errors) == 1 and errors[0].code == "VERSION_NOT_PENDING"
+    assert session.scalar(select(func.count()).select_from(VersionDecision)) == 1

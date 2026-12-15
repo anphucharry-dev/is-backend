@@ -34,11 +34,12 @@ Hệ thống là một **sàn thương mại điện tử thực phẩm chay**. 
 - **UC01 – Đăng ký nhà bán và duyệt hồ sơ:** shop đăng ký kèm hồ sơ pháp lý, giấy tờ và danh mục muốn bán. Moderator kiểm tra từng giấy tờ, rồi **duyệt** (APPROVE), **yêu cầu bổ sung** (REQUEST_MORE) hoặc **từ chối** (REJECT). Nếu bị yêu cầu bổ sung, shop nộp **vòng hồ sơ mới**.
 - Đăng nhập cho cả 3 loại tài khoản và phân quyền nhân viên.
 
-**CHƯA có API (sẽ làm ở M2–M7):**
+**M2 (sản phẩm UC02, giá và lô UC04) đã xong:** xem [`FRONTEND_M2.md`](FRONTEND_M2.md).
+
+**CHƯA có API (sẽ làm ở M3–M7):**
 
 | Milestone | Nội dung |
 |---|---|
-| M2 | Duyệt sản phẩm (UC02), cập nhật giá và lô hàng (UC04) |
 | M3 | Tìm kiếm sản phẩm bằng chữ và mã vạch (UC03) |
 | M4 | Giỏ hàng, báo giá theo shop (UC12), đặt hàng (UC05) |
 | M5 | Thanh toán online (UC06), giao hàng (UC07), theo dõi đơn (UC08), hủy đơn (UC13) |
@@ -347,7 +348,7 @@ Cách xử lý xem mục 3.4. `422 VALIDATION_ERROR` có thể xảy ra ở mọ
   |---|---|
   | `403 PERMISSION_DENIED` | Thiếu quyền `DOCUMENT_CHECK` |
   | `404 DOCUMENT_NOT_FOUND` | "Không tìm thấy giấy tờ." |
-  | `404 FILE_NOT_FOUND` | Khi mở file: "Không tìm thấy tệp của giấy tờ này." (báo backend) |
+  | `404 FILE_NOT_FOUND` | Khi mở file: "Không tìm thấy tệp." (báo backend) |
   | `409 DOCUMENT_ALREADY_CHECKED` | "Giấy tờ này đã được kiểm tra." (tải lại chi tiết hồ sơ) |
   | `409 DOCUMENT_EXPIRED` | "Giấy tờ đã hết hạn, không thể xác nhận hợp lệ." |
   | `422 VALIDATION_ERROR` | Chọn `VALID` mà chưa nhập nguồn tra cứu |
@@ -407,7 +408,7 @@ Cách xử lý xem mục 3.4. `422 VALIDATION_ERROR` có thể xảy ra ở mọ
   | `403 ACCOUNT_INACTIVE` | Nhân viên bị ngừng hoạt động | Như mục 3.4 |
   | `403 PERMISSION_DENIED` | Nhân viên không có quyền `DOCUMENT_CHECK` | "Bạn không có quyền thực hiện thao tác này." |
   | `404 DOCUMENT_NOT_FOUND` | Sai ID, hoặc nhà bán xem giấy của shop khác | "Không tìm thấy giấy tờ." |
-  | `404 FILE_NOT_FOUND` | Giấy có trong hệ thống nhưng file bị mất trên máy chủ | "Không tìm thấy tệp của giấy tờ này." (báo backend) |
+  | `404 FILE_NOT_FOUND` | Giấy có trong hệ thống nhưng file bị mất trên máy chủ | "Không tìm thấy tệp." (báo backend) |
 
 ---
 
