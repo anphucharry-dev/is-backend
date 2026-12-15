@@ -4,9 +4,14 @@ import { api } from '../api/client'
 import type { TokenOut } from '../api/types'
 
 const BUYER_KEY = 'sanchay.buyer'
+const SELLER_KEY = 'sanchay.seller'
 
 type Auth = {
   buyerToken: string | null
+  /** Kept apart from the buyer token: a seller session is only ever opened by asking the shop's own password. */
+  sellerToken: string | null
+  loginSeller: (email: string, password: string) => Promise<void>
+  logoutSeller: () => void
   loginBuyer: (email: string, password: string) => Promise<void>
   /** Staff only sign in here; the staff area is not built yet, so nothing is kept. */
   checkStaff: (email: string, password: string) => Promise<void>
@@ -17,6 +22,7 @@ const Ctx = createContext<Auth | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [buyerToken, setBuyerToken] = useState<string | null>(() => localStorage.getItem(BUYER_KEY))
+  const [sellerToken, setSellerToken] = useState<string | null>(() => localStorage.getItem(SELLER_KEY))
   const queries = useQueryClient()
 
   const logout = useCallback(() => {
@@ -26,15 +32,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queries.removeQueries({ queryKey: ['cart'] })
   }, [queries])
 
+  const logoutSeller = useCallback(() => {
+    localStorage.removeItem(SELLER_KEY)
+    setSellerToken(null)
+    queries.removeQueries({ queryKey: ['seller'] })
+  }, [queries])
+
   useEffect(() => {
-    window.addEventListener('auth:expired', logout)
-    return () => window.removeEventListener('auth:expired', logout)
-  }, [logout])
+    // The event names the token that was refused, so an expired seller session never signs the buyer out.
+    const expired = (e: Event) => {
+      const token = (e as CustomEvent<string>).detail
+      if (token && token === localStorage.getItem(SELLER_KEY)) logoutSeller()
+      else if (token && token === localStorage.getItem(BUYER_KEY)) logout()
+    }
+    window.addEventListener('auth:expired', expired)
+    return () => window.removeEventListener('auth:expired', expired)
+  }, [logout, logoutSeller])
 
   const value = useMemo<Auth>(
     () => ({
       buyerToken,
+      sellerToken,
       logout,
+      logoutSeller,
+      async loginSeller(email, password) {
+        const out = await api<TokenOut>('/auth/seller/login', { method: 'POST', json: { email, password } })
+        localStorage.setItem(SELLER_KEY, out.access_token)
+        setSellerToken(out.access_token)
+      },
       async loginBuyer(email, password) {
         const out = await api<TokenOut>('/auth/buyer/login', { method: 'POST', json: { email, password } })
         localStorage.setItem(BUYER_KEY, out.access_token)
@@ -44,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await api<TokenOut>('/auth/staff/login', { method: 'POST', json: { email, password } })
       },
     }),
-    [buyerToken, logout],
+    [buyerToken, sellerToken, logout, logoutSeller],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

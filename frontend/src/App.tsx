@@ -1,12 +1,27 @@
 import { Route, Routes } from 'react-router-dom'
-import { RequireBuyer } from './auth/Guards'
+import { RequireBuyer, RequireSeller } from './auth/Guards'
 import { Layout } from './components/Layout'
+import { Addresses } from './pages/Addresses'
+import { Cart } from './pages/Cart'
+import { Checkout } from './pages/Checkout'
+import { ComplaintDetail, Complaints, NewComplaint, Refunds } from './pages/Complaints'
 import { Home } from './pages/Home'
 import { Login } from './pages/Login'
-import { Account, ComingNext, NotFound } from './pages/Misc'
+import { Account, NotFound } from './pages/Misc'
+import { OrderDetail } from './pages/OrderDetail'
+import { Orders } from './pages/Orders'
+import { Pay } from './pages/Pay'
 import { ProductPage } from './pages/Product'
 import { Register } from './pages/Register'
 import { Search } from './pages/Search'
+import { Channel } from './seller/Channel'
+import { ShopComplaints, ShopMeasures } from './seller/Complaints'
+import { Dashboard } from './seller/Dashboard'
+import { ShopOrders } from './seller/Orders'
+import { ProductEdit } from './seller/ProductEdit'
+import { NewProduct, ShopProducts } from './seller/Products'
+import { SellerRegister } from './seller/Register'
+import { SellerLayout } from './seller/SellerLayout'
 
 export function App() {
   return (
@@ -19,7 +34,29 @@ export function App() {
         <Route path="dang-ky" element={<Register />} />
         <Route element={<RequireBuyer />}>
           <Route path="tai-khoan" element={<Account />} />
-          <Route path="gio-hang" element={<ComingNext title="Giỏ hàng" />} />
+          <Route path="tai-khoan/dia-chi" element={<Addresses />} />
+          <Route path="gio-hang" element={<Cart />} />
+          <Route path="thanh-toan" element={<Checkout />} />
+          <Route path="thanh-toan/:orderId" element={<Pay />} />
+          <Route path="don-hang" element={<Orders />} />
+          <Route path="don-hang/:id" element={<OrderDetail />} />
+          <Route path="khieu-nai" element={<Complaints />} />
+          <Route path="khieu-nai/moi" element={<NewComplaint />} />
+          <Route path="khieu-nai/:id" element={<ComplaintDetail />} />
+          <Route path="hoan-tien" element={<Refunds />} />
+        </Route>
+        <Route path="kenh-nguoi-ban" element={<Channel />} />
+        <Route path="ban-hang/dang-ky" element={<SellerRegister />} />
+        <Route path="ban-hang" element={<RequireSeller />}>
+          <Route element={<SellerLayout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="san-pham" element={<ShopProducts />} />
+            <Route path="san-pham/moi" element={<NewProduct />} />
+            <Route path="san-pham/:id" element={<ProductEdit />} />
+            <Route path="don-hang" element={<ShopOrders />} />
+            <Route path="khieu-nai" element={<ShopComplaints />} />
+            <Route path="bien-phap" element={<ShopMeasures />} />
+          </Route>
         </Route>
         <Route path="*" element={<NotFound />} />
       </Route>

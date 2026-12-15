@@ -69,7 +69,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   }
   if (response.status === 204) return undefined as T
   const text = await response.text()
-  let data: unknown = undefined
+  let data: unknown
   try {
     data = text ? JSON.parse(text) : undefined
   } catch {
@@ -77,7 +77,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   }
   if (!response.ok) {
     const error = (data as { error?: { code?: string; message?: string; details?: unknown } } | undefined)?.error
-    if (response.status === 401 && options.token) window.dispatchEvent(new CustomEvent('auth:expired'))
+    if (response.status === 401 && options.token) window.dispatchEvent(new CustomEvent('auth:expired', { detail: options.token }))
     throw new ApiError(response.status, error?.code ?? 'UNKNOWN', error?.message ?? 'Đã có lỗi xảy ra.', error?.details)
   }
   return data as T
