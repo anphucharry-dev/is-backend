@@ -6,7 +6,7 @@ Ingredients are typical for each product type, NOT copied from any real label.
 
 - `demo_catalog.json`: 5 sellers, 42 products (6 categories), batches, avoid-item status per product. Source of truth for the loader.
 - `products.csv`: the same products for people to read in Excel.
-- `labels/`: 2 generated images per product (`<key>_front.png`, `<key>_ingredients.png`) = the FRONT and INGREDIENTS photos UC02 requires, readable by OCR and consistent with the data.
+- `labels/`: 2 generated images per product (`<key>_front.png`, `<key>_ingredients.png`) = the FRONT and INGREDIENTS photos UC02 requires, readable by OCR and consistent with the data. Every `_front.png` also carries a real, scannable EAN-13 of the catalog barcode (`scripts/make_demo_label_barcodes.py`, safe to run again), so the image search (`POST /search/by-image`) can be demonstrated with these photos.
 
 ## How to load (after M2, M3)
 Write `scripts/load_demo_data.py` that ONLY calls the backend API, in the same order as real users, never INSERTs directly:

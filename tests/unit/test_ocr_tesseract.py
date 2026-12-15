@@ -6,18 +6,20 @@ from pathlib import Path
 
 import pytest
 
+from app.core.config import get_settings
 from app.integrations.ocr import TesseractEngine, find_tesseract
 from app.modules.products import label
 
 LABELS = Path(__file__).resolve().parents[2] / "docs" / "demo-data" / "labels"
 COMMAND = find_tesseract(None)
+TESSDATA = get_settings().tessdata_dir
 
 
 def _has_vie(command: str | None) -> bool:
     if command is None:
         return False
     try:
-        out = subprocess.run([command, "--list-langs"], capture_output=True, timeout=30, check=False)
+        out = subprocess.run([command, "--list-langs", *(["--tessdata-dir", TESSDATA] if TESSDATA else [])], capture_output=True, timeout=30, check=False)
     except OSError:
         return False
     return "vie" in out.stdout.decode(errors="replace").split()
@@ -27,7 +29,7 @@ pytestmark = pytest.mark.skipif(not _has_vie(COMMAND), reason="Tesseract with Vi
 
 
 def test_p41_label_shows_milk_and_conflicts_with_a_vegan_declaration():
-    engine = TesseractEngine(COMMAND)
+    engine = TesseractEngine(COMMAND, tessdata_dir=TESSDATA)
     texts = []
     for face, name in (("FRONT", "p41_front.png"), ("INGREDIENTS", "p41_ingredients.png")):
         result = engine.read((LABELS / name).read_bytes(), ".png")

@@ -32,7 +32,7 @@ Cài trên Windows:
    ```powershell
    & "C:\Program Files\Tesseract-OCR\tesseract.exe" --list-langs
    ```
-   Nếu thiếu `vie` (thường gặp khi cài bằng winget), tải `vie.traineddata` từ https://github.com/tesseract-ocr/tessdata và chép vào `C:\Program Files\Tesseract-OCR\tessdata` (cần quyền Administrator).
+   Nếu thiếu `vie` (thường gặp khi cài bằng winget), tải `vie.traineddata` từ https://github.com/tesseract-ocr/tessdata và chép vào `C:\Program Files\Tesseract-OCR\tessdata` (cần quyền Administrator). Không có quyền Administrator: chép `vie.traineddata` cùng hai thư mục `configs` và `tessconfigs` (lấy từ `tessdata` của Tesseract) vào một thư mục của bạn, rồi đặt `TESSDATA_DIR` trong `.env` (backend và test sẽ dùng thư mục đó).
 3. Backend tự tìm `tesseract` trong PATH, rồi tới `C:\Program Files\Tesseract-OCR\tesseract.exe`. Cài ở chỗ khác thì đặt `TESSERACT_CMD` trong `.env`. Muốn tắt OCR, đặt `OCR_ENGINE=none`.
 4. Kiểm tra bằng test thật: `.venv\Scripts\python -m pytest tests/unit/test_ocr_tesseract.py`. Test này bị skip khi chưa có Tesseract kèm `vie`.
 
@@ -98,4 +98,4 @@ Lộ trình 7 milestone (ghi trong `docs/business-rules.md`, mục "Decisions 20
 | M6a | UC14 Đánh giá sản phẩm · UC09 Giải quyết khiếu nại | đánh giá công khai (tên che), khiếu nại có bằng chứng riêng tư, hàng đợi hỗ trợ, người phụ trách | xong, 398 test pass + 2 skip (Tesseract chưa cài) (2026-12-15) |
 | M6b | UC15 Theo dõi hoàn tiền · đối soát NEEDS_CHECK · UC16 Xử lý sản phẩm/lô có vấn đề | hoàn tiền từ khiếu nại có hạn mức và chuyển tiền qua cổng mô phỏng, đối soát giao dịch cần kiểm tra, ẩn sản phẩm / khóa lô | xong, 453 test pass + 2 skip (Tesseract chưa cài) (2026-12-15) |
 | M7 | UC17 Quản lý quyền và tiêu chí duyệt · UC18 Tạm ngừng/khôi phục quyền bán · UC10 Quản trị và báo cáo | job giấy tờ hết hạn | xong, 511 test pass + 2 skip (Tesseract chưa cài) (2026-12-15). Database cũ: chạy một lần `db/seed/03_m7_permissions.sql` (idempotent) |
-| FR-018 | Tìm sản phẩm bằng ảnh (mức cơ bản, #13) | `POST /search/by-image`: mã vạch trong ảnh khớp chính xác, nếu không thì OCR chữ trên bao bì so với tên sản phẩm; cùng bộ lọc với tìm bằng chữ | xong, 518 test pass + 2 skip (2026-12-15) |
+| FR-018 | Tìm sản phẩm bằng ảnh (mức cơ bản, #13) | `POST /search/by-image`: mã vạch trong ảnh khớp chính xác, nếu không thì OCR chữ trên bao bì so với tên sản phẩm; cùng bộ lọc với tìm bằng chữ | xong, 522 test pass, 0 skip (Tesseract có `vie`; nhãn demo mang mã vạch EAN-13 quét được) (2026-12-15) |

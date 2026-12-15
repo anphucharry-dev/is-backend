@@ -55,8 +55,9 @@ class OcrEngine(Protocol):
 class TesseractEngine:
     name = "tesseract"
 
-    def __init__(self, command: str, language: str = "vie", timeout: float = 60):
+    def __init__(self, command: str, language: str = "vie", timeout: float = 60, tessdata_dir: str | None = None):
         self.command = command
+        self.tessdata_dir = tessdata_dir
         self.language = language
         self.timeout = timeout
 
@@ -65,7 +66,8 @@ class TesseractEngine:
             image = Path(tmp) / f"label{suffix}"
             image.write_bytes(content)
             try:
-                done = subprocess.run([self.command, str(image), "stdout", "-l", self.language, "tsv"],
+                extra = ["--tessdata-dir", self.tessdata_dir] if self.tessdata_dir else []
+                done = subprocess.run([self.command, str(image), "stdout", "-l", self.language, *extra, "tsv"],
                                       capture_output=True, timeout=self.timeout, check=False)
             except (OSError, subprocess.TimeoutExpired):
                 return None
@@ -122,5 +124,5 @@ def get_engine() -> OcrEngine:
     if settings.ocr_engine == "tesseract":
         command = find_tesseract(settings.tesseract_cmd)
         if command:
-            return TesseractEngine(command, settings.ocr_language)
+            return TesseractEngine(command, settings.ocr_language, tessdata_dir=settings.tessdata_dir)
     return _NoEngine()

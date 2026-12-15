@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     ocr_engine: Literal["tesseract", "none"] = "tesseract"
     tesseract_cmd: str | None = None  # path to tesseract.exe; default: PATH, then C:\\Program Files\\Tesseract-OCR
     ocr_language: str = "vie"
+    tessdata_dir: str | None = None  # folder with vie.traineddata and configs/ when it is not in the Tesseract install (no admin rights)
 
     # Simulated payment gateway (app/integrations/payment.py): callbacks are signed with this secret.
     gateway_secret: str = "dev-only-gateway-secret"

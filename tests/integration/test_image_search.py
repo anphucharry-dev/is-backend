@@ -3,12 +3,16 @@ POST /search/by-image: a barcode in the photo is an exact match (BARCODE); other
 against what a buyer can buy (TEXT). The purchasability and the diet / avoid filters are those of the text search."""
 
 import io
+import subprocess
 from pathlib import Path
 
+import pytest
 import zxingcpp
-from PIL import Image
+from PIL import Image, ImageDraw
 from sqlalchemy import update
 
+from app.core.config import get_settings
+from app.integrations import ocr
 from app.models import Seller
 from tests.order_factories import on_sale
 from tests.product_factories import active_seller, mandatory_statuses, product_reference
@@ -110,3 +114,48 @@ def test_only_real_images_are_accepted(client, session):
         r = by_image(client, data, ctype)
         assert (r.status_code, r.json()["error"]["code"]) == (422, code)
     assert client.post("/search/by-image").json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+# --- the real demo label photos: real barcode decoder, real Tesseract (no fake on the search side) -------------------------
+
+def real_label(key: str = "p01") -> bytes:
+    return (LABELS / f"{key}_front.png").read_bytes()
+
+
+def test_a_demo_label_photo_is_found_by_its_real_barcode(client, session, fake_ocr):
+    ref = product_reference(session)
+    _, h = active_seller(client, session, ref)
+    pid = on_sale(client, h, ref, fake_ocr, product_name=NAME, barcode="2000000000015")  # p01 in docs/demo-data/demo_catalog.json
+    on_sale(client, active_seller(client, session, ref, email="b@example.com", shop_name="Bếp Xanh", tax_code="0312345679")[1], ref,
+            fake_ocr, product_name="Tương ớt", barcode="2000000000022")
+    ocr.set_engine(None)  # the photo is never read by OCR: the printed code answers
+    body = by_image(client, real_label("p01")).json()
+    assert (body["matched_by"], [i["product_id"] for i in body["items"]]) == ("BARCODE", [pid])
+
+
+def _tesseract():
+    command = ocr.find_tesseract(get_settings().tesseract_cmd)
+    if command is None:
+        return None
+    langs = subprocess.run([command, "--list-langs", *(["--tessdata-dir", get_settings().tessdata_dir] if get_settings().tessdata_dir else [])],
+                           capture_output=True, check=False).stdout.decode(errors="replace").split()
+    return ocr.TesseractEngine(command, tessdata_dir=get_settings().tessdata_dir) if "vie" in langs else None
+
+
+def test_a_demo_label_photo_without_a_readable_code_is_found_by_real_ocr_text(client, session, fake_ocr):
+    engine = _tesseract()
+    if engine is None:
+        pytest.skip("Tesseract with Vietnamese data (vie) is not installed")
+    ref = product_reference(session)
+    _, h = active_seller(client, session, ref)
+    pid = on_sale(client, h, ref, fake_ocr, product_name=NAME, barcode="2000000000015")
+    on_sale(client, active_seller(client, session, ref, email="b@example.com", shop_name="Bếp Xanh", tax_code="0312345679")[1], ref,
+            fake_ocr, product_name="Tương ớt", barcode="2000000000022")
+    label = Image.open(io.BytesIO(real_label("p01"))).convert("RGB")
+    ImageDraw.Draw(label).rectangle((60, 430, 640, 625), fill=label.getpixel((5, 500)))  # a tilted shot where the code is not readable
+    out = io.BytesIO()
+    label.save(out, "PNG")
+    ocr.set_engine(engine)
+    body = by_image(client, out.getvalue()).json()
+    assert (body["matched_by"], [i["product_id"] for i in body["items"]]) == ("TEXT", [pid])
+
