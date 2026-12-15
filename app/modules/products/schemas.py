@@ -326,6 +326,8 @@ class CatalogDetail(CatalogItem):
     storage_instructions: str
     earliest_expiry_date: date = Field(description="Hạn dùng sớm nhất trong các lô còn bán được (#33).")
     available_quantity: int
+    review_average: float | None = Field(description="Điểm đánh giá trung bình (đánh giá đang hiển thị); null khi chưa có")
+    review_count: int
     verified_documents: list[VerifiedDocumentOut]
     avoid_statuses: list[PublicAvoidStatus]
     images: list[PublicImage]

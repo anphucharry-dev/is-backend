@@ -210,3 +210,32 @@ class EventSource(_S):
     PARTNER = "PARTNER"
     SELLER = "SELLER"
     SIMULATED = "SIMULATED"
+
+
+class ComplaintStatus(_S):
+    OPEN = "OPEN"
+    NEED_EVIDENCE = "NEED_EVIDENCE"
+    AWAITING_SELLER = "AWAITING_SELLER"
+    ESCALATED = "ESCALATED"
+    RESOLVED = "RESOLVED"
+    CLOSED = "CLOSED"
+
+
+class IssueType(_S):
+    WRONG_DESCRIPTION = "WRONG_DESCRIPTION"
+    INGREDIENT = "INGREDIENT"
+    DAMAGED = "DAMAGED"
+    NOT_RECEIVED = "NOT_RECEIVED"
+    OTHER = "OTHER"
+
+
+class Verification(_S):
+    UNVERIFIED = "UNVERIFIED"
+    CONFIRMED = "CONFIRMED"
+    NOT_CONFIRMED = "NOT_CONFIRMED"
+
+
+class EvidenceBy(_S):
+    BUYER = "BUYER"
+    SELLER = "SELLER"
+    STAFF = "STAFF"

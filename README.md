@@ -95,5 +95,6 @@ Lộ trình 7 milestone (ghi trong `docs/business-rules.md`, mục "Decisions 20
 | M4 | UC12 Giỏ hàng và báo giá theo shop · UC05 Đặt hàng | đối tác giao hàng mô phỏng (phí cố định theo tỉnh), giữ hàng FEFO | xong, 303 test pass + 2 skip (Tesseract chưa cài) (2026-12-15) |
 | M5a | UC06 Thanh toán online | cổng thanh toán mô phỏng (callback ký HMAC), job tự hủy đơn ONLINE chưa thanh toán sau 30 phút (APScheduler) | xong, 324 test pass + 2 skip (Tesseract chưa cài) (2026-12-15) |
 | M5b | UC07 Xử lý giao hàng · UC08 Theo dõi đơn · UC13 Yêu cầu hủy đơn | vận đơn và mốc giao hàng mô phỏng, job tự chuyển COMPLETED 3 ngày sau khi DELIVERED | xong, 354 test pass + 2 skip (Tesseract chưa cài) (2026-12-15) |
-| M6 | UC14 Đánh giá sản phẩm · UC09 Giải quyết khiếu nại · UC15 Theo dõi hoàn tiền · UC16 Xử lý sản phẩm/lô có vấn đề | | |
+| M6a | UC14 Đánh giá sản phẩm · UC09 Giải quyết khiếu nại | đánh giá công khai (tên che), khiếu nại có bằng chứng riêng tư, hàng đợi hỗ trợ, người phụ trách | xong, 398 test pass + 2 skip (Tesseract chưa cài) (2026-12-15) |
+| M6b | UC15 Theo dõi hoàn tiền · đối soát NEEDS_CHECK · UC16 Xử lý sản phẩm/lô có vấn đề | | |
 | M7 | UC17 Quản lý quyền và tiêu chí duyệt · UC18 Tạm ngừng/khôi phục quyền bán · UC10 Quản trị và báo cáo | job giấy tờ hết hạn | |

@@ -126,6 +126,18 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "INVALID_MILESTONE": (409, "Mốc giao hàng không hợp lệ với trạng thái hiện tại của vận đơn."),
     "INVALID_EVENT_TIME": (422, "Thời điểm của mốc không được ở tương lai hoặc trước mốc trước đó."),
     "CANCEL_NOT_ALLOWED": (409, "Đơn ở trạng thái này không hủy được; sau khi nhận hàng có thể khiếu nại."),
+    # reviews and complaints (app/modules/reviews, app/modules/complaints)
+    "ORDER_LINE_NOT_FOUND": (404, "Không tìm thấy dòng hàng."),
+    "SHOP_ORDER_NOT_COMPLETED": (409, "Chỉ đánh giá được sản phẩm của đơn đã hoàn tất."),
+    "REVIEW_EXISTS": (409, "Dòng hàng này đã được đánh giá."),
+    "COMPLAINT_NOT_FOUND": (404, "Không tìm thấy khiếu nại."),
+    "COMPLAINT_NOT_ALLOWED": (409, "Đơn ở trạng thái này chưa khiếu nại được (cần đã giao; chưa nhận hàng chỉ khiếu nại sau ngày hẹn giao)."),
+    "COMPLAINT_EXISTS": (409, "Đơn (dòng hàng) này đã có một khiếu nại chưa kết thúc."),
+    "COMPLAINT_STATUS_CONFLICT": (409, "Trạng thái hiện tại của khiếu nại không cho phép thao tác này."),
+    "COMPLAINT_ASSIGNED": (409, "Khiếu nại đã được nhân viên khác nhận."),
+    "NOT_ASSIGNEE": (409, "Chỉ nhân viên đang phụ trách khiếu nại này mới thao tác được."),
+    "TOO_MANY_FILES": (422, "Mỗi lần gửi tối đa 5 tệp."),
+    "EVIDENCE_NOT_FOUND": (404, "Không tìm thấy tệp bằng chứng."),
 }
 
 # Errors of the auth dependencies in app/modules/auth/deps.py, per account kind.

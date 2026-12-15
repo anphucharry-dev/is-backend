@@ -1,0 +1,368 @@
+"""UC09 · Resolve a complaint (Decisions 2026-12-15 M6a; ERD §8).
+
+The complaint row is locked FOR UPDATE before its status is read; submitting locks the SHOP_ORDER row so
+two complaints for the same shop order and line cannot both pass the duplicate check."""
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import exists, select
+from sqlalchemy.orm import Session
+
+from app.core import clock
+from app.core.errors import Conflict, Invalid, NotFound
+from app.models import (
+    Complaint,
+    ComplaintEvidence,
+    Order,
+    OrderLine,
+    ProductVersion,
+    Shipment,
+    ShopOrder,
+)
+from app.models.enums import (
+    ComplaintStatus,
+    EvidenceBy,
+    IssueType,
+    ShipmentStatus,
+    ShopOrderStatus,
+    Verification,
+)
+from app.modules.complaints import schemas
+from app.modules.orders import lifecycle
+from app.shared import storage
+from app.shared.audit import Actor, record
+from app.shared.notify import notify
+
+MAX_FILES = 5
+S = ComplaintStatus
+UNFINISHED = {S.OPEN.value, S.NEED_EVIDENCE.value, S.AWAITING_SELLER.value, S.ESCALATED.value}
+_DEAD_SHIPMENT = {ShipmentStatus.CANCELLED.value, ShipmentStatus.FAILED.value}
+
+
+def _not_found() -> NotFound:
+    return NotFound("COMPLAINT_NOT_FOUND", "Không tìm thấy khiếu nại.")
+
+
+def _status_conflict(status: str) -> Conflict:
+    return Conflict("COMPLAINT_STATUS_CONFLICT", "Trạng thái hiện tại của khiếu nại không cho phép thao tác này.",
+                    {"status": status})
+
+
+def _lock(session: Session, complaint_id: int) -> Complaint:
+    c = session.scalars(select(Complaint).where(Complaint.complaint_id == complaint_id).with_for_update()
+                        .execution_options(populate_existing=True)).first()
+    if c is None:
+        raise _not_found()
+    return c
+
+
+# --- output ------------------------------------------------------------------------------------------------
+
+def _evidence(session: Session, complaint_id: int) -> list[schemas.EvidenceOut]:
+    rows = session.scalars(select(ComplaintEvidence).where(ComplaintEvidence.complaint_id == complaint_id)
+                           .order_by(ComplaintEvidence.evidence_id))
+    return [schemas.EvidenceOut(evidence_id=e.evidence_id, submitted_by=e.submitted_by, uploaded_at=e.uploaded_at) for e in rows]
+
+
+def _common(session: Session, c: Complaint) -> dict:
+    return dict(complaint_id=c.complaint_id, tracking_code=c.tracking_code, shop_order_id=c.shop_order_id, line_id=c.line_id,
+                issue_type=c.issue_type, description=c.description, status=c.status, verification=c.verification,
+                resolution=c.resolution, submitted_at=c.submitted_at, resolved_at=c.resolved_at,
+                evidence=_evidence(session, c.complaint_id))
+
+
+def buyer_out(session: Session, c: Complaint) -> schemas.BuyerComplaintOut:
+    return schemas.BuyerComplaintOut(**_common(session, c))
+
+
+def seller_out(session: Session, c: Complaint) -> schemas.SellerComplaintOut:
+    return schemas.SellerComplaintOut(**_common(session, c), seller_explanation=c.seller_explanation)
+
+
+def staff_out(session: Session, c: Complaint) -> schemas.StaffComplaintOut:
+    so = session.get(ShopOrder, c.shop_order_id)
+    product_id = None
+    if c.line_id is not None:
+        product_id = session.get(ProductVersion, session.get(OrderLine, c.line_id).version_id).product_id
+    return schemas.StaffComplaintOut(
+        **_common(session, c), seller_explanation=c.seller_explanation, buyer_id=session.get(Order, so.order_id).buyer_id,
+        seller_id=so.seller_id, assigned_to=c.assigned_to, shop_order_status=so.status, product_id=product_id)
+
+
+# --- buyer -------------------------------------------------------------------------------------------------
+
+def _new_tracking_code(session: Session) -> str:
+    while True:
+        code = "KN" + uuid.uuid4().hex[:10].upper()
+        if session.scalar(select(Complaint.complaint_id).where(Complaint.tracking_code == code)) is None:
+            return code
+
+
+def _eligible(session: Session, so: ShopOrder, issue_type: str) -> bool:
+    """DELIVERED or COMPLETED; NOT_RECEIVED also while SHIPPING once the live shipment's promised_at has passed (#58)."""
+    if so.status in (ShopOrderStatus.DELIVERED.value, ShopOrderStatus.COMPLETED.value):
+        return True
+    if so.status == ShopOrderStatus.SHIPPING.value and issue_type == IssueType.NOT_RECEIVED.value:
+        promised = session.scalar(select(Shipment.promised_at).where(
+            Shipment.shop_order_id == so.shop_order_id, Shipment.status.notin_(_DEAD_SHIPMENT))
+            .order_by(Shipment.shipment_id.desc()))
+        return promised is not None and clock.now() > promised
+    return False
+
+
+def _save_files(session: Session, c: Complaint, uploads: list[storage.IncomingFile], by: EvidenceBy, now: datetime) -> None:
+    for upload in uploads:
+        session.add(ComplaintEvidence(complaint_id=c.complaint_id, file_url=storage.save(upload, "complaints"),
+                                      submitted_by=by.value, uploaded_at=now))
+    session.flush()
+
+
+def _too_many(uploads: list) -> None:
+    if len(uploads) > MAX_FILES:
+        raise Invalid("TOO_MANY_FILES", f"Mỗi lần gửi tối đa {MAX_FILES} tệp.", {"max_files": MAX_FILES})
+
+
+def submit(session: Session, buyer_id: int, shop_order_id: int, line_id: int | None, issue_type: str, description: str,
+           uploads: list[storage.IncomingFile]) -> schemas.BuyerComplaintOut:
+    _too_many(uploads)
+    found = session.get(ShopOrder, shop_order_id)
+    if found is None or session.get(Order, found.order_id).buyer_id != buyer_id:
+        raise NotFound("SHOP_ORDER_NOT_FOUND", "Không tìm thấy đơn của shop.")
+    so = lifecycle.lock_shop_order(session, shop_order_id)
+    if line_id is not None:
+        line = session.get(OrderLine, line_id)
+        if line is None or line.shop_order_id != shop_order_id:
+            raise NotFound("ORDER_LINE_NOT_FOUND", "Không tìm thấy dòng hàng trong đơn này.")
+    if not _eligible(session, so, issue_type):
+        raise Conflict("COMPLAINT_NOT_ALLOWED", "Đơn ở trạng thái này chưa khiếu nại được.", {"status": so.status})
+    same_line = Complaint.line_id.is_(None) if line_id is None else Complaint.line_id == line_id
+    if session.scalar(select(exists().where(Complaint.shop_order_id == shop_order_id, same_line,
+                                            Complaint.status.in_(UNFINISHED)))):
+        raise Conflict("COMPLAINT_EXISTS", "Đơn (dòng hàng) này đã có một khiếu nại chưa kết thúc.")
+    now = clock.now()
+    # NOT_RECEIVED starts OPEN without files: no photo proves a missing parcel (#58).
+    waits = not uploads and issue_type != IssueType.NOT_RECEIVED.value
+    c = Complaint(shop_order_id=shop_order_id, line_id=line_id, tracking_code=_new_tracking_code(session), issue_type=issue_type,
+                  description=description, status=(S.NEED_EVIDENCE if waits else S.OPEN).value,
+                  verification=Verification.UNVERIFIED.value, submitted_at=now)
+    session.add(c)
+    session.flush()
+    _save_files(session, c, uploads, EvidenceBy.BUYER, now)
+    record(session, Actor.buyer(buyer_id), "COMPLAINT", c.complaint_id, "SUBMIT",
+           new={"status": c.status, "shop_order_id": shop_order_id, "line_id": line_id, "issue_type": issue_type,
+                "files": len(uploads)})
+    notify("SELLER", so.seller_id, "COMPLAINT_SUBMITTED", {"complaint_id": c.complaint_id, "shop_order_id": shop_order_id})
+    return buyer_out(session, c)
+
+
+def _buyer_complaint(session: Session, buyer_id: int, complaint_id: int) -> Complaint:
+    c = session.get(Complaint, complaint_id)
+    if c is None or session.get(Order, session.get(ShopOrder, c.shop_order_id).order_id).buyer_id != buyer_id:
+        raise _not_found()
+    return c
+
+
+def list_for_buyer(session: Session, buyer_id: int) -> list[schemas.BuyerComplaintOut]:
+    rows = session.scalars(select(Complaint).join(ShopOrder, ShopOrder.shop_order_id == Complaint.shop_order_id)
+                           .join(Order, Order.order_id == ShopOrder.order_id).where(Order.buyer_id == buyer_id)
+                           .order_by(Complaint.complaint_id.desc()))
+    return [buyer_out(session, c) for c in rows]
+
+
+def get_for_buyer(session: Session, buyer_id: int, complaint_id: int) -> schemas.BuyerComplaintOut:
+    return buyer_out(session, _buyer_complaint(session, buyer_id, complaint_id))
+
+
+def add_buyer_evidence(session: Session, buyer_id: int, complaint_id: int,
+                       uploads: list[storage.IncomingFile]) -> schemas.BuyerComplaintOut:
+    _too_many(uploads)
+    _buyer_complaint(session, buyer_id, complaint_id)
+    c = _lock(session, complaint_id)
+    if c.status not in UNFINISHED:
+        raise _status_conflict(c.status)
+    now = clock.now()
+    _save_files(session, c, uploads, EvidenceBy.BUYER, now)
+    old = c.status
+    if c.status == S.NEED_EVIDENCE.value:
+        c.status = S.OPEN.value
+    record(session, Actor.buyer(buyer_id), "COMPLAINT", complaint_id, "EVIDENCE_ADD",
+           old={"status": old}, new={"status": c.status, "files": len(uploads)})
+    notify("STAFF", c.assigned_to, "COMPLAINT_EVIDENCE_ADDED", {"complaint_id": complaint_id})
+    return buyer_out(session, c)
+
+
+def _close(session: Session, c: Complaint, actor: Actor, action: str, reason: str, now: datetime) -> None:
+    old = c.status
+    c.status, c.resolution, c.resolved_at = S.CLOSED.value, reason, now
+    session.flush()
+    record(session, actor, "COMPLAINT", c.complaint_id, action, old={"status": old}, new={"status": c.status}, reason=reason)
+
+
+def withdraw(session: Session, buyer_id: int, complaint_id: int) -> schemas.BuyerComplaintOut:
+    _buyer_complaint(session, buyer_id, complaint_id)
+    c = _lock(session, complaint_id)
+    if c.status not in UNFINISHED:
+        raise _status_conflict(c.status)
+    _close(session, c, Actor.buyer(buyer_id), "WITHDRAW", "Người mua rút khiếu nại", clock.now())
+    notify("STAFF", c.assigned_to, "COMPLAINT_WITHDRAWN", {"complaint_id": complaint_id})
+    return buyer_out(session, c)
+
+
+# --- seller ------------------------------------------------------------------------------------------------
+
+def _seller_complaint(session: Session, seller_id: int, complaint_id: int) -> Complaint:
+    c = session.get(Complaint, complaint_id)
+    if c is None or session.get(ShopOrder, c.shop_order_id).seller_id != seller_id:
+        raise _not_found()
+    return c
+
+
+def list_for_seller(session: Session, seller_id: int, status: str | None) -> list[schemas.SellerComplaintOut]:
+    stmt = (select(Complaint).join(ShopOrder, ShopOrder.shop_order_id == Complaint.shop_order_id)
+            .where(ShopOrder.seller_id == seller_id).order_by(Complaint.complaint_id.desc()))
+    if status:
+        stmt = stmt.where(Complaint.status == status)
+    return [seller_out(session, c) for c in session.scalars(stmt)]
+
+
+def get_for_seller(session: Session, seller_id: int, complaint_id: int) -> schemas.SellerComplaintOut:
+    return seller_out(session, _seller_complaint(session, seller_id, complaint_id))
+
+
+def explain(session: Session, seller_id: int, complaint_id: int, explanation: str,
+            uploads: list[storage.IncomingFile]) -> schemas.SellerComplaintOut:
+    _too_many(uploads)
+    _seller_complaint(session, seller_id, complaint_id)
+    c = _lock(session, complaint_id)
+    if c.status != S.AWAITING_SELLER.value:
+        raise _status_conflict(c.status)
+    now = clock.now()
+    c.seller_explanation, c.status = explanation, S.OPEN.value
+    _save_files(session, c, uploads, EvidenceBy.SELLER, now)
+    record(session, Actor.seller(seller_id), "COMPLAINT", complaint_id, "EXPLAIN",
+           old={"status": S.AWAITING_SELLER.value}, new={"status": c.status, "files": len(uploads)})
+    notify("STAFF", c.assigned_to, "COMPLAINT_SELLER_EXPLAINED", {"complaint_id": complaint_id})
+    return seller_out(session, c)
+
+
+# --- staff -------------------------------------------------------------------------------------------------
+
+def queue(session: Session, staff_id: int, status: str | None, assigned: str, seller_id: int | None,
+          product_id: int | None) -> list[schemas.StaffQueueItem]:
+    stmt = (select(Complaint, ShopOrder.seller_id).join(ShopOrder, ShopOrder.shop_order_id == Complaint.shop_order_id)
+            .order_by(Complaint.complaint_id))
+    if status:
+        stmt = stmt.where(Complaint.status == status)
+    if assigned == "ME":
+        stmt = stmt.where(Complaint.assigned_to == staff_id)
+    elif assigned == "NONE":
+        stmt = stmt.where(Complaint.assigned_to.is_(None))
+    if seller_id is not None:
+        stmt = stmt.where(ShopOrder.seller_id == seller_id)
+    if product_id is not None:
+        stmt = stmt.where(exists().where(OrderLine.line_id == Complaint.line_id, OrderLine.version_id == ProductVersion.version_id,
+                                         ProductVersion.product_id == product_id))
+    return [schemas.StaffQueueItem(complaint_id=c.complaint_id, tracking_code=c.tracking_code, shop_order_id=c.shop_order_id,
+                                   seller_id=sid, issue_type=c.issue_type, status=c.status, verification=c.verification,
+                                   assigned_to=c.assigned_to, submitted_at=c.submitted_at)
+            for c, sid in session.execute(stmt)]
+
+
+def get_for_staff(session: Session, complaint_id: int) -> schemas.StaffComplaintOut:
+    c = session.get(Complaint, complaint_id)
+    if c is None:
+        raise _not_found()
+    return staff_out(session, c)
+
+
+def claim(session: Session, staff_id: int, complaint_id: int) -> schemas.StaffComplaintOut:
+    c = _lock(session, complaint_id)
+    if c.status not in UNFINISHED:
+        raise _status_conflict(c.status)
+    if c.assigned_to is None:
+        c.assigned_to = staff_id
+        record(session, Actor.staff(staff_id), "COMPLAINT", complaint_id, "CLAIM", new={"assigned_to": staff_id})
+    elif c.assigned_to != staff_id:
+        raise Conflict("COMPLAINT_ASSIGNED", "Khiếu nại đã được nhân viên khác nhận.")
+    return staff_out(session, c)
+
+
+def _step(session: Session, staff_id: int, complaint_id: int, action: str, sources: set[str], target: str,
+          reason: str | None, **fields) -> Complaint:
+    """The assignee moves the complaint from one of `sources` to `target`; everyone else gets NOT_ASSIGNEE."""
+    c = _lock(session, complaint_id)
+    if c.assigned_to != staff_id:
+        raise Conflict("NOT_ASSIGNEE", "Chỉ nhân viên đang phụ trách khiếu nại này mới thao tác được.")
+    if c.status not in sources:
+        raise _status_conflict(c.status)
+    old = c.status
+    c.status = target
+    for name, value in fields.items():
+        setattr(c, name, value)
+    session.flush()
+    record(session, Actor.staff(staff_id), "COMPLAINT", complaint_id, action, old={"status": old},
+           new={"status": target, **fields}, reason=reason)
+    return c
+
+
+def _buyer_id(session: Session, c: Complaint) -> int:
+    return session.get(Order, session.get(ShopOrder, c.shop_order_id).order_id).buyer_id
+
+
+def request_evidence(session: Session, staff_id: int, complaint_id: int, note: str) -> schemas.StaffComplaintOut:
+    c = _step(session, staff_id, complaint_id, "REQUEST_EVIDENCE", {S.OPEN.value}, S.NEED_EVIDENCE.value, note)
+    notify("BUYER", _buyer_id(session, c), "COMPLAINT_NEED_EVIDENCE", {"complaint_id": complaint_id, "note": note})
+    return staff_out(session, c)
+
+
+def ask_seller(session: Session, staff_id: int, complaint_id: int, note: str) -> schemas.StaffComplaintOut:
+    c = _step(session, staff_id, complaint_id, "ASK_SELLER", {S.OPEN.value}, S.AWAITING_SELLER.value, note)
+    notify("SELLER", session.get(ShopOrder, c.shop_order_id).seller_id, "COMPLAINT_SELLER_ASKED",
+           {"complaint_id": complaint_id, "note": note})
+    return staff_out(session, c)
+
+
+def escalate(session: Session, staff_id: int, complaint_id: int, note: str) -> schemas.StaffComplaintOut:
+    c = _step(session, staff_id, complaint_id, "ESCALATE", {S.OPEN.value}, S.ESCALATED.value, note)
+    return staff_out(session, c)
+
+
+def resume(session: Session, staff_id: int, complaint_id: int, note: str) -> schemas.StaffComplaintOut:
+    """The buyer or the seller never answered: the assignee puts the case back to OPEN."""
+    c = _step(session, staff_id, complaint_id, "RESUME", {S.NEED_EVIDENCE.value, S.AWAITING_SELLER.value}, S.OPEN.value, note)
+    return staff_out(session, c)
+
+
+def resolve(session: Session, staff_id: int, complaint_id: int, verification: str, resolution: str) -> schemas.StaffComplaintOut:
+    c = _step(session, staff_id, complaint_id, "RESOLVE", {S.OPEN.value, S.ESCALATED.value}, S.RESOLVED.value, resolution,
+              verification=verification, resolution=resolution, resolved_at=clock.now())
+    notify("BUYER", _buyer_id(session, c), "COMPLAINT_RESOLVED", {"complaint_id": complaint_id, "verification": verification})
+    notify("SELLER", session.get(ShopOrder, c.shop_order_id).seller_id, "COMPLAINT_RESOLVED", {"complaint_id": complaint_id})
+    return staff_out(session, c)
+
+
+def close(session: Session, staff_id: int, complaint_id: int, reason: str) -> schemas.StaffComplaintOut:
+    c = _step(session, staff_id, complaint_id, "CLOSE", UNFINISHED, S.CLOSED.value, reason, resolution=reason,
+              resolved_at=clock.now())
+    notify("BUYER", _buyer_id(session, c), "COMPLAINT_CLOSED", {"complaint_id": complaint_id})
+    return staff_out(session, c)
+
+
+# --- evidence files ----------------------------------------------------------------------------------------
+
+def evidence_path(session: Session, kind: str, account_id: int, evidence_id: int):
+    """The stored file of an evidence row for its buyer or its shop; anyone else sees "not found"."""
+    e = session.get(ComplaintEvidence, evidence_id)
+    missing = NotFound("EVIDENCE_NOT_FOUND", "Không tìm thấy tệp bằng chứng.")
+    if e is None:
+        raise missing
+    so = session.get(ShopOrder, session.get(Complaint, e.complaint_id).shop_order_id)
+    if kind == "BUYER" and session.get(Order, so.order_id).buyer_id != account_id:
+        raise missing
+    if kind == "SELLER" and so.seller_id != account_id:
+        raise missing
+    if kind == "STAFF":
+        record(session, Actor.staff(account_id), "COMPLAINT_EVIDENCE", evidence_id, "DOWNLOAD_FILE",
+               new={"complaint_id": e.complaint_id})
+    return storage.resolve(e.file_url)

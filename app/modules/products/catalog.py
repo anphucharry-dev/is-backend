@@ -22,6 +22,7 @@ from app.models import (
 )
 from app.models.enums import AvoidStatus, CheckStatus, DietType, ReviewStatus, SellingStatus, VersionDecisionType
 from app.modules.products import rules, schemas
+from app.modules.reviews import service as reviews
 
 COLLATION = "utf8mb4_0900_ai_ci"  # case- and accent-insensitive; "đ" sorts and compares as "d"
 
@@ -176,6 +177,7 @@ def detail(session: Session, product_id: int) -> schemas.CatalogDetail:
         .where(VersionAvoidStatus.version_id == version.version_id).order_by(AvoidItem.avoid_item_id)).all()
     images = session.execute(select(VersionImage.image_id, VersionImage.face)
                              .where(VersionImage.version_id == version.version_id).order_by(VersionImage.image_id)).all()
+    review_average, review_count = reviews.summary(session, product_id)
     return schemas.CatalogDetail(
         **_item_fields(session, product, version, approved_at),
         manufacturer=version.manufacturer, origin=version.origin, barcode=version.barcode,
@@ -183,6 +185,7 @@ def detail(session: Session, product_id: int) -> schemas.CatalogDetail:
         storage_instructions=version.storage_instructions,
         earliest_expiry_date=min(b.expiry_date for b in sellable),
         available_quantity=sum(rules.available(b, reserved.get(b.batch_id, 0)) for b in sellable),
+        review_average=review_average, review_count=review_count,
         verified_documents=[{"type_name": t, "issuer": i, "expiry_date": e, "checked_at": c} for t, i, e, c in docs],
         avoid_statuses=[{"avoid_item_id": a, "item_name": n, "is_animal_product": an, "status": s} for a, n, an, s in statuses],
         images=[{"image_id": i, "face": f} for i, f in images])

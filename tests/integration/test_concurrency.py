@@ -295,3 +295,52 @@ def test_buyer_cancel_and_shop_reject_at_once_only_one_wins(client, session, fak
     assert session.get(ShopOrder, p["so1"]).status in ("CANCELLED", "REJECTED")
     assert set(session.scalars(select(StockReservation.status).join(OrderLine, OrderLine.line_id == StockReservation.line_id)
                                .where(OrderLine.shop_order_id == p["so1"]))) == {"RELEASED"}
+
+
+# --- M6a: complaint rows are locked before their status is read --------------------------------------
+
+def _complaint_case(demo_client, session, fake_ocr):
+    from app.models import Buyer, Staff
+    from tests.support_factories import claim, complain, delivered, support
+
+    p = delivered(demo_client, session, fake_ocr)
+    cid = complain(demo_client, p["hb"], p["so1"]).json()["complaint_id"]
+    claim(demo_client, support(demo_client, session), cid)
+    return (p, cid, session.scalar(select(Buyer.buyer_id)),
+            session.scalar(select(Staff.staff_id).where(Staff.email == "sp@san.vn")))
+
+
+def test_buyer_withdraw_and_staff_resolve_at_once_only_one_wins(demo_client, session, fake_ocr, monkeypatch):
+    from app.models import AuditLog, Complaint
+    from app.modules.complaints import service as complaints
+
+    _, cid, buyer_id, staff_id = _complaint_case(demo_client, session, fake_ocr)
+    real_now = clock.now
+    monkeypatch.setattr(clock, "now", lambda: (time.sleep(0.3), real_now())[1])
+    results = _run_together(2, lambda s, i: complaints.withdraw(s, buyer_id, cid) if i == 0
+                            else complaints.resolve(s, staff_id, cid, "CONFIRMED", "Đã xác minh"))
+
+    assert sum(isinstance(r, AppError) for r in results) == 1, results
+    assert next(r for r in results if isinstance(r, AppError)).code == "COMPLAINT_STATUS_CONFLICT"
+    session.expire_all()
+    assert session.get(Complaint, cid).status in ("CLOSED", "RESOLVED")
+    assert session.scalar(select(func.count()).select_from(AuditLog).where(
+        AuditLog.entity_name == "COMPLAINT", AuditLog.action.in_(("WITHDRAW", "RESOLVE")))) == 1
+
+
+def test_two_complaints_for_the_same_order_at_once_only_one_is_saved(demo_client, session, fake_ocr, monkeypatch):
+    from app.models import Complaint
+    from app.modules.complaints import service as complaints
+    from tests.support_factories import delivered
+
+    p = delivered(demo_client, session, fake_ocr)
+    from app.models import Buyer
+    buyer_id = session.scalar(select(Buyer.buyer_id))
+    real_now = clock.now
+    monkeypatch.setattr(clock, "now", lambda: (time.sleep(0.3), real_now())[1])
+    results = _run_together(2, lambda s, i: complaints.submit(s, buyer_id, p["so1"], None, "DAMAGED", "Hộp móp", []))
+
+    assert sum(isinstance(r, AppError) for r in results) == 1, results
+    assert next(r for r in results if isinstance(r, AppError)).code == "COMPLAINT_EXISTS"
+    session.expire_all()
+    assert session.scalar(select(func.count()).select_from(Complaint)) == 1
