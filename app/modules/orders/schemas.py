@@ -112,6 +112,17 @@ class ShipmentOut(BaseModel):
     events: list[EventOut]
 
 
+class RefundOut(BaseModel):
+    refund_id: int
+    shop_order_id: int
+    complaint_id: int | None
+    amount: int
+    reason: str
+    status: Literal["UNDER_REVIEW", "ESCALATED", "APPROVED", "REJECTED", "COMPLETED", "FAILED"]
+    opened_at: ApiDateTime
+    decided_at: ApiDateTime | None
+
+
 class ShopOrderOut(BaseModel):
     shop_order_id: int = Field(description="Mã đơn hiển thị cho người dùng")
     seller_id: int
@@ -126,6 +137,7 @@ class ShopOrderOut(BaseModel):
     reject_reason: str | None = None
     shipments: list[ShipmentOut] = Field(default_factory=list, description="Vận đơn và các mốc giao hàng (UC08)")
     latest_milestone: EventOut | None = Field(None, description="Mốc mới nhất theo event_time")
+    refunds: list[RefundOut] = Field(default_factory=list, description="Các yêu cầu hoàn tiền của đơn shop này (UC15)")
 
 
 class OrderOut(BaseModel):

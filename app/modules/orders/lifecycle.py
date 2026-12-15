@@ -23,6 +23,12 @@ def lock_charges(session: Session, order_id: int) -> list[PaymentTxn]:
         .order_by(PaymentTxn.txn_id).with_for_update().execution_options(populate_existing=True)))
 
 
+def lock_txns(session: Session, order_id: int) -> list[PaymentTxn]:
+    """Every PAYMENT_TXN of the order (charges and refund payouts) in one fixed order, for refund writes."""
+    return list(session.scalars(select(PaymentTxn).where(PaymentTxn.order_id == order_id).order_by(PaymentTxn.txn_id)
+                                .with_for_update().execution_options(populate_existing=True)))
+
+
 def lock_shop_orders(session: Session, order_id: int) -> list[ShopOrder]:
     return list(session.scalars(
         select(ShopOrder).where(ShopOrder.order_id == order_id).order_by(ShopOrder.shop_order_id)
@@ -53,6 +59,16 @@ def included_in_charge(session: Session, txn: PaymentTxn, shop_orders: list[Shop
             AuditLog.entity_name == "SHOP_ORDER", AuditLog.action.in_(("CANCEL", "REJECT")), AuditLog.log_id < created,
             AuditLog.entity_id.in_([str(so.shop_order_id) for so in shop_orders])))}
     return [so for so in shop_orders if so.shop_order_id not in closed_before]
+
+
+def needs_check(session: Session, txn: PaymentTxn, why: str) -> None:
+    """A gateway answer that does not add up: kept for staff to settle (#49, reconciliation)."""
+    import logging
+
+    txn.result_status = ResultStatus.NEEDS_CHECK.value
+    session.flush()
+    logging.getLogger(__name__).warning("payment %s NEEDS_CHECK: %s", txn.request_ref, why)
+    record(session, Actor.system(), "PAYMENT_TXN", txn.txn_id, "NEEDS_CHECK", reason=why)
 
 
 def open_refund(session: Session, order: Order, so: ShopOrder, reason: str, now: datetime) -> bool:

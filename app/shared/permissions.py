@@ -28,6 +28,17 @@ def require_permission(session: Session, staff_id: int, code: str) -> None:
         raise Forbidden("PERMISSION_DENIED", "Bạn không có quyền thực hiện thao tác này.", {"permission": code})
 
 
+def has_permission(session: Session, staff_id: int, code: str) -> bool:
+    return bool(_grants(session, staff_id, code))
+
+
+def has_role(session: Session, staff_id: int, role_name: str) -> bool:
+    return bool(session.scalar(
+        select(Role.role_id).join(StaffRole, StaffRole.role_id == Role.role_id)
+        .join(Staff, Staff.staff_id == StaffRole.staff_id)
+        .where(StaffRole.staff_id == staff_id, Role.role_name == role_name, Staff.is_active.is_(True))))
+
+
 def permission_limit(session: Session, staff_id: int, code: str) -> Decimal | None:
     """Authority limit across all the staff member's roles; NULL (no limit) wins over any amount."""
     grants = _grants(session, staff_id, code)

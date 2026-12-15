@@ -239,3 +239,16 @@ class EvidenceBy(_S):
     BUYER = "BUYER"
     SELLER = "SELLER"
     STAFF = "STAFF"
+
+
+class MeasureAction(_S):
+    HIDE_PRODUCT = "HIDE_PRODUCT"
+    LOCK_BATCH = "LOCK_BATCH"
+
+
+class MeasureStatus(_S):
+    PROPOSED = "PROPOSED"
+    ESCALATED = "ESCALATED"
+    APPLIED = "APPLIED"
+    REJECTED = "REJECTED"
+    LIFTED = "LIFTED"

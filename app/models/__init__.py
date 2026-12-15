@@ -34,10 +34,10 @@ from app.models.sellers import (
     SellerDecision,
     SellerScope,
 )
-from app.models.support import Complaint, ComplaintEvidence, ProductReview
+from app.models.support import Complaint, ComplaintEvidence, Measure, ProductReview
 
 __all__ = [
-    "Complaint", "ComplaintEvidence", "ProductReview",
+    "Complaint", "ComplaintEvidence", "Measure", "ProductReview",
     "CartItem", "DeliveryQuote", "Order", "OrderLine", "PaymentTxn", "Refund", "Shipment", "ShipmentEvent", "ShopOrder",
     "Address", "AuditLog", "AvoidItem", "Base", "Batch", "Buyer", "Category", "Document", "DocumentType",
     "OcrField", "Permission", "Product", "ProductVersion", "RequiredDocument", "Role", "RolePermission", "Seller",

@@ -138,6 +138,15 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "NOT_ASSIGNEE": (409, "Chỉ nhân viên đang phụ trách khiếu nại này mới thao tác được."),
     "TOO_MANY_FILES": (422, "Mỗi lần gửi tối đa 5 tệp."),
     "EVIDENCE_NOT_FOUND": (404, "Không tìm thấy tệp bằng chứng."),
+    # refunds, reconciliation and measures (app/modules/refunds, payments/reconcile, measures)
+    "REFUND_NOT_FOUND": (404, "Không tìm thấy yêu cầu hoàn tiền."),
+    "REFUND_STATUS_CONFLICT": (409, "Trạng thái hiện tại của yêu cầu hoàn tiền không cho phép thao tác này."),
+    "REFUND_EXCEEDS_COLLECTED": (409, "Số tiền hoàn vượt quá số tiền đã thu của đơn shop này trừ các khoản đã hoàn."),
+    "PAYMENT_NOT_RECONCILABLE": (409, "Giao dịch này không ở trạng thái cần kiểm tra."),
+    "DUPLICATE_PAYMENT": (409, "Đơn đã có một khoản thanh toán thành công khác; chỉ đánh dấu thất bại và hoàn tiền ở cổng thanh toán."),
+    "MEASURE_NOT_FOUND": (404, "Không tìm thấy biện pháp."),
+    "MEASURE_STATUS_CONFLICT": (409, "Trạng thái hiện tại của biện pháp không cho phép thao tác này."),
+    "MEASURE_EXISTS": (409, "Sản phẩm hoặc lô này đã có một biện pháp đang hiệu lực hoặc chờ quyết định."),
 }
 
 # Errors of the auth dependencies in app/modules/auth/deps.py, per account kind.

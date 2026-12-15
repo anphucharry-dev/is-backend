@@ -28,6 +28,7 @@ from app.models import (
     PaymentTxn,
     Product,
     ProductVersion,
+    Refund,
     Seller,
     ShopOrder,
     StockReservation,
@@ -335,6 +336,8 @@ def _shop_order_fields(session: Session, so: ShopOrder) -> dict:
             "shop_name": session.get(Seller, so.seller_id).shop_name, "status": so.status,
             "status_updated_at": so.status_updated_at, "cancelled_by": so.cancelled_by, "cancel_reason": so.cancel_reason, "delivery_fee": int(session.get(DeliveryQuote, so.quote_id).fee),
             "goods_total": sum(ln.unit_price * ln.quantity for ln in lines), "lines": lines,
+            "refunds": [refund_out(r) for r in session.scalars(
+                select(Refund).where(Refund.shop_order_id == so.shop_order_id).order_by(Refund.refund_id))],
             **fulfilment.tracking_fields(session, so)}
 
 
@@ -353,6 +356,12 @@ def order_out(session: Session, order: Order) -> schemas.OrderOut:
                             payment_status=payment_status(order, charges),
                             pay_before=order.placed_at + PAYMENT_WINDOW if online else None,
                             payments=[payment_out(t) for t in charges], shop_orders=shop_orders)
+
+
+def refund_out(r: Refund) -> schemas.RefundOut:
+    return schemas.RefundOut(refund_id=r.refund_id, shop_order_id=r.shop_order_id, complaint_id=r.complaint_id,
+                             amount=int(r.amount), reason=r.reason, status=r.status, opened_at=r.opened_at,
+                             decided_at=r.decided_at)
 
 
 def payment_out(txn: PaymentTxn, page: str | None = None) -> schemas.PaymentOut:

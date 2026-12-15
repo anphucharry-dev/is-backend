@@ -344,3 +344,23 @@ def test_two_complaints_for_the_same_order_at_once_only_one_is_saved(demo_client
     assert next(r for r in results if isinstance(r, AppError)).code == "COMPLAINT_EXISTS"
     session.expire_all()
     assert session.scalar(select(func.count()).select_from(Complaint)) == 1
+
+
+# --- M6b: refunds of one shop order are serialised by the ORDERS lock ----------------------------------
+
+def test_two_refunds_for_the_same_shop_order_at_once_cannot_exceed_what_was_collected(demo_client, session, fake_ocr, monkeypatch):
+    from app.models import Refund, Staff
+    from app.modules.refunds import service as refunds
+    from tests.refund_factories import case
+
+    c = case(demo_client, session, fake_ocr)
+    staff_id = session.scalar(select(Staff.staff_id).where(Staff.email == "sp@san.vn"))
+    half = c["total"] // 2 + 1000  # two of them are more than was collected
+    real_now = clock.now
+    monkeypatch.setattr(clock, "now", lambda: (time.sleep(0.3), real_now())[1])
+    results = _run_together(2, lambda s, i: refunds.open_from_complaint(s, staff_id, c["cid"], half, "Hoàn một phần"))
+
+    assert sum(isinstance(r, AppError) for r in results) == 1, results
+    assert next(r for r in results if isinstance(r, AppError)).code == "REFUND_EXCEEDS_COLLECTED"
+    session.expire_all()
+    assert session.scalar(select(func.count()).select_from(Refund)) == 1

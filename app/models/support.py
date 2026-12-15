@@ -1,4 +1,4 @@
-"""PRODUCT_REVIEW (UC14), COMPLAINT and COMPLAINT_EVIDENCE (UC09). MEASURE comes with M6b."""
+"""PRODUCT_REVIEW (UC14), COMPLAINT and COMPLAINT_EVIDENCE (UC09). MEASURE (UC16)."""
 
 from datetime import datetime
 
@@ -42,3 +42,19 @@ class ComplaintEvidence(Base):
     file_url: Mapped[str] = mapped_column(String(255))
     submitted_by: Mapped[str] = mapped_column(String(6))
     uploaded_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class Measure(Base):
+    __tablename__ = "measure"
+    measure_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    complaint_id: Mapped[int | None] = mapped_column(ForeignKey("complaint.complaint_id"))
+    action: Mapped[str] = mapped_column(String(12))
+    product_id: Mapped[int | None] = mapped_column(ForeignKey("product.product_id"))
+    batch_id: Mapped[int | None] = mapped_column(ForeignKey("batch.batch_id"))
+    proposed_by: Mapped[int] = mapped_column(ForeignKey("staff.staff_id"))
+    decided_by: Mapped[int | None] = mapped_column(ForeignKey("staff.staff_id"))
+    status: Mapped[str] = mapped_column(String(9))
+    reason: Mapped[str] = mapped_column(String(500))
+    proposed_at: Mapped[datetime] = mapped_column(DateTime)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime)
+    lifted_at: Mapped[datetime | None] = mapped_column(DateTime)

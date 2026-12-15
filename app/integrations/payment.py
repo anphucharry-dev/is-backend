@@ -31,10 +31,16 @@ class PaymentPage:
 class Gateway(Protocol):
     def create_payment(self, request_ref: str, amount: Decimal) -> PaymentPage: ...
 
+    def create_refund(self, request_ref: str, amount: Decimal) -> str: ...
+
 
 class SimulatedGateway:
     def create_payment(self, request_ref: str, amount: Decimal) -> PaymentPage:
         return PaymentPage(reference=f"SIM-PAY-{request_ref[:16]}")
+
+    def create_refund(self, request_ref: str, amount: Decimal) -> str:
+        """Asks the gateway to send the money back; the answer comes later as a signed callback."""
+        return f"SIM-REF-{request_ref[:16]}"
 
     @staticmethod
     def callback_body(request_ref: str, amount: Decimal, result: str) -> tuple[bytes, str]:
