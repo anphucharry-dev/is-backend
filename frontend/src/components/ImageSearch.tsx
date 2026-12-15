@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { api, messageOf } from '../api/client'
@@ -38,7 +39,7 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
       <div className="dialog-head">
         <h2 id="img-title">Tìm bằng ảnh</h2>
         <button type="button" className="icon-btn" aria-label="Đóng" onClick={() => dialog.current?.close()}>
-          ✕
+          <X size={20} aria-hidden />
         </button>
       </div>
       <p className="muted">Chụp mặt trước bao bì có mã vạch hoặc tên sản phẩm. Kết quả theo chế độ ăn và nguyên liệu bạn đang chọn.</p>
@@ -67,7 +68,7 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
         </div>
       )}
       {search.data && search.data.items.length > 0 && (
-        <div className="grid grid-2" onClick={() => dialog.current?.close()}>
+        <div className="grid grid-dialog" onClick={() => dialog.current?.close()}>
           {search.data.items.map((item) => (
             <ProductCard key={item.product_id} item={item} tag={search.data.matched_by ? TAGS[search.data.matched_by] : undefined} />
           ))}

@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { usePrefs } from '../auth/Prefs'
 import { api } from './client'
-import type { AvoidItemOut, BuyerOut, CartOut, CatalogDetail, CatalogPage, CategoryOut, ReviewPage } from './types'
+import type { AddressOut, AvoidItemOut, BuyerOut, CartOut, CatalogDetail, CatalogPage, CategoryOut, ReviewPage } from './types'
 
 const day = 24 * 60 * 60 * 1000
 
@@ -34,4 +34,9 @@ export function useMe() {
 export function useCart() {
   const { buyerToken } = useAuth()
   return useQuery({ queryKey: ['cart', buyerToken], queryFn: () => api<CartOut>('/buyers/me/cart', { token: buyerToken }), enabled: !!buyerToken })
+}
+
+export function useAddresses() {
+  const { buyerToken } = useAuth()
+  return useQuery({ queryKey: ['addresses', buyerToken], queryFn: () => api<AddressOut[]>('/buyers/me/addresses', { token: buyerToken }), enabled: !!buyerToken })
 }

@@ -10,7 +10,7 @@ export function Account() {
   if (me.isError) return <ErrorState error={me.error} retry={() => me.refetch()} />
   const b = me.data!
   return (
-    <section className="panel">
+    <section className="panel wrap">
       <h1>Tài khoản</h1>
       <dl className="facts wide">
         <dt>Họ và tên</dt>

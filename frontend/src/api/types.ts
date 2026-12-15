@@ -9,6 +9,7 @@ export type ReviewPage = S['ReviewPage']
 export type CategoryOut = S['CategoryOut']
 export type AvoidItemOut = S['AvoidItemOut']
 export type CartOut = S['CartOut']
+export type AddressOut = S['AddressOut']
 export type BuyerOut = S['BuyerOut']
 export type TokenOut = S['TokenOut']
 

@@ -1,25 +1,15 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { api, imageUrl, messageOf } from '../api/client'
+import { Link, useParams } from 'react-router-dom'
+import { imageUrl } from '../api/client'
 import { useProduct, useReviews } from '../api/hooks'
 import type { AvoidStatus, CatalogDetail } from '../api/types'
-import { useAuth } from '../auth/AuthContext'
+import { AddControl } from '../components/AddControl'
 import { DietBadge } from '../components/ProductCard'
+import { Stars } from '../components/Stars'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { day, STATUS_LABEL, vnd, when } from '../lib/format'
 
 const FACE: Record<string, string> = { FRONT: 'Mặt trước', INGREDIENTS: 'Thành phần', BARCODE: 'Mã vạch', OTHER: 'Khác' }
-
-function Stars({ value }: { value: number | null }) {
-  if (value === null) return <span className="muted">Chưa có đánh giá</span>
-  return (
-    <span className="stars" aria-label={`${value} trên 5 sao`}>
-      {'★'.repeat(Math.round(value))}
-      <span className="off">{'★'.repeat(5 - Math.round(value))}</span>
-    </span>
-  )
-}
 
 function Gallery({ product }: { product: CatalogDetail }) {
   const ordered = [...product.images].sort((a, b) => Number(b.face === 'FRONT') - Number(a.face === 'FRONT'))
@@ -27,8 +17,9 @@ function Gallery({ product }: { product: CatalogDetail }) {
   if (ordered.length === 0)
     return (
       <div className="gallery">
-        <div className="pimg tile large" style={{ background: '#DCEFD9' }}>
-          <span>{product.category.category_name}</span>
+        <div className="pimg large tile" style={{ background: '#DCEFD9' }}>
+          <b>{product.category.category_name}</b>
+          <span>{product.pack_size}</span>
         </div>
       </div>
     )
@@ -50,46 +41,11 @@ function Gallery({ product }: { product: CatalogDetail }) {
   )
 }
 
-function AddToCart({ product }: { product: CatalogDetail }) {
-  const { buyerToken } = useAuth()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const queries = useQueryClient()
-  const [quantity, setQuantity] = useState(1)
-  const max = Math.max(1, product.available_quantity)
-  const add = useMutation({
-    mutationFn: () => api(`/buyers/me/cart/items/${product.product_id}`, { method: 'PUT', token: buyerToken, json: { quantity } }),
-    onSuccess: () => queries.invalidateQueries({ queryKey: ['cart'] }),
-  })
-  function submit() {
-    if (!buyerToken) return navigate('/dang-nhap', { state: { from: location.pathname } })
-    add.mutate()
-  }
+function Buy({ product }: { product: CatalogDetail }) {
   if (product.available_quantity <= 0) return <p className="warn-box">Sản phẩm tạm hết hàng.</p>
   return (
     <div className="buy">
-      <div className="stepper" role="group" aria-label="Số lượng">
-        <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))} aria-label="Giảm">
-          −
-        </button>
-        <output>{quantity}</output>
-        <button type="button" onClick={() => setQuantity((q) => Math.min(max, q + 1))} aria-label="Tăng">
-          +
-        </button>
-      </div>
-      <button type="button" className="btn btn-primary" onClick={submit} disabled={add.isPending}>
-        {add.isPending ? 'Đang thêm…' : 'Thêm vào giỏ'}
-      </button>
-      {add.isSuccess && (
-        <span className="ok" role="status">
-          Đã thêm. <Link to="/gio-hang">Xem giỏ hàng</Link>
-        </span>
-      )}
-      {add.isError && (
-        <span className="err" role="alert">
-          {messageOf(add.error)}
-        </span>
-      )}
+      <AddControl productId={product.product_id} max={product.available_quantity} label="Thêm vào giỏ" />
     </div>
   )
 }
@@ -102,9 +58,11 @@ function Reviews({ id }: { id: number }) {
   const data = reviews.data!
   return (
     <>
-      <p className="review-sum">
-        <strong>{data.average === null ? '–' : data.average.toFixed(1)}</strong> <Stars value={data.average} /> <span className="muted">({data.count} đánh giá)</span>
-      </p>
+      {data.count > 0 && (
+        <p className="review-sum">
+          <strong>{data.average === null ? '–' : data.average.toFixed(1)}</strong> <Stars value={data.average} /> <span className="muted">{data.count} đánh giá</span>
+        </p>
+      )}
       {data.items.length === 0 && <Empty title="Chưa có đánh giá">Đánh giá chỉ đến từ người đã nhận hàng.</Empty>}
       <ul className="reviews">
         {data.items.map((r) => (
@@ -151,9 +109,13 @@ export function ProductPage() {
   const p = product.data!
   const statuses = [...p.avoid_statuses].sort((a, b) => Number(b.is_animal_product) - Number(a.is_animal_product) || a.item_name.localeCompare(b.item_name, 'vi'))
   return (
-    <article className="detail">
+    <article className="detail wrap">
       <nav className="crumbs" aria-label="Đường dẫn">
-        <Link to="/">Trang chủ</Link> / <Link to={`/tim-kiem?danh-muc=${p.category.category_id}`}>{p.category.category_name}</Link>
+        <Link to="/">Trang chủ</Link>
+        <span aria-hidden>/</span>
+        <Link to={`/tim-kiem?danh-muc=${p.category.category_id}`}>{p.category.category_name}</Link>
+        <span aria-hidden>/</span>
+        <span aria-current="page">{p.product_name}</span>
       </nav>
       <div className="detail-top">
         <Gallery product={p} />
@@ -166,7 +128,7 @@ export function ProductPage() {
             Bán bởi <strong>{p.shop.shop_name}</strong>
           </p>
           {p.may_contain.length > 0 && <p className="warn-box">Có thể chứa: {p.may_contain.join(', ')}</p>}
-          <AddToCart product={p} />
+          <Buy product={p} />
           <dl className="facts">
             <dt>Còn lại</dt>
             <dd>{p.available_quantity} sản phẩm</dd>

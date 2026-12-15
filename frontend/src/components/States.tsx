@@ -33,9 +33,9 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   )
 }
 
-export function ProductSkeletons({ count = 8 }: { count?: number }) {
+export function ProductSkeletons({ count = 8, row }: { count?: number; row?: boolean }) {
   return (
-    <div className="grid" aria-hidden>
+    <div className={row ? 'row' : 'grid'} aria-hidden>
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="card skeleton" />
       ))}

@@ -1,14 +1,22 @@
 const money = new Intl.NumberFormat('vi-VN')
-export const vnd = (amount: number) => `${money.format(amount)} ₫`
+/** 32000 -> "32.000đ" */
+export const vnd = (amount: number) => `${money.format(amount)}đ`
 
-const dateTime = new Intl.DateTimeFormat('vi-VN', {
-  timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+const parts = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 })
-const dateOnly = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' })
+function pick(date: Date) {
+  const p = Object.fromEntries(parts.formatToParts(date).map((x) => [x.type, x.value]))
+  return { d: `${p.day}/${p.month}/${p.year}`, t: `${p.hour}:${p.minute}` }
+}
 
-/** Times from the API carry +07:00; they are shown in Vietnam time whatever the browser's zone. */
-export const when = (iso: string) => dateTime.format(new Date(iso))
-export const day = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? dateOnly.format(new Date(`${iso}T00:00:00+07:00`)) : dateOnly.format(new Date(iso)))
+/** Times from the API carry +07:00; they are shown as dd/MM/yyyy HH:mm in Vietnam time whatever the browser's zone. */
+export const when = (iso: string) => {
+  const { d, t } = pick(new Date(iso))
+  return `${d} ${t}`
+}
+/** dd/MM/yyyy; a bare date (no time) is read as a Vietnam calendar day. */
+export const day = (iso: string) => pick(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T00:00:00+07:00`) : new Date(iso)).d
 
 export const DIET_LABEL: Record<string, string> = {
   VEGAN: 'Thuần chay',
@@ -21,3 +29,9 @@ export const STATUS_LABEL: Record<string, string> = {
   PRESENT: 'Có',
   UNKNOWN: 'Chưa rõ',
 }
+
+export const SORT_LABEL = (hasQuery: boolean): { value: string; label: string }[] => [
+  { value: 'relevance', label: hasQuery ? 'Phù hợp nhất' : 'Mới nhất' },
+  { value: 'price_asc', label: 'Giá tăng dần' },
+  { value: 'price_desc', label: 'Giá giảm dần' },
+]
