@@ -45,6 +45,20 @@ Các test khác không gọi Tesseract; chúng dùng bộ OCR giả (`tests/fake
 ```
 Tài liệu API: http://127.0.0.1:8000/docs
 
+## Giao diện web (frontend)
+
+`frontend/` là giao diện khách hàng và người bán (React + Vite + TypeScript, tiếng Việt, thương hiệu tạm "Sàn Chay"). Cần Node.js LTS. Hiện có mốc F1: duyệt sản phẩm, tìm bằng chữ và bằng ảnh, lọc chế độ ăn, đăng ký/đăng nhập.
+
+```powershell
+.venv\Scripts\python -m uvicorn app.main:app
+```
+```powershell
+cd frontend; npm install; npm run dev
+```
+Mở http://localhost:5173. Địa chỉ API đặt bằng `VITE_API_URL` (xem `frontend/.env.example`, mặc định http://localhost:8000). Bật `DEMO_MODE=true` ở backend nếu cần các route `/demo/*`.
+
+Khi API đổi: `npm run gen:api` (trong `frontend/`) sinh lại kiểu từ `docs/openapi.json` và bảng thông báo lỗi tiếng Việt theo `error.code` (`scripts/export_error_messages.py`). Khu quản trị (moderator/admin) chưa có giao diện: đăng nhập tab "Nhân viên" chỉ hiện "Khu quản trị đang xây dựng".
+
 ## Dữ liệu demo
 
 `scripts/load_demo_data.py` nạp 5 nhà bán và 42 sản phẩm mô phỏng (`docs/demo-data`) **chỉ qua API**, theo đúng thứ tự người dùng thật làm. Backend phải đang chạy, đã nạp seed (`db/seed`), và đã có sẵn một moderator tạo bằng `app.cli create-staff`. Mật khẩu chỉ đặt trong biến môi trường, không ghi vào file:
