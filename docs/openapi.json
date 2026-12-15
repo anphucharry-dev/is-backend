@@ -13149,6 +13149,14 @@
             },
             "type": "array",
             "title": "Evidence"
+          },
+          "staff_notes": {
+            "items": {
+              "$ref": "#/components/schemas/StaffNoteOut"
+            },
+            "type": "array",
+            "title": "Staff Notes",
+            "description": "Ghi chú của nhân viên gửi riêng cho bên này, mới nhất trước (đọc từ nhật ký; không có cột riêng)"
           }
         },
         "type": "object",
@@ -13164,7 +13172,8 @@
           "resolution",
           "submitted_at",
           "resolved_at",
-          "evidence"
+          "evidence",
+          "staff_notes"
         ],
         "title": "BuyerComplaintOut"
       },
@@ -15601,6 +15610,14 @@
             "type": "array",
             "title": "Evidence"
           },
+          "staff_notes": {
+            "items": {
+              "$ref": "#/components/schemas/StaffNoteOut"
+            },
+            "type": "array",
+            "title": "Staff Notes",
+            "description": "Ghi chú của nhân viên gửi riêng cho bên này, mới nhất trước (đọc từ nhật ký; không có cột riêng)"
+          },
           "seller_explanation": {
             "anyOf": [
               {
@@ -15627,6 +15644,7 @@
           "submitted_at",
           "resolved_at",
           "evidence",
+          "staff_notes",
           "seller_explanation"
         ],
         "title": "SellerComplaintOut",
@@ -16324,6 +16342,14 @@
             "type": "array",
             "title": "Evidence"
           },
+          "staff_notes": {
+            "items": {
+              "$ref": "#/components/schemas/StaffNoteOut"
+            },
+            "type": "array",
+            "title": "Staff Notes",
+            "description": "Ghi chú của nhân viên gửi riêng cho bên này, mới nhất trước (đọc từ nhật ký; không có cột riêng)"
+          },
           "seller_explanation": {
             "anyOf": [
               {
@@ -16384,6 +16410,7 @@
           "submitted_at",
           "resolved_at",
           "evidence",
+          "staff_notes",
           "seller_explanation",
           "buyer_id",
           "seller_id",
@@ -16431,6 +16458,31 @@
           "permissions"
         ],
         "title": "StaffMeOut"
+      },
+      "StaffNoteOut": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action",
+            "description": "REQUEST_EVIDENCE (cho người mua), ASK_SELLER (cho shop); nhân viên còn thấy ESCALATE và RESUME"
+          },
+          "logged_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Logged At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "note",
+          "action",
+          "logged_at"
+        ],
+        "title": "StaffNoteOut"
       },
       "StaffQueueItem": {
         "properties": {

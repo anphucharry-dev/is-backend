@@ -47,6 +47,12 @@ class EvidenceOut(BaseModel):
     uploaded_at: ApiDateTime
 
 
+class StaffNoteOut(BaseModel):
+    note: str
+    action: str = Field(description="REQUEST_EVIDENCE (cho người mua), ASK_SELLER (cho shop); nhân viên còn thấy ESCALATE và RESUME")
+    logged_at: ApiDateTime
+
+
 class BuyerComplaintOut(BaseModel):
     complaint_id: int
     tracking_code: str
@@ -60,6 +66,8 @@ class BuyerComplaintOut(BaseModel):
     submitted_at: ApiDateTime
     resolved_at: ApiDateTime | None
     evidence: list[EvidenceOut]
+    staff_notes: list[StaffNoteOut] = Field(
+        description="Ghi chú của nhân viên gửi riêng cho bên này, mới nhất trước (đọc từ nhật ký; không có cột riêng)")
 
 
 class SellerComplaintOut(BuyerComplaintOut):

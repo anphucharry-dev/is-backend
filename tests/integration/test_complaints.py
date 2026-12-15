@@ -374,3 +374,41 @@ def test_evidence_path_cannot_leave_the_upload_folder(demo_client, session, fake
         session.commit()
         r = demo_client.get(f"/complaint-evidence/{ev}/file", headers=p["hb"])
         assert r.status_code == 404 and r.json()["error"]["code"] == "FILE_NOT_FOUND", bad
+
+
+# --- staff notes addressed to a party (read from AUDIT_LOG; the ERD has no column) -----------------------
+
+def _notes_case(demo_client, session, fake_ocr):
+    p, c = _make(demo_client, session, fake_ocr)
+    cid = c["complaint_id"]
+    sp = support(demo_client, session)
+    claim(demo_client, sp, cid)
+    act(demo_client, sp, cid, "request-evidence", note="Chụp rõ tem nhãn")
+    act(demo_client, sp, cid, "resume", note="NỘI BỘ: người mua chưa trả lời")
+    act(demo_client, sp, cid, "ask-seller", note="Giải trình lô L1")
+    act(demo_client, sp, cid, "resume", note="NỘI BỘ: shop chưa trả lời")
+    act(demo_client, sp, cid, "request-evidence", note="Chụp thêm mặt sau")
+    act(demo_client, sp, cid, "resume", note="NỘI BỘ: vẫn chưa có")
+    act(demo_client, sp, cid, "escalate", note="NỘI BỘ: chuyển quản trị")
+    return p, cid, sp
+
+
+def test_buyer_sees_only_the_request_evidence_notes_newest_first(demo_client, session, fake_ocr):
+    p, cid, _ = _notes_case(demo_client, session, fake_ocr)
+    body = demo_client.get(f"/buyers/me/complaints/{cid}", headers=p["hb"]).json()
+    assert [n["note"] for n in body["staff_notes"]] == ["Chụp thêm mặt sau", "Chụp rõ tem nhãn"]
+    assert all(n["logged_at"].endswith("+07:00") for n in body["staff_notes"])
+    assert "NỘI BỘ" not in str(body) and "Giải trình lô" not in str(body)
+    assert [n["note"] for n in demo_client.get("/buyers/me/complaints", headers=p["hb"]).json()[0]["staff_notes"]] == \
+        ["Chụp thêm mặt sau", "Chụp rõ tem nhãn"]
+
+
+def test_seller_sees_only_the_ask_seller_notes_and_staff_see_all(demo_client, session, fake_ocr):
+    p, cid, sp = _notes_case(demo_client, session, fake_ocr)
+    body = demo_client.get(f"/sellers/me/complaints/{cid}", headers=p["h1"]).json()
+    assert [n["note"] for n in body["staff_notes"]] == ["Giải trình lô L1"]
+    assert body["staff_notes"][0]["logged_at"].endswith("+07:00")
+    assert "NỘI BỘ" not in str(body) and "Chụp" not in str(body)
+    staff_body = demo_client.get(f"/staff/complaints/{cid}", headers=sp).json()
+    assert [n["action"] for n in staff_body["staff_notes"]] == [
+        "ESCALATE", "RESUME", "REQUEST_EVIDENCE", "RESUME", "ASK_SELLER", "RESUME", "REQUEST_EVIDENCE"]

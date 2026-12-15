@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core import clock
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import (
+    AuditLog,
     Complaint,
     ComplaintEvidence,
     Order,
@@ -65,19 +66,32 @@ def _evidence(session: Session, complaint_id: int) -> list[schemas.EvidenceOut]:
     return [schemas.EvidenceOut(evidence_id=e.evidence_id, submitted_by=e.submitted_by, uploaded_at=e.uploaded_at) for e in rows]
 
 
-def _common(session: Session, c: Complaint) -> dict:
+_NOTE_ACTIONS = {"BUYER": ("REQUEST_EVIDENCE",), "SELLER": ("ASK_SELLER",),
+                 "STAFF": ("REQUEST_EVIDENCE", "ASK_SELLER", "ESCALATE", "RESUME")}
+
+
+def _notes(session: Session, complaint_id: int, audience: str) -> list[schemas.StaffNoteOut]:
+    """Staff notes for one audience, newest first. The ERD has no column for them, so they are read from
+    AUDIT_LOG; escalate and resume notes are internal and only staff see them."""
+    rows = session.execute(select(AuditLog.reason, AuditLog.action, AuditLog.logged_at).where(
+        AuditLog.entity_name == "COMPLAINT", AuditLog.entity_id == str(complaint_id),
+        AuditLog.action.in_(_NOTE_ACTIONS[audience])).order_by(AuditLog.log_id.desc()))
+    return [schemas.StaffNoteOut(note=r or "", action=a, logged_at=t) for r, a, t in rows]
+
+
+def _common(session: Session, c: Complaint, audience: str) -> dict:
     return dict(complaint_id=c.complaint_id, tracking_code=c.tracking_code, shop_order_id=c.shop_order_id, line_id=c.line_id,
                 issue_type=c.issue_type, description=c.description, status=c.status, verification=c.verification,
                 resolution=c.resolution, submitted_at=c.submitted_at, resolved_at=c.resolved_at,
-                evidence=_evidence(session, c.complaint_id))
+                evidence=_evidence(session, c.complaint_id), staff_notes=_notes(session, c.complaint_id, audience))
 
 
 def buyer_out(session: Session, c: Complaint) -> schemas.BuyerComplaintOut:
-    return schemas.BuyerComplaintOut(**_common(session, c))
+    return schemas.BuyerComplaintOut(**_common(session, c, "BUYER"))
 
 
 def seller_out(session: Session, c: Complaint) -> schemas.SellerComplaintOut:
-    return schemas.SellerComplaintOut(**_common(session, c), seller_explanation=c.seller_explanation)
+    return schemas.SellerComplaintOut(**_common(session, c, "SELLER"), seller_explanation=c.seller_explanation)
 
 
 def staff_out(session: Session, c: Complaint) -> schemas.StaffComplaintOut:
@@ -86,7 +100,7 @@ def staff_out(session: Session, c: Complaint) -> schemas.StaffComplaintOut:
     if c.line_id is not None:
         product_id = session.get(ProductVersion, session.get(OrderLine, c.line_id).version_id).product_id
     return schemas.StaffComplaintOut(
-        **_common(session, c), seller_explanation=c.seller_explanation, buyer_id=session.get(Order, so.order_id).buyer_id,
+        **_common(session, c, "STAFF"), seller_explanation=c.seller_explanation, buyer_id=session.get(Order, so.order_id).buyer_id,
         seller_id=so.seller_id, assigned_to=c.assigned_to, shop_order_status=so.status, product_id=product_id)
 
 
