@@ -11,11 +11,11 @@ from app.dbtools import split_sql
 SEED_DIR = Path(__file__).resolve().parents[2] / "db" / "seed"
 
 
-def _load_seed(session_time_zone: str | None = None) -> None:
+def _load_seed(session_time_zone: str | None = None, files=("01_roles_permissions.sql", "02_reference_data.sql")) -> None:
     with get_engine().begin() as conn:
         if session_time_zone:
             conn.execute(text("SET time_zone = :tz"), {"tz": session_time_zone})
-        for name in ("01_roles_permissions.sql", "02_reference_data.sql"):
+        for name in files:
             for stmt in split_sql((SEED_DIR / name).read_text(encoding="utf-8")):
                 if stmt.strip().upper().startswith("USE "):
                     continue  # the test engine is already on is_backend_test
@@ -53,3 +53,19 @@ def test_seed_categories_and_seller_document_types(session):
         (1, "Giấy chứng nhận đăng ký hộ kinh doanh", "SELLER", "HOUSEHOLD", 0),
         (2, "Giấy chứng nhận đăng ký doanh nghiệp", "SELLER", "ENTERPRISE", 0),
         (3, "Giấy chứng nhận cơ sở đủ điều kiện ATTP", "SELLER", "ENTERPRISE", 1)]
+
+
+def test_the_m7_permission_file_is_idempotent_and_gives_the_same_grants_as_seed_01(db_ready):
+    """03_m7_permissions.sql is what the owner runs once on an existing database (M7: PAYMENT_RECONCILE, MEASURE_ESCALATED)."""
+    _load_seed()
+    grants = """SELECT r.role_name, p.permission_code FROM role_permission rp JOIN role r ON r.role_id = rp.role_id
+                JOIN permission p ON p.permission_id = rp.permission_id
+                WHERE p.permission_code IN ('PAYMENT_RECONCILE', 'MEASURE_ESCALATED') ORDER BY 1, 2"""
+    with get_engine().connect() as conn:
+        before = conn.execute(text(grants)).all()
+    assert before == [("Administrator", "MEASURE_ESCALATED"), ("Administrator", "PAYMENT_RECONCILE"), ("Support", "PAYMENT_RECONCILE")]
+    _load_seed(files=("03_m7_permissions.sql", "03_m7_permissions.sql"))  # twice, after 01: no error, no duplicate
+    with get_engine().connect() as conn:
+        assert conn.execute(text(grants)).all() == before
+        assert conn.execute(text("SELECT COUNT(*) FROM permission WHERE permission_code IN ('PAYMENT_RECONCILE', 'MEASURE_ESCALATED')")).scalar() == 2
+

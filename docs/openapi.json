@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Sàn TMĐT thực phẩm chay — backend",
-    "version": "0.7.0 (M6b)"
+    "version": "0.8.0 (M7)"
   },
   "paths": {
     "/auth/buyer/login": {
@@ -1743,7 +1743,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/DocumentOut"
+                    "$ref": "#/components/schemas/app__modules__sellers__schemas__DocumentOut"
                   },
                   "type": "array",
                   "title": "Response My Documents Sellers Me Documents Get"
@@ -2457,7 +2457,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DocumentOut"
+                  "$ref": "#/components/schemas/app__modules__sellers__schemas__DocumentOut"
                 }
               }
             }
@@ -2674,7 +2674,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/DocumentTypeOut"
+                    "$ref": "#/components/schemas/app__modules__catalog__router__DocumentTypeOut"
                   },
                   "title": "Response Document Types Document Types Get"
                 }
@@ -4293,7 +4293,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DocumentOut"
+                  "$ref": "#/components/schemas/app__modules__sellers__schemas__DocumentOut"
                 }
               }
             }
@@ -15132,6 +15132,3985 @@
         ]
       }
     },
+    "/staff/permissions": {
+      "get": {
+        "tags": [
+          "permissions (UC17)"
+        ],
+        "summary": "Permissions",
+        "operationId": "permissions_staff_permissions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PermissionOut"
+                  },
+                  "type": "array",
+                  "title": "Response Permissions Staff Permissions Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/staff/roles": {
+      "get": {
+        "tags": [
+          "permissions (UC17)"
+        ],
+        "summary": "Roles",
+        "description": "Mỗi quyền đã cấp kèm hạn mức và updated_at — gửi lại updated_at đó khi sửa hoặc thu hồi.",
+        "operationId": "roles_staff_roles_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RoleOut"
+                  },
+                  "type": "array",
+                  "title": "Response Roles Staff Roles Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/staff/roles/{role_id}/permissions/{permission_code}": {
+      "put": {
+        "tags": [
+          "permissions (UC17)"
+        ],
+        "summary": "Put Grant",
+        "description": "Cấp quyền (expected_updated_at = null) hoặc đổi hạn mức (gửi updated_at đã mở).",
+        "operationId": "put_grant_staff_roles__role_id__permissions__permission_code__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Role Id"
+            }
+          },
+          {
+            "name": "permission_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Permission Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `ROLE_NOT_FOUND`: Không tìm thấy vai trò.\n- `PERMISSION_NOT_FOUND`: Không tìm thấy quyền.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ROLE_NOT_FOUND": {
+                    "summary": "Không tìm thấy vai trò.",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_NOT_FOUND",
+                        "message": "Không tìm thấy vai trò."
+                      }
+                    }
+                  },
+                  "PERMISSION_NOT_FOUND": {
+                    "summary": "Không tìm thấy quyền.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_NOT_FOUND",
+                        "message": "Không tìm thấy quyền."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `STALE_VERSION`: Dữ liệu đã được người khác thay đổi sau khi bạn mở; hãy mở lại bản hiện tại và xem lại.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "STALE_VERSION": {
+                    "summary": "Dữ liệu đã được người khác thay đổi sau khi bạn mở; hãy mở lại bản hiện tại và xem lại.",
+                    "value": {
+                      "error": {
+                        "code": "STALE_VERSION",
+                        "message": "Dữ liệu đã được người khác thay đổi sau khi bạn mở; hãy mở lại bản hiện tại và xem lại."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `LIMIT_NOT_APPLICABLE`: Chỉ quyền duyệt hoàn tiền (REFUND_APPROVE) có hạn mức, và hạn mức phải lớn hơn 0.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "LIMIT_NOT_APPLICABLE": {
+                    "summary": "Chỉ quyền duyệt hoàn tiền (REFUND_APPROVE) có hạn mức, và hạn mức phải lớn hơn 0.",
+                    "value": {
+                      "error": {
+                        "code": "LIMIT_NOT_APPLICABLE",
+                        "message": "Chỉ quyền duyệt hoàn tiền (REFUND_APPROVE) có hạn mức, và hạn mức phải lớn hơn 0."
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/roles/{role_id}/permissions/{permission_code}/revoke": {
+      "post": {
+        "tags": [
+          "permissions (UC17)"
+        ],
+        "summary": "Revoke Grant",
+        "operationId": "revoke_grant_staff_roles__role_id__permissions__permission_code__revoke_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Role Id"
+            }
+          },
+          {
+            "name": "permission_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Permission Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `ROLE_NOT_FOUND`: Không tìm thấy vai trò.\n- `PERMISSION_NOT_FOUND`: Không tìm thấy quyền.\n- `GRANT_NOT_FOUND`: Vai trò này chưa được cấp quyền đó.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ROLE_NOT_FOUND": {
+                    "summary": "Không tìm thấy vai trò.",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_NOT_FOUND",
+                        "message": "Không tìm thấy vai trò."
+                      }
+                    }
+                  },
+                  "PERMISSION_NOT_FOUND": {
+                    "summary": "Không tìm thấy quyền.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_NOT_FOUND",
+                        "message": "Không tìm thấy quyền."
+                      }
+                    }
+                  },
+                  "GRANT_NOT_FOUND": {
+                    "summary": "Vai trò này chưa được cấp quyền đó.",
+                    "value": {
+                      "error": {
+                        "code": "GRANT_NOT_FOUND",
+                        "message": "Vai trò này chưa được cấp quyền đó."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `STALE_VERSION`: Dữ liệu đã được người khác thay đổi sau khi bạn mở; hãy mở lại bản hiện tại và xem lại.\n- `LAST_PERMISSION_MANAGER`: Thay đổi này sẽ khiến không còn nhân viên đang hoạt động nào giữ quyền phân quyền (PERMISSION_MANAGE).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "STALE_VERSION": {
+                    "summary": "Dữ liệu đã được người khác thay đổi sau khi bạn mở; hãy mở lại bản hiện tại và xem lại.",
+                    "value": {
+                      "error": {
+                        "code": "STALE_VERSION",
+                        "message": "Dữ liệu đã được người khác thay đổi sau khi bạn mở; hãy mở lại bản hiện tại và xem lại."
+                      }
+                    }
+                  },
+                  "LAST_PERMISSION_MANAGER": {
+                    "summary": "Thay đổi này sẽ khiến không còn nhân viên đang hoạt động nào giữ quyền phân quyền (PERMISSION_MANAGE).",
+                    "value": {
+                      "error": {
+                        "code": "LAST_PERMISSION_MANAGER",
+                        "message": "Thay đổi này sẽ khiến không còn nhân viên đang hoạt động nào giữ quyền phân quyền (PERMISSION_MANAGE)."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/accounts": {
+      "get": {
+        "tags": [
+          "permissions (UC17)"
+        ],
+        "summary": "Accounts",
+        "operationId": "accounts_staff_accounts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AccountOut"
+                  },
+                  "type": "array",
+                  "title": "Response Accounts Staff Accounts Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/staff/accounts/{target_id}/roles/{role_id}": {
+      "post": {
+        "tags": [
+          "permissions (UC17)"
+        ],
+        "summary": "Assign",
+        "operationId": "assign_staff_accounts__target_id__roles__role_id__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "target_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Target Id"
+            }
+          },
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Role Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__rbac__schemas__ReasonIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `STAFF_NOT_FOUND`: Không tìm thấy nhân viên.\n- `ROLE_NOT_FOUND`: Không tìm thấy vai trò.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "STAFF_NOT_FOUND": {
+                    "summary": "Không tìm thấy nhân viên.",
+                    "value": {
+                      "error": {
+                        "code": "STAFF_NOT_FOUND",
+                        "message": "Không tìm thấy nhân viên."
+                      }
+                    }
+                  },
+                  "ROLE_NOT_FOUND": {
+                    "summary": "Không tìm thấy vai trò.",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_NOT_FOUND",
+                        "message": "Không tìm thấy vai trò."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `ROLE_ASSIGNMENT_CONFLICT`: Nhân viên đã có vai trò này, hoặc không có vai trò này để thu hồi.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ROLE_ASSIGNMENT_CONFLICT": {
+                    "summary": "Nhân viên đã có vai trò này, hoặc không có vai trò này để thu hồi.",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_ASSIGNMENT_CONFLICT",
+                        "message": "Nhân viên đã có vai trò này, hoặc không có vai trò này để thu hồi."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/accounts/{target_id}/roles/{role_id}/remove": {
+      "post": {
+        "tags": [
+          "permissions (UC17)"
+        ],
+        "summary": "Remove",
+        "operationId": "remove_staff_accounts__target_id__roles__role_id__remove_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "target_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Target Id"
+            }
+          },
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Role Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__rbac__schemas__ReasonIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `STAFF_NOT_FOUND`: Không tìm thấy nhân viên.\n- `ROLE_NOT_FOUND`: Không tìm thấy vai trò.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "STAFF_NOT_FOUND": {
+                    "summary": "Không tìm thấy nhân viên.",
+                    "value": {
+                      "error": {
+                        "code": "STAFF_NOT_FOUND",
+                        "message": "Không tìm thấy nhân viên."
+                      }
+                    }
+                  },
+                  "ROLE_NOT_FOUND": {
+                    "summary": "Không tìm thấy vai trò.",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_NOT_FOUND",
+                        "message": "Không tìm thấy vai trò."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `ROLE_ASSIGNMENT_CONFLICT`: Nhân viên đã có vai trò này, hoặc không có vai trò này để thu hồi.\n- `LAST_PERMISSION_MANAGER`: Thay đổi này sẽ khiến không còn nhân viên đang hoạt động nào giữ quyền phân quyền (PERMISSION_MANAGE).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ROLE_ASSIGNMENT_CONFLICT": {
+                    "summary": "Nhân viên đã có vai trò này, hoặc không có vai trò này để thu hồi.",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_ASSIGNMENT_CONFLICT",
+                        "message": "Nhân viên đã có vai trò này, hoặc không có vai trò này để thu hồi."
+                      }
+                    }
+                  },
+                  "LAST_PERMISSION_MANAGER": {
+                    "summary": "Thay đổi này sẽ khiến không còn nhân viên đang hoạt động nào giữ quyền phân quyền (PERMISSION_MANAGE).",
+                    "value": {
+                      "error": {
+                        "code": "LAST_PERMISSION_MANAGER",
+                        "message": "Thay đổi này sẽ khiến không còn nhân viên đang hoạt động nào giữ quyền phân quyền (PERMISSION_MANAGE)."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/criteria/document-types": {
+      "get": {
+        "tags": [
+          "review criteria (UC17)"
+        ],
+        "summary": "Document Types",
+        "operationId": "document_types_staff_criteria_document_types_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/app__modules__criteria__schemas__DocumentTypeOut"
+                  },
+                  "type": "array",
+                  "title": "Response Document Types Staff Criteria Document Types Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "review criteria (UC17)"
+        ],
+        "summary": "Create Document Type",
+        "operationId": "create_document_type_staff_criteria_document_types_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentTypeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__modules__criteria__schemas__DocumentTypeOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `DOCUMENT_TYPE_NAME_TAKEN`: Tên loại giấy tờ đã tồn tại.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "DOCUMENT_TYPE_NAME_TAKEN": {
+                    "summary": "Tên loại giấy tờ đã tồn tại.",
+                    "value": {
+                      "error": {
+                        "code": "DOCUMENT_TYPE_NAME_TAKEN",
+                        "message": "Tên loại giấy tờ đã tồn tại."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `DOCUMENT_TYPE_REQUIREMENT_INVALID`: Loại giấy tờ của sản phẩm phải có seller_requirement = NONE.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "DOCUMENT_TYPE_REQUIREMENT_INVALID": {
+                    "summary": "Loại giấy tờ của sản phẩm phải có seller_requirement = NONE.",
+                    "value": {
+                      "error": {
+                        "code": "DOCUMENT_TYPE_REQUIREMENT_INVALID",
+                        "message": "Loại giấy tờ của sản phẩm phải có seller_requirement = NONE."
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/staff/criteria/document-types/{doc_type_id}": {
+      "put": {
+        "tags": [
+          "review criteria (UC17)"
+        ],
+        "summary": "Edit Document Type",
+        "description": "Chỉ áp dụng cho giấy nộp từ nay; giấy đã kiểm tra không bị sửa lại.",
+        "operationId": "edit_document_type_staff_criteria_document_types__doc_type_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "doc_type_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Doc Type Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentTypeEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__modules__criteria__schemas__DocumentTypeOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `DOCUMENT_TYPE_NOT_FOUND`: Không tìm thấy loại giấy tờ.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "DOCUMENT_TYPE_NOT_FOUND": {
+                    "summary": "Không tìm thấy loại giấy tờ.",
+                    "value": {
+                      "error": {
+                        "code": "DOCUMENT_TYPE_NOT_FOUND",
+                        "message": "Không tìm thấy loại giấy tờ."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `DOCUMENT_TYPE_NAME_TAKEN`: Tên loại giấy tờ đã tồn tại.\n- `STALE_VERSION`: Dữ liệu đã được người khác thay đổi sau khi bạn mở; hãy mở lại bản hiện tại và xem lại.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "DOCUMENT_TYPE_NAME_TAKEN": {
+                    "summary": "Tên loại giấy tờ đã tồn tại.",
+                    "value": {
+                      "error": {
+                        "code": "DOCUMENT_TYPE_NAME_TAKEN",
+                        "message": "Tên loại giấy tờ đã tồn tại."
+                      }
+                    }
+                  },
+                  "STALE_VERSION": {
+                    "summary": "Dữ liệu đã được người khác thay đổi sau khi bạn mở; hãy mở lại bản hiện tại và xem lại.",
+                    "value": {
+                      "error": {
+                        "code": "STALE_VERSION",
+                        "message": "Dữ liệu đã được người khác thay đổi sau khi bạn mở; hãy mở lại bản hiện tại và xem lại."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `DOCUMENT_TYPE_REQUIREMENT_INVALID`: Loại giấy tờ của sản phẩm phải có seller_requirement = NONE.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "DOCUMENT_TYPE_REQUIREMENT_INVALID": {
+                    "summary": "Loại giấy tờ của sản phẩm phải có seller_requirement = NONE.",
+                    "value": {
+                      "error": {
+                        "code": "DOCUMENT_TYPE_REQUIREMENT_INVALID",
+                        "message": "Loại giấy tờ của sản phẩm phải có seller_requirement = NONE."
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/criteria/categories/{category_id}/required-documents": {
+      "get": {
+        "tags": [
+          "review criteria (UC17)"
+        ],
+        "summary": "Required Documents",
+        "operationId": "required_documents_staff_criteria_categories__category_id__required_documents_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Category Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RequiredDocumentOut"
+                  },
+                  "title": "Response Required Documents Staff Criteria Categories  Category Id  Required Documents Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_CATEGORY`: Danh mục không tồn tại.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_CATEGORY": {
+                    "summary": "Danh mục không tồn tại.",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_CATEGORY",
+                        "message": "Danh mục không tồn tại."
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/criteria/categories/{category_id}/required-documents/{doc_type_id}": {
+      "put": {
+        "tags": [
+          "review criteria (UC17)"
+        ],
+        "summary": "Set Required",
+        "description": "Đặt giấy tờ yêu cầu cho danh mục (expected_updated_at = null) hoặc đổi is_mandatory (gửi updated_at đã mở).",
+        "operationId": "set_required_staff_criteria_categories__category_id__required_documents__doc_type_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Category Id"
+            }
+          },
+          {
+            "name": "doc_type_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Doc Type Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequiredDocumentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequiredDocumentOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `DOCUMENT_TYPE_NOT_FOUND`: Không tìm thấy loại giấy tờ.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "DOCUMENT_TYPE_NOT_FOUND": {
+                    "summary": "Không tìm thấy loại giấy tờ.",
+                    "value": {
+                      "error": {
+                        "code": "DOCUMENT_TYPE_NOT_FOUND",
+                        "message": "Không tìm thấy loại giấy tờ."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `STALE_VERSION`: Dữ liệu đã được người khác thay đổi sau khi bạn mở; hãy mở lại bản hiện tại và xem lại.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "STALE_VERSION": {
+                    "summary": "Dữ liệu đã được người khác thay đổi sau khi bạn mở; hãy mở lại bản hiện tại và xem lại.",
+                    "value": {
+                      "error": {
+                        "code": "STALE_VERSION",
+                        "message": "Dữ liệu đã được người khác thay đổi sau khi bạn mở; hãy mở lại bản hiện tại và xem lại."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_CATEGORY`: Danh mục không tồn tại.\n- `DOCUMENT_TYPE_NOT_FOR_PRODUCTS`: Chỉ loại giấy tờ dành cho sản phẩm mới đặt làm giấy tờ yêu cầu theo danh mục.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_CATEGORY": {
+                    "summary": "Danh mục không tồn tại.",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_CATEGORY",
+                        "message": "Danh mục không tồn tại."
+                      }
+                    }
+                  },
+                  "DOCUMENT_TYPE_NOT_FOR_PRODUCTS": {
+                    "summary": "Chỉ loại giấy tờ dành cho sản phẩm mới đặt làm giấy tờ yêu cầu theo danh mục.",
+                    "value": {
+                      "error": {
+                        "code": "DOCUMENT_TYPE_NOT_FOR_PRODUCTS",
+                        "message": "Chỉ loại giấy tờ dành cho sản phẩm mới đặt làm giấy tờ yêu cầu theo danh mục."
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/criteria/categories/{category_id}/required-documents/{doc_type_id}/remove": {
+      "post": {
+        "tags": [
+          "review criteria (UC17)"
+        ],
+        "summary": "Remove Required",
+        "operationId": "remove_required_staff_criteria_categories__category_id__required_documents__doc_type_id__remove_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Category Id"
+            }
+          },
+          {
+            "name": "doc_type_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Doc Type Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequiredDocumentRemove"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `DOCUMENT_TYPE_NOT_FOUND`: Không tìm thấy loại giấy tờ.\n- `REQUIRED_DOCUMENT_NOT_FOUND`: Danh mục này chưa yêu cầu loại giấy tờ đó.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "DOCUMENT_TYPE_NOT_FOUND": {
+                    "summary": "Không tìm thấy loại giấy tờ.",
+                    "value": {
+                      "error": {
+                        "code": "DOCUMENT_TYPE_NOT_FOUND",
+                        "message": "Không tìm thấy loại giấy tờ."
+                      }
+                    }
+                  },
+                  "REQUIRED_DOCUMENT_NOT_FOUND": {
+                    "summary": "Danh mục này chưa yêu cầu loại giấy tờ đó.",
+                    "value": {
+                      "error": {
+                        "code": "REQUIRED_DOCUMENT_NOT_FOUND",
+                        "message": "Danh mục này chưa yêu cầu loại giấy tờ đó."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `STALE_VERSION`: Dữ liệu đã được người khác thay đổi sau khi bạn mở; hãy mở lại bản hiện tại và xem lại.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "STALE_VERSION": {
+                    "summary": "Dữ liệu đã được người khác thay đổi sau khi bạn mở; hãy mở lại bản hiện tại và xem lại.",
+                    "value": {
+                      "error": {
+                        "code": "STALE_VERSION",
+                        "message": "Dữ liệu đã được người khác thay đổi sau khi bạn mở; hãy mở lại bản hiện tại và xem lại."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_CATEGORY`: Danh mục không tồn tại.\n- `DOCUMENT_TYPE_NOT_FOR_PRODUCTS`: Chỉ loại giấy tờ dành cho sản phẩm mới đặt làm giấy tờ yêu cầu theo danh mục.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_CATEGORY": {
+                    "summary": "Danh mục không tồn tại.",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_CATEGORY",
+                        "message": "Danh mục không tồn tại."
+                      }
+                    }
+                  },
+                  "DOCUMENT_TYPE_NOT_FOR_PRODUCTS": {
+                    "summary": "Chỉ loại giấy tờ dành cho sản phẩm mới đặt làm giấy tờ yêu cầu theo danh mục.",
+                    "value": {
+                      "error": {
+                        "code": "DOCUMENT_TYPE_NOT_FOR_PRODUCTS",
+                        "message": "Chỉ loại giấy tờ dành cho sản phẩm mới đặt làm giấy tờ yêu cầu theo danh mục."
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/criteria/avoid-items": {
+      "get": {
+        "tags": [
+          "review criteria (UC17)"
+        ],
+        "summary": "Avoid Items",
+        "description": "Gồm cả nguyên liệu đã ngừng dùng.",
+        "operationId": "avoid_items_staff_criteria_avoid_items_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AvoidItemAdminOut"
+                  },
+                  "type": "array",
+                  "title": "Response Avoid Items Staff Criteria Avoid Items Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "review criteria (UC17)"
+        ],
+        "summary": "Create Avoid Item",
+        "description": "409 IMPACT_CONFIRM_REQUIRED kèm số sản phẩm đã duyệt sẽ rời bộ lọc; gửi lại confirm_impact=true để tạo.",
+        "operationId": "create_avoid_item_staff_criteria_avoid_items_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvoidItemCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvoidItemAdminOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `AVOID_ITEM_NAME_TAKEN`: Tên nguyên liệu đã tồn tại.\n- `IMPACT_CONFIRM_REQUIRED`: Thay đổi này làm một số sản phẩm đã duyệt rời khỏi bộ lọc thuần chay / tránh nguyên liệu; gửi lại với confirm_impact=true để áp dụng.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "AVOID_ITEM_NAME_TAKEN": {
+                    "summary": "Tên nguyên liệu đã tồn tại.",
+                    "value": {
+                      "error": {
+                        "code": "AVOID_ITEM_NAME_TAKEN",
+                        "message": "Tên nguyên liệu đã tồn tại."
+                      }
+                    }
+                  },
+                  "IMPACT_CONFIRM_REQUIRED": {
+                    "summary": "Thay đổi này làm một số sản phẩm đã duyệt rời khỏi bộ lọc thuần chay / tránh nguyên liệu; gửi lại với confirm_impact=true để áp dụng.",
+                    "value": {
+                      "error": {
+                        "code": "IMPACT_CONFIRM_REQUIRED",
+                        "message": "Thay đổi này làm một số sản phẩm đã duyệt rời khỏi bộ lọc thuần chay / tránh nguyên liệu; gửi lại với confirm_impact=true để áp dụng."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/staff/criteria/avoid-items/{avoid_item_id}": {
+      "put": {
+        "tags": [
+          "review criteria (UC17)"
+        ],
+        "summary": "Edit Avoid Item",
+        "description": "Không có xóa: is_active=false là ngừng dùng. Bật is_animal_product / is_mandatory hoặc dùng lại cần confirm_impact.",
+        "operationId": "edit_avoid_item_staff_criteria_avoid_items__avoid_item_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "avoid_item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Avoid Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvoidItemEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvoidItemAdminOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `AVOID_ITEM_NOT_FOUND`: Không tìm thấy nguyên liệu cần tránh.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AVOID_ITEM_NOT_FOUND": {
+                    "summary": "Không tìm thấy nguyên liệu cần tránh.",
+                    "value": {
+                      "error": {
+                        "code": "AVOID_ITEM_NOT_FOUND",
+                        "message": "Không tìm thấy nguyên liệu cần tránh."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `AVOID_ITEM_NAME_TAKEN`: Tên nguyên liệu đã tồn tại.\n- `IMPACT_CONFIRM_REQUIRED`: Thay đổi này làm một số sản phẩm đã duyệt rời khỏi bộ lọc thuần chay / tránh nguyên liệu; gửi lại với confirm_impact=true để áp dụng.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AVOID_ITEM_NAME_TAKEN": {
+                    "summary": "Tên nguyên liệu đã tồn tại.",
+                    "value": {
+                      "error": {
+                        "code": "AVOID_ITEM_NAME_TAKEN",
+                        "message": "Tên nguyên liệu đã tồn tại."
+                      }
+                    }
+                  },
+                  "IMPACT_CONFIRM_REQUIRED": {
+                    "summary": "Thay đổi này làm một số sản phẩm đã duyệt rời khỏi bộ lọc thuần chay / tránh nguyên liệu; gửi lại với confirm_impact=true để áp dụng.",
+                    "value": {
+                      "error": {
+                        "code": "IMPACT_CONFIRM_REQUIRED",
+                        "message": "Thay đổi này làm một số sản phẩm đã duyệt rời khỏi bộ lọc thuần chay / tránh nguyên liệu; gửi lại với confirm_impact=true để áp dụng."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/sellers": {
+      "get": {
+        "tags": [
+          "selling rights (UC18)"
+        ],
+        "summary": "Sellers",
+        "operationId": "sellers_staff_sellers_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(PENDING|ACTIVE|TEMP_SUSPENDED|SUSPENDED|REJECTED)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SellerRow"
+                  },
+                  "title": "Response Sellers Staff Sellers Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/sellers/{seller_id}": {
+      "get": {
+        "tags": [
+          "selling rights (UC18)"
+        ],
+        "summary": "Seller",
+        "description": "Hồ sơ, lịch sử quyết định, giấy tờ và danh sách giấy còn thiếu để khôi phục (UC18 bước 1).",
+        "operationId": "seller_staff_sellers__seller_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "seller_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Seller Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerRightsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `SELLER_NOT_FOUND`: Không tìm thấy nhà bán.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SELLER_NOT_FOUND": {
+                    "summary": "Không tìm thấy nhà bán.",
+                    "value": {
+                      "error": {
+                        "code": "SELLER_NOT_FOUND",
+                        "message": "Không tìm thấy nhà bán."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/sellers/{seller_id}/suspend": {
+      "post": {
+        "tags": [
+          "selling rights (UC18)"
+        ],
+        "summary": "Suspend",
+        "description": "Đình chỉ vĩnh viễn (SUSPENDED) từ ACTIVE hoặc TEMP_SUSPENDED. Cần SELLER_SUSPEND.",
+        "operationId": "suspend_staff_sellers__seller_id__suspend_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "seller_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Seller Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__selling__schemas__ReasonIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerRightsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `SELLER_NOT_FOUND`: Không tìm thấy nhà bán.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SELLER_NOT_FOUND": {
+                    "summary": "Không tìm thấy nhà bán.",
+                    "value": {
+                      "error": {
+                        "code": "SELLER_NOT_FOUND",
+                        "message": "Không tìm thấy nhà bán."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `SELLER_STATUS_CONFLICT`: Trạng thái bán hiện tại của nhà bán không cho phép thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SELLER_STATUS_CONFLICT": {
+                    "summary": "Trạng thái bán hiện tại của nhà bán không cho phép thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "SELLER_STATUS_CONFLICT",
+                        "message": "Trạng thái bán hiện tại của nhà bán không cho phép thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/sellers/{seller_id}/restore": {
+      "post": {
+        "tags": [
+          "selling rights (UC18)"
+        ],
+        "summary": "Restore",
+        "description": "TEMP_SUSPENDED → ACTIVE cần SELLER_RESTORE (kiểm duyệt viên); SUSPENDED → ACTIVE cần SELLER_SUSPEND (quản trị viên).\nCả hai cần đủ giấy tờ bắt buộc VALID và còn hạn.",
+        "operationId": "restore_staff_sellers__seller_id__restore_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "seller_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Seller Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__selling__schemas__ReasonIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerRightsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `SELLER_NOT_FOUND`: Không tìm thấy nhà bán.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SELLER_NOT_FOUND": {
+                    "summary": "Không tìm thấy nhà bán.",
+                    "value": {
+                      "error": {
+                        "code": "SELLER_NOT_FOUND",
+                        "message": "Không tìm thấy nhà bán."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `SELLER_STATUS_CONFLICT`: Trạng thái bán hiện tại của nhà bán không cho phép thao tác này.\n- `RESTORE_NOT_ELIGIBLE`: Nhà bán chưa đủ giấy tờ bắt buộc hợp lệ, còn hạn để khôi phục.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SELLER_STATUS_CONFLICT": {
+                    "summary": "Trạng thái bán hiện tại của nhà bán không cho phép thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "SELLER_STATUS_CONFLICT",
+                        "message": "Trạng thái bán hiện tại của nhà bán không cho phép thao tác này."
+                      }
+                    }
+                  },
+                  "RESTORE_NOT_ELIGIBLE": {
+                    "summary": "Nhà bán chưa đủ giấy tờ bắt buộc hợp lệ, còn hạn để khôi phục.",
+                    "value": {
+                      "error": {
+                        "code": "RESTORE_NOT_ELIGIBLE",
+                        "message": "Nhà bán chưa đủ giấy tờ bắt buộc hợp lệ, còn hạn để khôi phục."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/work-queues": {
+      "get": {
+        "tags": [
+          "work queues and reports (UC10)"
+        ],
+        "summary": "Work Queues",
+        "description": "Chỉ trả hàng đợi mà người gọi có quyền xử lý: số lượng và tối đa 10 mã cũ nhất.",
+        "operationId": "work_queues_staff_work_queues_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkQueuesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/staff/reports/overview": {
+      "get": {
+        "tags": [
+          "work queues and reports (UC10)"
+        ],
+        "summary": "Overview",
+        "description": "Số đơn, giá trị hàng bán, đơn bị hủy, hoàn tiền theo trạng thái; đơn ONLINE chưa thanh toán tách riêng (pending_payment).",
+        "operationId": "overview_staff_reports_overview_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `INVALID_PERIOD`: Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_PERIOD": {
+                    "summary": "Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_PERIOD",
+                        "message": "Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày."
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/reports/sellers": {
+      "get": {
+        "tags": [
+          "work queues and reports (UC10)"
+        ],
+        "summary": "Sellers",
+        "description": "Mỗi shop: đúng hạn / có hẹn (kèm mẫu số), hủy do shop, khiếu nại đã xác minh. Thiếu dữ liệu → null.",
+        "operationId": "sellers_staff_reports_sellers_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShopReport"
+                  },
+                  "title": "Response Sellers Staff Reports Sellers Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `INVALID_PERIOD`: Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_PERIOD": {
+                    "summary": "Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_PERIOD",
+                        "message": "Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày."
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/audit-log": {
+      "get": {
+        "tags": [
+          "work queues and reports (UC10)"
+        ],
+        "summary": "Audit Log",
+        "description": "Nhật ký nghiệp vụ, mới nhất trước. Chỉ đọc.",
+        "operationId": "audit_log_staff_audit_log_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entity_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entity Name"
+            }
+          },
+          {
+            "name": "entity_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entity Id"
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "name": "staff_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Staff Id"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -15162,6 +19141,42 @@
           "STAFF"
         ],
         "title": "AccountKind"
+      },
+      "AccountOut": {
+        "properties": {
+          "staff_id": {
+            "type": "integer",
+            "title": "Staff Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "staff_id",
+          "full_name",
+          "email",
+          "is_active",
+          "roles"
+        ],
+        "title": "AccountOut"
       },
       "AddressIn": {
         "properties": {
@@ -15434,7 +19449,7 @@
           },
           "decisions": {
             "items": {
-              "$ref": "#/components/schemas/DecisionOut"
+              "$ref": "#/components/schemas/app__modules__sellers__schemas__DecisionOut"
             },
             "type": "array",
             "title": "Decisions"
@@ -15448,7 +19463,7 @@
           },
           "documents": {
             "items": {
-              "$ref": "#/components/schemas/DocumentOut"
+              "$ref": "#/components/schemas/app__modules__sellers__schemas__DocumentOut"
             },
             "type": "array",
             "title": "Documents"
@@ -15541,7 +19556,7 @@
           },
           "decisions": {
             "items": {
-              "$ref": "#/components/schemas/DecisionOut"
+              "$ref": "#/components/schemas/app__modules__sellers__schemas__DecisionOut"
             },
             "type": "array",
             "title": "Decisions"
@@ -15563,6 +19578,148 @@
           "decisions"
         ],
         "title": "ApplicationOut"
+      },
+      "AuditPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "AuditPage"
+      },
+      "AuditRow": {
+        "properties": {
+          "log_id": {
+            "type": "integer",
+            "title": "Log Id"
+          },
+          "logged_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Logged At"
+          },
+          "actor_type": {
+            "type": "string",
+            "title": "Actor Type"
+          },
+          "staff_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staff Id"
+          },
+          "seller_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Id"
+          },
+          "buyer_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Id"
+          },
+          "entity_name": {
+            "type": "string",
+            "title": "Entity Name"
+          },
+          "entity_id": {
+            "type": "string",
+            "title": "Entity Id"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "old_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Value"
+          },
+          "new_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Value"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "log_id",
+          "logged_at",
+          "actor_type",
+          "staff_id",
+          "seller_id",
+          "buyer_id",
+          "entity_name",
+          "entity_id",
+          "action",
+          "old_value",
+          "new_value",
+          "reason"
+        ],
+        "title": "AuditRow"
       },
       "AvoidConflictOut": {
         "properties": {
@@ -15595,6 +19752,146 @@
           "keywords"
         ],
         "title": "AvoidConflictOut"
+      },
+      "AvoidItemAdminOut": {
+        "properties": {
+          "avoid_item_id": {
+            "type": "integer",
+            "title": "Avoid Item Id"
+          },
+          "item_name": {
+            "type": "string",
+            "title": "Item Name"
+          },
+          "is_animal_product": {
+            "type": "boolean",
+            "title": "Is Animal Product"
+          },
+          "is_mandatory": {
+            "type": "boolean",
+            "title": "Is Mandatory"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "avoid_item_id",
+          "item_name",
+          "is_animal_product",
+          "is_mandatory",
+          "is_active"
+        ],
+        "title": "AvoidItemAdminOut"
+      },
+      "AvoidItemCreate": {
+        "properties": {
+          "item_name": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Item Name"
+          },
+          "is_animal_product": {
+            "type": "boolean",
+            "title": "Is Animal Product"
+          },
+          "is_mandatory": {
+            "type": "boolean",
+            "title": "Is Mandatory"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "confirm_impact": {
+            "type": "boolean",
+            "title": "Confirm Impact",
+            "description": "true để áp dụng khi lần gọi trước trả IMPACT_CONFIRM_REQUIRED",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "item_name",
+          "is_animal_product",
+          "is_mandatory",
+          "reason"
+        ],
+        "title": "AvoidItemCreate"
+      },
+      "AvoidItemEdit": {
+        "properties": {
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
+          "is_animal_product": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Animal Product"
+          },
+          "is_mandatory": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Mandatory"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "confirm_impact": {
+            "type": "boolean",
+            "title": "Confirm Impact",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "AvoidItemEdit",
+        "description": "Only the fields sent change. There is no delete: is_active = false retires an item (no updated_at, ERD frozen)."
       },
       "AvoidItemOut": {
         "properties": {
@@ -16734,42 +21031,6 @@
         ],
         "title": "DecisionIn"
       },
-      "DecisionOut": {
-        "properties": {
-          "decision_type": {
-            "type": "string",
-            "title": "Decision Type"
-          },
-          "reason": {
-            "type": "string",
-            "title": "Reason"
-          },
-          "decided_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Decided At"
-          },
-          "valid_until": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid Until"
-          }
-        },
-        "type": "object",
-        "required": [
-          "decision_type",
-          "reason",
-          "decided_at"
-        ],
-        "title": "DecisionOut"
-      },
       "DocTypeRef": {
         "properties": {
           "doc_type_id": {
@@ -16818,160 +21079,99 @@
         ],
         "title": "DocumentCheckIn"
       },
-      "DocumentOut": {
+      "DocumentTypeEdit": {
         "properties": {
-          "document_id": {
-            "type": "integer",
-            "title": "Document Id"
-          },
-          "doc_type_id": {
-            "type": "integer",
-            "title": "Doc Type Id"
-          },
           "type_name": {
             "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
             "title": "Type Name"
           },
-          "application_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Application Id"
-          },
-          "document_no": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Document No"
-          },
-          "issuer": {
+          "seller_requirement": {
             "type": "string",
-            "title": "Issuer"
-          },
-          "issue_date": {
-            "type": "string",
-            "format": "date",
-            "title": "Issue Date"
-          },
-          "expiry_date": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
+            "enum": [
+              "NONE",
+              "ALL",
+              "HOUSEHOLD",
+              "ENTERPRISE"
             ],
-            "title": "Expiry Date"
-          },
-          "review_due_date": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Review Due Date"
-          },
-          "file_url": {
-            "type": "string",
-            "title": "File Url"
-          },
-          "check_status": {
-            "type": "string",
-            "title": "Check Status"
-          },
-          "checked_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Checked At"
-          },
-          "verify_source": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Verify Source"
-          }
-        },
-        "type": "object",
-        "required": [
-          "document_id",
-          "doc_type_id",
-          "type_name",
-          "application_id",
-          "document_no",
-          "issuer",
-          "issue_date",
-          "expiry_date",
-          "review_due_date",
-          "file_url",
-          "check_status",
-          "checked_at",
-          "verify_source"
-        ],
-        "title": "DocumentOut"
-      },
-      "DocumentTypeOut": {
-        "properties": {
-          "doc_type_id": {
-            "type": "integer",
-            "title": "Doc Type Id"
-          },
-          "type_name": {
-            "type": "string",
-            "title": "Type Name"
-          },
-          "applies_to": {
-            "type": "string",
-            "title": "Applies To"
+            "title": "Seller Requirement"
           },
           "has_expiry": {
             "type": "boolean",
             "title": "Has Expiry"
           },
-          "required_for": {
-            "items": {
-              "$ref": "#/components/schemas/BusinessType"
-            },
-            "type": "array",
-            "title": "Required For"
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "expected_updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expected Updated At"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
-          "doc_type_id",
+          "type_name",
+          "seller_requirement",
+          "has_expiry",
+          "reason",
+          "expected_updated_at"
+        ],
+        "title": "DocumentTypeEdit",
+        "description": "applies_to cannot change once a type exists: documents of that type are already filed under it."
+      },
+      "DocumentTypeIn": {
+        "properties": {
+          "type_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Type Name"
+          },
+          "applies_to": {
+            "type": "string",
+            "enum": [
+              "SELLER",
+              "PRODUCT"
+            ],
+            "title": "Applies To"
+          },
+          "seller_requirement": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "ALL",
+              "HOUSEHOLD",
+              "ENTERPRISE"
+            ],
+            "title": "Seller Requirement"
+          },
+          "has_expiry": {
+            "type": "boolean",
+            "title": "Has Expiry"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
           "type_name",
           "applies_to",
+          "seller_requirement",
           "has_expiry",
-          "required_for"
+          "reason"
         ],
-        "title": "DocumentTypeOut"
+        "title": "DocumentTypeIn"
       },
       "ErrorBody": {
         "properties": {
@@ -17075,6 +21275,78 @@
           "uploaded_at"
         ],
         "title": "EvidenceOut"
+      },
+      "GrantIn": {
+        "properties": {
+          "max_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Amount",
+            "description": "Hạn mức (VND) — chỉ cho REFUND_APPROVE; null = không giới hạn"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "expected_updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Updated At",
+            "description": "updated_at của quyền đã cấp khi quản trị viên mở màn hình; null khi cấp mới"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "GrantIn"
+      },
+      "GrantOut": {
+        "properties": {
+          "permission_code": {
+            "type": "string",
+            "title": "Permission Code"
+          },
+          "max_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Amount"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "permission_code",
+          "max_amount",
+          "updated_at"
+        ],
+        "title": "GrantOut"
       },
       "ImageOut": {
         "properties": {
@@ -17300,6 +21572,24 @@
           "lifted_at"
         ],
         "title": "MeasureOut"
+      },
+      "MissingOut": {
+        "properties": {
+          "doc_type_id": {
+            "type": "integer",
+            "title": "Doc Type Id"
+          },
+          "type_name": {
+            "type": "string",
+            "title": "Type Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_type_id",
+          "type_name"
+        ],
+        "title": "MissingOut"
       },
       "NoteIn": {
         "properties": {
@@ -17603,6 +21893,62 @@
         ],
         "title": "OrderOut"
       },
+      "OrdersOut": {
+        "properties": {
+          "placed": {
+            "type": "integer",
+            "title": "Placed"
+          },
+          "goods_value": {
+            "type": "integer",
+            "title": "Goods Value"
+          },
+          "cancelled_shop_orders": {
+            "type": "integer",
+            "title": "Cancelled Shop Orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "placed",
+          "goods_value",
+          "cancelled_shop_orders"
+        ],
+        "title": "OrdersOut"
+      },
+      "OverviewOut": {
+        "properties": {
+          "period": {
+            "additionalProperties": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "object",
+            "title": "Period"
+          },
+          "orders": {
+            "$ref": "#/components/schemas/OrdersOut"
+          },
+          "pending_payment": {
+            "$ref": "#/components/schemas/PendingPaymentOut"
+          },
+          "refunds": {
+            "items": {
+              "$ref": "#/components/schemas/RefundSummary"
+            },
+            "type": "array",
+            "title": "Refunds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "orders",
+          "pending_payment",
+          "refunds"
+        ],
+        "title": "OverviewOut"
+      },
       "PasswordChangeIn": {
         "properties": {
           "current_password": {
@@ -17697,6 +22043,49 @@
           "confirmed_at"
         ],
         "title": "PaymentOut"
+      },
+      "PendingPaymentOut": {
+        "properties": {
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "value": {
+            "type": "integer",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "orders",
+          "value"
+        ],
+        "title": "PendingPaymentOut"
+      },
+      "PermissionOut": {
+        "properties": {
+          "permission_code": {
+            "type": "string",
+            "title": "Permission Code"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "permission_code",
+          "description"
+        ],
+        "title": "PermissionOut"
       },
       "ProductCreateIn": {
         "properties": {
@@ -18129,6 +22518,37 @@
         ],
         "title": "QueueItem"
       },
+      "QueueOut": {
+        "properties": {
+          "queue": {
+            "type": "string",
+            "title": "Queue"
+          },
+          "permission": {
+            "type": "string",
+            "title": "Permission"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "oldest_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Oldest Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "queue",
+          "permission",
+          "count",
+          "oldest_ids"
+        ],
+        "title": "QueueOut"
+      },
       "QuoteIn": {
         "properties": {
           "address_id": {
@@ -18297,6 +22717,29 @@
         ],
         "title": "RefundOut"
       },
+      "RefundSummary": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "count",
+          "amount"
+        ],
+        "title": "RefundSummary"
+      },
       "RejectIn": {
         "properties": {
           "reason": {
@@ -18312,6 +22755,96 @@
           "reason"
         ],
         "title": "RejectIn"
+      },
+      "RequiredDocumentIn": {
+        "properties": {
+          "is_mandatory": {
+            "type": "boolean",
+            "title": "Is Mandatory"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "expected_updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Updated At",
+            "description": "null khi đặt mới; updated_at đã mở khi sửa"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "is_mandatory",
+          "reason"
+        ],
+        "title": "RequiredDocumentIn"
+      },
+      "RequiredDocumentOut": {
+        "properties": {
+          "category_id": {
+            "type": "integer",
+            "title": "Category Id"
+          },
+          "doc_type_id": {
+            "type": "integer",
+            "title": "Doc Type Id"
+          },
+          "type_name": {
+            "type": "string",
+            "title": "Type Name"
+          },
+          "is_mandatory": {
+            "type": "boolean",
+            "title": "Is Mandatory"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category_id",
+          "doc_type_id",
+          "type_name",
+          "is_mandatory",
+          "updated_at"
+        ],
+        "title": "RequiredDocumentOut"
+      },
+      "RequiredDocumentRemove": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "expected_updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expected Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason",
+          "expected_updated_at"
+        ],
+        "title": "RequiredDocumentRemove"
       },
       "ResolveIn": {
         "properties": {
@@ -18449,7 +22982,7 @@
           },
           "documents": {
             "items": {
-              "$ref": "#/components/schemas/DocumentOut"
+              "$ref": "#/components/schemas/app__modules__sellers__schemas__DocumentOut"
             },
             "type": "array",
             "title": "Documents"
@@ -18730,6 +23263,66 @@
           "missing_document_count"
         ],
         "title": "ReviewQueueItem"
+      },
+      "RevokeIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "expected_updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expected Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason",
+          "expected_updated_at"
+        ],
+        "title": "RevokeIn"
+      },
+      "RoleOut": {
+        "properties": {
+          "role_id": {
+            "type": "integer",
+            "title": "Role Id"
+          },
+          "role_name": {
+            "type": "string",
+            "title": "Role Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/GrantOut"
+            },
+            "type": "array",
+            "title": "Grants"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role_id",
+          "role_name",
+          "description",
+          "grants"
+        ],
+        "title": "RoleOut"
       },
       "ScopeDecisionIn": {
         "properties": {
@@ -19051,6 +23644,122 @@
           "selling_status"
         ],
         "title": "SellerRef"
+      },
+      "SellerRightsOut": {
+        "properties": {
+          "seller_id": {
+            "type": "integer",
+            "title": "Seller Id"
+          },
+          "shop_name": {
+            "type": "string",
+            "title": "Shop Name"
+          },
+          "business_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Type"
+          },
+          "selling_status": {
+            "type": "string",
+            "title": "Selling Status"
+          },
+          "eligible_for_restore": {
+            "type": "boolean",
+            "title": "Eligible For Restore"
+          },
+          "legal_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Name"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/app__modules__selling__schemas__DecisionOut"
+            },
+            "type": "array",
+            "title": "Decisions"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/app__modules__selling__schemas__DocumentOut"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "missing_documents": {
+            "items": {
+              "$ref": "#/components/schemas/MissingOut"
+            },
+            "type": "array",
+            "title": "Missing Documents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seller_id",
+          "shop_name",
+          "business_type",
+          "selling_status",
+          "eligible_for_restore",
+          "legal_name",
+          "decisions",
+          "documents",
+          "missing_documents"
+        ],
+        "title": "SellerRightsOut"
+      },
+      "SellerRow": {
+        "properties": {
+          "seller_id": {
+            "type": "integer",
+            "title": "Seller Id"
+          },
+          "shop_name": {
+            "type": "string",
+            "title": "Shop Name"
+          },
+          "business_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Type"
+          },
+          "selling_status": {
+            "type": "string",
+            "title": "Selling Status"
+          },
+          "eligible_for_restore": {
+            "type": "boolean",
+            "title": "Eligible For Restore"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seller_id",
+          "shop_name",
+          "business_type",
+          "selling_status",
+          "eligible_for_restore"
+        ],
+        "title": "SellerRow"
       },
       "SellerShopOrderOut": {
         "properties": {
@@ -19523,6 +24232,73 @@
           "shop_name"
         ],
         "title": "ShopRef"
+      },
+      "ShopReport": {
+        "properties": {
+          "seller_id": {
+            "type": "integer",
+            "title": "Seller Id"
+          },
+          "shop_name": {
+            "type": "string",
+            "title": "Shop Name"
+          },
+          "shop_orders": {
+            "type": "integer",
+            "title": "Shop Orders"
+          },
+          "delivered_with_promise": {
+            "type": "integer",
+            "title": "Delivered With Promise"
+          },
+          "delivered_on_time": {
+            "type": "integer",
+            "title": "Delivered On Time"
+          },
+          "on_time_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Time Rate"
+          },
+          "seller_cancellations": {
+            "type": "integer",
+            "title": "Seller Cancellations"
+          },
+          "seller_cancellation_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Cancellation Rate"
+          },
+          "verified_complaints": {
+            "type": "integer",
+            "title": "Verified Complaints"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seller_id",
+          "shop_name",
+          "shop_orders",
+          "delivered_with_promise",
+          "delivered_on_time",
+          "on_time_rate",
+          "seller_cancellations",
+          "seller_cancellation_rate",
+          "verified_complaints"
+        ],
+        "title": "ShopReport"
       },
       "StaffComplaintOut": {
         "properties": {
@@ -20407,7 +25183,7 @@
           },
           "documents": {
             "items": {
-              "$ref": "#/components/schemas/DocumentOut"
+              "$ref": "#/components/schemas/app__modules__sellers__schemas__DocumentOut"
             },
             "type": "array",
             "title": "Documents"
@@ -20672,6 +25448,97 @@
         ],
         "title": "VersionSummary"
       },
+      "WorkQueuesOut": {
+        "properties": {
+          "queues": {
+            "items": {
+              "$ref": "#/components/schemas/QueueOut"
+            },
+            "type": "array",
+            "title": "Queues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "queues"
+        ],
+        "title": "WorkQueuesOut"
+      },
+      "app__modules__catalog__router__DocumentTypeOut": {
+        "properties": {
+          "doc_type_id": {
+            "type": "integer",
+            "title": "Doc Type Id"
+          },
+          "type_name": {
+            "type": "string",
+            "title": "Type Name"
+          },
+          "applies_to": {
+            "type": "string",
+            "title": "Applies To"
+          },
+          "has_expiry": {
+            "type": "boolean",
+            "title": "Has Expiry"
+          },
+          "required_for": {
+            "items": {
+              "$ref": "#/components/schemas/BusinessType"
+            },
+            "type": "array",
+            "title": "Required For"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_type_id",
+          "type_name",
+          "applies_to",
+          "has_expiry",
+          "required_for"
+        ],
+        "title": "DocumentTypeOut"
+      },
+      "app__modules__criteria__schemas__DocumentTypeOut": {
+        "properties": {
+          "doc_type_id": {
+            "type": "integer",
+            "title": "Doc Type Id"
+          },
+          "type_name": {
+            "type": "string",
+            "title": "Type Name"
+          },
+          "applies_to": {
+            "type": "string",
+            "title": "Applies To"
+          },
+          "seller_requirement": {
+            "type": "string",
+            "title": "Seller Requirement"
+          },
+          "has_expiry": {
+            "type": "boolean",
+            "title": "Has Expiry"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_type_id",
+          "type_name",
+          "applies_to",
+          "seller_requirement",
+          "has_expiry",
+          "updated_at"
+        ],
+        "title": "DocumentTypeOut"
+      },
       "app__modules__measures__schemas__ReasonIn": {
         "properties": {
           "reason": {
@@ -20693,6 +25560,305 @@
           "reason": {
             "type": "string",
             "maxLength": 255,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "ReasonIn"
+      },
+      "app__modules__rbac__schemas__ReasonIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "ReasonIn"
+      },
+      "app__modules__sellers__schemas__DecisionOut": {
+        "properties": {
+          "decision_type": {
+            "type": "string",
+            "title": "Decision Type"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Decided At"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision_type",
+          "reason",
+          "decided_at"
+        ],
+        "title": "DecisionOut"
+      },
+      "app__modules__sellers__schemas__DocumentOut": {
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "title": "Document Id"
+          },
+          "doc_type_id": {
+            "type": "integer",
+            "title": "Doc Type Id"
+          },
+          "type_name": {
+            "type": "string",
+            "title": "Type Name"
+          },
+          "application_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          },
+          "document_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document No"
+          },
+          "issuer": {
+            "type": "string",
+            "title": "Issuer"
+          },
+          "issue_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Issue Date"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "review_due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Due Date"
+          },
+          "file_url": {
+            "type": "string",
+            "title": "File Url"
+          },
+          "check_status": {
+            "type": "string",
+            "title": "Check Status"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "verify_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verify Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "doc_type_id",
+          "type_name",
+          "application_id",
+          "document_no",
+          "issuer",
+          "issue_date",
+          "expiry_date",
+          "review_due_date",
+          "file_url",
+          "check_status",
+          "checked_at",
+          "verify_source"
+        ],
+        "title": "DocumentOut"
+      },
+      "app__modules__selling__schemas__DecisionOut": {
+        "properties": {
+          "decision_id": {
+            "type": "integer",
+            "title": "Decision Id"
+          },
+          "decision_type": {
+            "type": "string",
+            "title": "Decision Type"
+          },
+          "staff_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staff Id"
+          },
+          "trigger_document_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger Document Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Decided At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision_id",
+          "decision_type",
+          "staff_id",
+          "trigger_document_id",
+          "reason",
+          "valid_until",
+          "decided_at"
+        ],
+        "title": "DecisionOut"
+      },
+      "app__modules__selling__schemas__DocumentOut": {
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "title": "Document Id"
+          },
+          "doc_type_id": {
+            "type": "integer",
+            "title": "Doc Type Id"
+          },
+          "type_name": {
+            "type": "string",
+            "title": "Type Name"
+          },
+          "check_status": {
+            "type": "string",
+            "title": "Check Status"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "is_mandatory": {
+            "type": "boolean",
+            "title": "Is Mandatory"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "doc_type_id",
+          "type_name",
+          "check_status",
+          "expiry_date",
+          "is_mandatory"
+        ],
+        "title": "DocumentOut"
+      },
+      "app__modules__selling__schemas__ReasonIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
             "minLength": 1,
             "title": "Reason"
           }

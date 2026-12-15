@@ -32,7 +32,10 @@ INSERT INTO permission (permission_code, description) VALUES
   ('PERMISSION_MANAGE',  'Cấp / thu hồi quyền của vai trò, gán vai trò cho nhân viên (UC17)'),
   ('CRITERIA_MANAGE',    'Sửa loại giấy tờ, giấy bắt buộc theo danh mục, danh sách nguyên liệu cần tránh (UC17)'),
   ('REPORT_VIEW',        'Xem báo cáo vận hành (UC10)'),
-  ('AUDIT_VIEW',         'Xem nhật ký nghiệp vụ');
+  ('AUDIT_VIEW',         'Xem nhật ký nghiệp vụ'),
+  -- M7 (db/seed/03_m7_permissions.sql adds these to a database seeded before M7)
+  ('PAYMENT_RECONCILE',  'Đối soát giao dịch NEEDS_CHECK (UC15, open-issues #49)'),
+  ('MEASURE_ESCALATED',  'Quyết định biện pháp vượt thẩm quyền: áp dụng / từ chối ESCALATED, gỡ ẩn sản phẩm (UC16)');
 
 -- Grants. max_amount only matters for REFUND_APPROVE; NULL = no limit.
 INSERT INTO role_permission (role_id, permission_id, max_amount, updated_at)
@@ -57,6 +60,9 @@ FROM (
   UNION ALL SELECT 'Administrator', 'REPORT_VIEW',       NULL
   UNION ALL SELECT 'Administrator', 'AUDIT_VIEW',        NULL
   UNION ALL SELECT 'Administrator', 'WORKQUEUE_VIEW',    NULL
+  UNION ALL SELECT 'Support',       'PAYMENT_RECONCILE', NULL
+  UNION ALL SELECT 'Administrator', 'PAYMENT_RECONCILE', NULL
+  UNION ALL SELECT 'Administrator', 'MEASURE_ESCALATED', NULL
 ) AS g
 JOIN role r       ON r.role_name = g.role_name
 JOIN permission p ON p.permission_code = g.code;

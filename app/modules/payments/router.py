@@ -47,7 +47,7 @@ def demo_payment_result(txn_id: int, body: schemas.DemoResultIn, buyer: Buyer = 
 
 
 def refund_staff(staff: Staff = Depends(current_staff), session: Session = _S) -> Staff:
-    require_permission(session, staff.staff_id, "REFUND_APPROVE")  # temporary for reconciliation (open-issues #62)
+    require_permission(session, staff.staff_id, "PAYMENT_RECONCILE")
     return staff
 
 

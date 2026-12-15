@@ -145,7 +145,7 @@ def handle_callback(session: Session, data: schemas.CallbackIn) -> schemas.Payme
     return orders.payment_out(txn)
 
 
-# --- reconciliation of NEEDS_CHECK transactions (#49; REFUND_APPROVE is used temporarily, open-issues #62) ----
+# --- reconciliation of NEEDS_CHECK transactions (#49; permission PAYMENT_RECONCILE, open-issues #75) ----
 
 def _staff_payment(txn: PaymentTxn) -> schemas.StaffPaymentOut:
     return schemas.StaffPaymentOut(**orders.payment_out(txn).model_dump(), txn_type=txn.txn_type, order_id=txn.order_id,

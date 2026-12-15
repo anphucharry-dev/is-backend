@@ -147,6 +147,27 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "MEASURE_NOT_FOUND": (404, "Không tìm thấy biện pháp."),
     "MEASURE_STATUS_CONFLICT": (409, "Trạng thái hiện tại của biện pháp không cho phép thao tác này."),
     "MEASURE_EXISTS": (409, "Sản phẩm hoặc lô này đã có một biện pháp đang hiệu lực hoặc chờ quyết định."),
+    # permissions, criteria, selling rights and reports (app/modules/rbac, criteria, selling, reports)
+    "STALE_VERSION": (409, "Dữ liệu đã được người khác thay đổi sau khi bạn mở; hãy mở lại bản hiện tại và xem lại."),
+    "ROLE_NOT_FOUND": (404, "Không tìm thấy vai trò."),
+    "PERMISSION_NOT_FOUND": (404, "Không tìm thấy quyền."),
+    "GRANT_NOT_FOUND": (404, "Vai trò này chưa được cấp quyền đó."),
+    "STAFF_NOT_FOUND": (404, "Không tìm thấy nhân viên."),
+    "LIMIT_NOT_APPLICABLE": (422, "Chỉ quyền duyệt hoàn tiền (REFUND_APPROVE) có hạn mức, và hạn mức phải lớn hơn 0."),
+    "ROLE_ASSIGNMENT_CONFLICT": (409, "Nhân viên đã có vai trò này, hoặc không có vai trò này để thu hồi."),
+    "LAST_PERMISSION_MANAGER": (409, "Thay đổi này sẽ khiến không còn nhân viên đang hoạt động nào giữ quyền phân quyền (PERMISSION_MANAGE)."),
+    "DOCUMENT_TYPE_NOT_FOUND": (404, "Không tìm thấy loại giấy tờ."),
+    "DOCUMENT_TYPE_NAME_TAKEN": (409, "Tên loại giấy tờ đã tồn tại."),
+    "DOCUMENT_TYPE_REQUIREMENT_INVALID": (422, "Loại giấy tờ của sản phẩm phải có seller_requirement = NONE."),
+    "DOCUMENT_TYPE_NOT_FOR_PRODUCTS": (422, "Chỉ loại giấy tờ dành cho sản phẩm mới đặt làm giấy tờ yêu cầu theo danh mục."),
+    "REQUIRED_DOCUMENT_NOT_FOUND": (404, "Danh mục này chưa yêu cầu loại giấy tờ đó."),
+    "AVOID_ITEM_NOT_FOUND": (404, "Không tìm thấy nguyên liệu cần tránh."),
+    "AVOID_ITEM_NAME_TAKEN": (409, "Tên nguyên liệu đã tồn tại."),
+    "IMPACT_CONFIRM_REQUIRED": (409, "Thay đổi này làm một số sản phẩm đã duyệt rời khỏi bộ lọc thuần chay / tránh nguyên liệu; gửi lại với confirm_impact=true để áp dụng."),
+    "SELLER_NOT_FOUND": (404, "Không tìm thấy nhà bán."),
+    "SELLER_STATUS_CONFLICT": (409, "Trạng thái bán hiện tại của nhà bán không cho phép thao tác này."),
+    "RESTORE_NOT_ELIGIBLE": (409, "Nhà bán chưa đủ giấy tờ bắt buộc hợp lệ, còn hạn để khôi phục."),
+    "INVALID_PERIOD": (422, "Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày."),
 }
 
 # Errors of the auth dependencies in app/modules/auth/deps.py, per account kind.

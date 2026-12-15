@@ -31,7 +31,7 @@ from app.models.enums import (
 from app.modules.measures import schemas
 from app.shared.audit import Actor, record
 from app.shared.notify import notify
-from app.shared.permissions import has_role
+from app.shared.permissions import has_permission
 
 M = MeasureStatus
 LIVE = {M.PROPOSED.value, M.ESCALATED.value, M.APPLIED.value}
@@ -47,9 +47,12 @@ def _conflict(status: str) -> Conflict:
     return Conflict("MEASURE_STATUS_CONFLICT", "Trạng thái hiện tại của biện pháp không cho phép thao tác này.", {"status": status})
 
 
-def _administrator_only() -> Forbidden:
-    return Forbidden("PERMISSION_DENIED", "Biện pháp này vượt thẩm quyền của nhân viên hỗ trợ; chỉ quản trị viên quyết định.",
-                     {"role": "Administrator"})
+ESCALATED_PERMISSION = "MEASURE_ESCALATED"
+
+
+def _beyond_support() -> Forbidden:
+    return Forbidden("PERMISSION_DENIED", "Biện pháp này vượt thẩm quyền của nhân viên hỗ trợ; cần quyền quyết định vụ việc vượt quyền.",
+                     {"permission": ESCALATED_PERMISSION})
 
 
 def out(m: Measure) -> schemas.MeasureOut:
@@ -170,10 +173,10 @@ def _notify_parties(session: Session, m: Measure, event: str) -> None:
 
 def apply(session: Session, staff_id: int, measure_id: int) -> schemas.MeasureOut:
     m = _lock(session, measure_id)
-    admin = has_role(session, staff_id, "Administrator")
+    admin = has_permission(session, staff_id, ESCALATED_PERMISSION)
     if m.status == M.ESCALATED.value:
         if not admin:
-            raise _administrator_only()
+            raise _beyond_support()
     elif m.status == M.PROPOSED.value:
         if not admin and not _backed_by_confirmed_complaint(session, m):  # HIDE_PRODUCT never is (#63)
             m.status = M.ESCALATED.value
@@ -200,8 +203,8 @@ def reject(session: Session, staff_id: int, measure_id: int, reason: str) -> sch
     m = _lock(session, measure_id)
     if m.status not in (M.PROPOSED.value, M.ESCALATED.value):
         raise _conflict(m.status)
-    if m.status == M.ESCALATED.value and not has_role(session, staff_id, "Administrator"):
-        raise _administrator_only()
+    if m.status == M.ESCALATED.value and not has_permission(session, staff_id, ESCALATED_PERMISSION):
+        raise _beyond_support()
     old = m.status
     m.status, m.decided_by, m.decided_at = M.REJECTED.value, staff_id, clock.now()
     session.flush()
@@ -214,8 +217,8 @@ def lift(session: Session, staff_id: int, measure_id: int, reason: str) -> schem
     m = _lock(session, measure_id)
     if m.status != M.APPLIED.value:
         raise _conflict(m.status)
-    if m.action == MeasureAction.HIDE_PRODUCT.value and not has_role(session, staff_id, "Administrator"):
-        raise _administrator_only()  # #69
+    if m.action == MeasureAction.HIDE_PRODUCT.value and not has_permission(session, staff_id, ESCALATED_PERMISSION):
+        raise _beyond_support()  # #69
     target = _lock_target(session, m)
     if m.action == MeasureAction.HIDE_PRODUCT.value:
         target.staff_hidden = False

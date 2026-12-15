@@ -7,7 +7,10 @@ locking ORDERS → PAYMENT_TXN → SHOP_ORDER, and the CHARGE status is re-read 
 orders still PLACED are cancelled; REJECTED ones are never overwritten.
 
 complete_delivered_orders: a DELIVERED shop order becomes COMPLETED (by SYSTEM) 3 days after the
-event_time of its DELIVERED milestone (§8; Decisions 2026-12-15 M5b #54)."""
+event_time of its DELIVERED milestone (§8; Decisions 2026-12-15 M5b #54).
+
+expire_documents (daily): a VALID document past its expiry_date becomes EXPIRED; when that leaves a mandatory seller
+document uncovered, an ACTIVE seller becomes TEMP_SUSPENDED with an AUTO_SUSPEND decision (UC18, M7)."""
 
 import logging
 from datetime import timedelta
@@ -17,10 +20,11 @@ from sqlalchemy import exists, select
 
 from app.core import clock
 from app.core.db import new_session
-from app.models import Order, PaymentTxn, Shipment, ShipmentEvent, ShopOrder
-from app.models.enums import CancelledBy, Milestone, PaymentMethod, ResultStatus, ShopOrderStatus, TxnType
+from app.models import Document, Order, PaymentTxn, Shipment, ShipmentEvent, ShopOrder
+from app.models.enums import CancelledBy, CheckStatus, Milestone, PaymentMethod, ResultStatus, ShopOrderStatus, TxnType
 from app.modules.orders import fulfilment, lifecycle
 from app.modules.payments.service import PAYMENT_WINDOW, UNPAID_REASON
+from app.modules.selling import service as selling
 from app.shared.audit import Actor
 
 logger = logging.getLogger(__name__)
@@ -104,14 +108,44 @@ def complete_delivered_orders() -> int:
     return done
 
 
+def _sellers_with_expired_documents(today) -> list[int]:
+    s = new_session()
+    try:
+        return list(s.scalars(select(Document.seller_id).where(
+            Document.check_status == CheckStatus.VALID.value, Document.expiry_date < today).distinct().order_by(Document.seller_id)))
+    finally:
+        s.close()
+
+
+def expire_documents() -> int:
+    """Returns the number of documents marked EXPIRED in this run. Idempotent (UC18; Decisions 2026-12-15 M7 #78–#79)."""
+    today, now = clock.today(), clock.now()
+    expired = 0
+    for seller_id in _sellers_with_expired_documents(today):
+        s = new_session()
+        try:
+            expired += selling.expire_documents_of(s, seller_id, today, now)
+            s.commit()
+        except Exception:
+            s.rollback()
+            logger.exception("document expiry job failed for seller %s", seller_id)
+        finally:
+            s.close()
+    if expired:
+        logger.info("document job: %s document(s) expired", expired)
+    return expired
+
+
 def build_scheduler() -> BackgroundScheduler:
     scheduler = BackgroundScheduler(timezone=clock.vn_tz())
     scheduler.add_job(cancel_unpaid_orders, "interval", minutes=1, id="cancel_unpaid_orders",
                       max_instances=1, coalesce=True)
     scheduler.add_job(complete_delivered_orders, "interval", minutes=10, id="complete_delivered_orders",
                       max_instances=1, coalesce=True)
+    scheduler.add_job(expire_documents, "cron", hour=0, minute=5, id="expire_documents", max_instances=1, coalesce=True)
     return scheduler
 
 
 def run_all_once() -> dict[str, int]:
-    return {"cancel_unpaid_orders": cancel_unpaid_orders(), "complete_delivered_orders": complete_delivered_orders()}
+    return {"cancel_unpaid_orders": cancel_unpaid_orders(), "complete_delivered_orders": complete_delivered_orders(),
+            "expire_documents": expire_documents()}

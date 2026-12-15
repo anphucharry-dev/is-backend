@@ -1,0 +1,55 @@
+"""UC10 endpoints: work queues (WORKQUEUE_VIEW), reports (REPORT_VIEW) and the audit view (AUDIT_VIEW). Read-only."""
+
+from datetime import date
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+
+from app.core import clock
+from app.core.db import get_session
+from app.core.errors import AUTH_STAFF, VALIDATION, error_responses
+from app.models import Staff
+from app.modules.auth.deps import current_staff
+from app.modules.reports import schemas, service
+from app.shared.permissions import require_permission
+
+router = APIRouter(prefix="/staff", tags=["work queues and reports (UC10)"])
+_S = Depends(get_session, scope="function")
+_BASE = (*AUTH_STAFF, "PERMISSION_DENIED")
+
+
+def _needs(code: str):
+    def dependency(staff: Staff = Depends(current_staff), session: Session = _S) -> Staff:
+        require_permission(session, staff.staff_id, code)
+        return staff
+    return dependency
+
+
+@router.get("/work-queues", response_model=schemas.WorkQueuesOut, responses=error_responses(*_BASE))
+def work_queues(staff: Staff = Depends(_needs("WORKQUEUE_VIEW")), session: Session = _S):
+    """Chỉ trả hàng đợi mà người gọi có quyền xử lý: số lượng và tối đa 10 mã cũ nhất."""
+    return service.work_queues(session, staff.staff_id, clock.today())
+
+
+@router.get("/reports/overview", response_model=schemas.OverviewOut, responses=error_responses(*_BASE, "INVALID_PERIOD", VALIDATION))
+def overview(date_from: date = Query(alias="from"), date_to: date = Query(alias="to"),
+             staff: Staff = Depends(_needs("REPORT_VIEW")), session: Session = _S):
+    """Số đơn, giá trị hàng bán, đơn bị hủy, hoàn tiền theo trạng thái; đơn ONLINE chưa thanh toán tách riêng (pending_payment)."""
+    return service.overview(session, date_from, date_to)
+
+
+@router.get("/reports/sellers", response_model=list[schemas.ShopReport], responses=error_responses(*_BASE, "INVALID_PERIOD", VALIDATION))
+def sellers(date_from: date = Query(alias="from"), date_to: date = Query(alias="to"),
+            staff: Staff = Depends(_needs("REPORT_VIEW")), session: Session = _S):
+    """Mỗi shop: đúng hạn / có hẹn (kèm mẫu số), hủy do shop, khiếu nại đã xác minh. Thiếu dữ liệu → null."""
+    return service.sellers(session, date_from, date_to)
+
+
+@router.get("/audit-log", response_model=schemas.AuditPage, responses=error_responses(*_BASE, VALIDATION))
+def audit_log(entity_name: str | None = None, entity_id: str | None = None, action: str | None = None, staff_id: int | None = None,
+              date_from: date | None = Query(None, alias="from"), date_to: date | None = Query(None, alias="to"),
+              page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200),
+              staff: Staff = Depends(_needs("AUDIT_VIEW")), session: Session = _S):
+    """Nhật ký nghiệp vụ, mới nhất trước. Chỉ đọc."""
+    return service.audit(session, entity_name=entity_name, entity_id=entity_id, action=action, staff_id=staff_id,
+                         start=date_from, end=date_to, page=page, page_size=page_size)
