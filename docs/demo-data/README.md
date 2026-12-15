@@ -32,4 +32,4 @@ Write `scripts/load_demo_data.py` that ONLY calls the backend API, in the same o
 | Gluten-free choice | `p01` vs `p02`, `p11` vs `p12` |
 | Honey / egg / milk = VEGETARIAN only | `p33`, `p37`, `p32` |
 
-Accounts: emails `<seller>@demo.local`; set passwords in the loader from an env variable, not in this file.
+Accounts: emails `<seller>@demo.example.com` (`.local` is refused by the API email check); set passwords in the loader from an env variable, not in this file.

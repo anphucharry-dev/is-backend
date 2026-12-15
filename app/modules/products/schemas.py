@@ -268,3 +268,64 @@ class ReviewDetail(VersionOut):
     current_price: int
     approval_blocks: list[str] = Field(description="Mã lỗi APPROVE sẽ trả về nếu duyệt lúc này (rỗng = duyệt được)")
     previous_approved_version_id: int | None
+
+
+# --- UC03 catalog (public) -------------------------------------------------------------------------
+
+class ShopRef(BaseModel):
+    seller_id: int
+    shop_name: str
+
+
+class CatalogItem(BaseModel):
+    product_id: int
+    product_name: str
+    brand: str | None
+    pack_size: str
+    diet_type: str
+    current_price: int
+    category: CategoryRef
+    shop: ShopRef
+    may_contain: list[str] = Field(description="Nguyên liệu khai MAY_CONTAIN (cảnh báo, không loại khỏi kết quả).")
+    front_image_id: int | None
+    approved_at: ApiDateTime
+
+
+class CatalogPage(BaseModel):
+    items: list[CatalogItem]
+    total: int
+    page: int
+    page_size: int
+
+
+class VerifiedDocumentOut(BaseModel):
+    type_name: str
+    issuer: str
+    expiry_date: date | None
+    checked_at: ApiDateTime
+
+
+class PublicAvoidStatus(BaseModel):
+    avoid_item_id: int
+    item_name: str
+    is_animal_product: bool
+    status: str
+
+
+class PublicImage(BaseModel):
+    image_id: int
+    face: str
+
+
+class CatalogDetail(CatalogItem):
+    manufacturer: str
+    origin: str
+    barcode: str | None
+    ingredients_text: str
+    warnings_text: str | None
+    storage_instructions: str
+    earliest_expiry_date: date = Field(description="Hạn dùng sớm nhất trong các lô còn bán được (#33).")
+    available_quantity: int
+    verified_documents: list[VerifiedDocumentOut]
+    avoid_statuses: list[PublicAvoidStatus]
+    images: list[PublicImage]

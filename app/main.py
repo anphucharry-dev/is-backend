@@ -9,6 +9,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.buyers.router import router as buyers_router
 from app.modules.catalog.router import router as catalog_router
 from app.modules.documents.router import router as documents_router
+from app.modules.products.router import catalog_router as products_catalog_router
 from app.modules.products.router import public_router as products_public_router
 from app.modules.products.router import seller_router as products_seller_router
 from app.modules.products.router import staff_router as products_staff_router
@@ -19,7 +20,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Sàn TMĐT thực phẩm chay — backend", version="0.2.0 (M2)")
+    app = FastAPI(title="Sàn TMĐT thực phẩm chay — backend", version="0.3.0 (M3)")
     install_error_handlers(app)
     # The React frontend runs on another origin. Auth is a Bearer token in the Authorization
     # header, not a cookie, so credentials are not allowed.
@@ -31,7 +32,7 @@ def create_app() -> FastAPI:
         allow_headers=["Authorization", "Content-Type"],
     )
     for r in (auth_router, buyers_router, sellers_router, staff_router, catalog_router, documents_router,
-              products_seller_router, products_staff_router, products_public_router):
+              products_seller_router, products_staff_router, products_public_router, products_catalog_router):
         app.include_router(r)
 
     @app.get("/health", tags=["meta"])

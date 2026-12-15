@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Sàn TMĐT thực phẩm chay — backend",
-    "version": "0.2.0 (M2)"
+    "version": "0.3.0 (M3)"
   },
   "paths": {
     "/auth/buyer/login": {
@@ -5750,7 +5750,7 @@
           "products (UC02) shared"
         ],
         "summary": "Image File",
-        "description": "Ảnh nhãn: nhà bán chủ sản phẩm, hoặc nhân viên có quyền PRODUCT_REVIEW (#30).",
+        "description": "Ảnh nhãn. Ảnh của phiên bản đang bán thì ai cũng xem được, không cần đăng nhập (UC03).\nẢnh khác: nhà bán chủ sản phẩm, hoặc nhân viên có quyền PRODUCT_REVIEW (#30).",
         "operationId": "image_file_product_images__image_id__file_get",
         "security": [
           {
@@ -5881,6 +5881,276 @@
                       "error": {
                         "code": "FILE_NOT_FOUND",
                         "message": "Không tìm thấy tệp."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/search": {
+      "get": {
+        "tags": [
+          "catalog (UC03) public"
+        ],
+        "summary": "Search Products",
+        "description": "Tìm sản phẩm đang bán được (UC03). Thứ tự luôn kết thúc bằng product_id nên phân trang ổn định.",
+        "operationId": "search_products_products_search_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Từ khóa: tên, thương hiệu, nhà sản xuất (không phân biệt hoa thường, dấu).",
+              "title": "Q"
+            },
+            "description": "Từ khóa: tên, thương hiệu, nhà sản xuất (không phân biệt hoa thường, dấu)."
+          },
+          {
+            "name": "barcode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Mã vạch, khớp chính xác.",
+              "title": "Barcode"
+            },
+            "description": "Mã vạch, khớp chính xác."
+          },
+          {
+            "name": "category_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
+            }
+          },
+          {
+            "name": "diet",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "VEGAN",
+                    "NON_VEGAN"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "VEGAN: thuần chay; NON_VEGAN: chay (gồm cả thuần chay).",
+              "title": "Diet"
+            },
+            "description": "VEGAN: thuần chay; NON_VEGAN: chay (gồm cả thuần chay)."
+          },
+          {
+            "name": "avoid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "description": "avoid_item_id cần tránh; chỉ sản phẩm khai ABSENT mới qua.",
+              "default": [],
+              "title": "Avoid"
+            },
+            "description": "avoid_item_id cần tránh; chỉ sản phẩm khai ABSENT mới qua."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "relevance",
+                "price_asc",
+                "price_desc"
+              ],
+              "type": "string",
+              "default": "relevance",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_AVOID_ITEM`: Nguyên liệu cần tránh không tồn tại hoặc đã ngừng dùng.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_AVOID_ITEM": {
+                    "summary": "Nguyên liệu cần tránh không tồn tại hoặc đã ngừng dùng.",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_AVOID_ITEM",
+                        "message": "Nguyên liệu cần tránh không tồn tại hoặc đã ngừng dùng."
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/{product_id}": {
+      "get": {
+        "tags": [
+          "catalog (UC03) public"
+        ],
+        "summary": "Product Page",
+        "description": "Trang sản phẩm công khai; sản phẩm không mua được trả 404 (UC03).",
+        "operationId": "product_page_products__product_id__get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `PRODUCT_NOT_FOUND`: Không tìm thấy sản phẩm.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "PRODUCT_NOT_FOUND": {
+                    "summary": "Không tìm thấy sản phẩm.",
+                    "value": {
+                      "error": {
+                        "code": "PRODUCT_NOT_FOUND",
+                        "message": "Không tìm thấy sản phẩm."
                       }
                     }
                   }
@@ -6777,6 +7047,277 @@
         "type": "object",
         "title": "BuyerUpdateIn"
       },
+      "CatalogDetail": {
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "title": "Product Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "pack_size": {
+            "type": "string",
+            "title": "Pack Size"
+          },
+          "diet_type": {
+            "type": "string",
+            "title": "Diet Type"
+          },
+          "current_price": {
+            "type": "integer",
+            "title": "Current Price"
+          },
+          "category": {
+            "$ref": "#/components/schemas/CategoryRef"
+          },
+          "shop": {
+            "$ref": "#/components/schemas/ShopRef"
+          },
+          "may_contain": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "May Contain",
+            "description": "Nguyên liệu khai MAY_CONTAIN (cảnh báo, không loại khỏi kết quả)."
+          },
+          "front_image_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Front Image Id"
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Approved At"
+          },
+          "manufacturer": {
+            "type": "string",
+            "title": "Manufacturer"
+          },
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "ingredients_text": {
+            "type": "string",
+            "title": "Ingredients Text"
+          },
+          "warnings_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warnings Text"
+          },
+          "storage_instructions": {
+            "type": "string",
+            "title": "Storage Instructions"
+          },
+          "earliest_expiry_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Earliest Expiry Date",
+            "description": "Hạn dùng sớm nhất trong các lô còn bán được (#33)."
+          },
+          "available_quantity": {
+            "type": "integer",
+            "title": "Available Quantity"
+          },
+          "verified_documents": {
+            "items": {
+              "$ref": "#/components/schemas/VerifiedDocumentOut"
+            },
+            "type": "array",
+            "title": "Verified Documents"
+          },
+          "avoid_statuses": {
+            "items": {
+              "$ref": "#/components/schemas/PublicAvoidStatus"
+            },
+            "type": "array",
+            "title": "Avoid Statuses"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/PublicImage"
+            },
+            "type": "array",
+            "title": "Images"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "product_name",
+          "brand",
+          "pack_size",
+          "diet_type",
+          "current_price",
+          "category",
+          "shop",
+          "may_contain",
+          "front_image_id",
+          "approved_at",
+          "manufacturer",
+          "origin",
+          "barcode",
+          "ingredients_text",
+          "warnings_text",
+          "storage_instructions",
+          "earliest_expiry_date",
+          "available_quantity",
+          "verified_documents",
+          "avoid_statuses",
+          "images"
+        ],
+        "title": "CatalogDetail"
+      },
+      "CatalogItem": {
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "title": "Product Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "pack_size": {
+            "type": "string",
+            "title": "Pack Size"
+          },
+          "diet_type": {
+            "type": "string",
+            "title": "Diet Type"
+          },
+          "current_price": {
+            "type": "integer",
+            "title": "Current Price"
+          },
+          "category": {
+            "$ref": "#/components/schemas/CategoryRef"
+          },
+          "shop": {
+            "$ref": "#/components/schemas/ShopRef"
+          },
+          "may_contain": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "May Contain",
+            "description": "Nguyên liệu khai MAY_CONTAIN (cảnh báo, không loại khỏi kết quả)."
+          },
+          "front_image_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Front Image Id"
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Approved At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "product_name",
+          "brand",
+          "pack_size",
+          "diet_type",
+          "current_price",
+          "category",
+          "shop",
+          "may_contain",
+          "front_image_id",
+          "approved_at"
+        ],
+        "title": "CatalogItem"
+      },
+      "CatalogPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "CatalogPage"
+      },
       "CategoryOut": {
         "properties": {
           "category_id": {
@@ -7576,6 +8117,52 @@
         "type": "object",
         "title": "ProductPatchIn"
       },
+      "PublicAvoidStatus": {
+        "properties": {
+          "avoid_item_id": {
+            "type": "integer",
+            "title": "Avoid Item Id"
+          },
+          "item_name": {
+            "type": "string",
+            "title": "Item Name"
+          },
+          "is_animal_product": {
+            "type": "boolean",
+            "title": "Is Animal Product"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "avoid_item_id",
+          "item_name",
+          "is_animal_product",
+          "status"
+        ],
+        "title": "PublicAvoidStatus"
+      },
+      "PublicImage": {
+        "properties": {
+          "image_id": {
+            "type": "integer",
+            "title": "Image Id"
+          },
+          "face": {
+            "type": "string",
+            "title": "Face"
+          }
+        },
+        "type": "object",
+        "required": [
+          "image_id",
+          "face"
+        ],
+        "title": "PublicImage"
+      },
       "QueueItem": {
         "properties": {
           "application_id": {
@@ -8103,6 +8690,24 @@
         ],
         "title": "SellerSummary"
       },
+      "ShopRef": {
+        "properties": {
+          "seller_id": {
+            "type": "integer",
+            "title": "Seller Id"
+          },
+          "shop_name": {
+            "type": "string",
+            "title": "Shop Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seller_id",
+          "shop_name"
+        ],
+        "title": "ShopRef"
+      },
       "StaffMeOut": {
         "properties": {
           "staff_id": {
@@ -8199,6 +8804,43 @@
           "kind"
         ],
         "title": "TokenOut"
+      },
+      "VerifiedDocumentOut": {
+        "properties": {
+          "type_name": {
+            "type": "string",
+            "title": "Type Name"
+          },
+          "issuer": {
+            "type": "string",
+            "title": "Issuer"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type_name",
+          "issuer",
+          "expiry_date",
+          "checked_at"
+        ],
+        "title": "VerifiedDocumentOut"
       },
       "VersionContentIn": {
         "properties": {

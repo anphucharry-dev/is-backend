@@ -194,3 +194,14 @@ Decided by Phuc on 2026-12-15. These close open-issues.md #21–#30.
 - **#29** APPROVE re-checks that the seller is ACTIVE and the category still GRANTED; REQUEST_MORE and REJECT are always allowed on the current PENDING version.
 - **#30** Label photos are served only to the owner seller and staff with PRODUCT_REVIEW in M2 (`GET /product-images/{image_id}/file`); photos of approved versions become public in M3.
 
+
+## Decisions 2026-12-15 (M3: UC03 + demo loader)
+
+Decided by Phuc on 2026-12-15. These close open-issues.md #31–#35.
+
+- **#31 Search.** A keyword matches product_name, brand or manufacturer of the approved version, ignoring case and accents, with "đ" treated as "d" (handled in the query, not in the data). ingredients_text is not searched. Ranking: exact barcode, then name starts with the keyword, then name contains it, then brand/manufacturer; ties by newest approval. Every sort (relevance, price ascending, price descending) ends with product_id as tiebreaker, so pages are stable.
+- **#32 Pagination.** `page` (from 1), `page_size` (default 20, max 100), `total` in the response.
+- **#33** The detail page shows the earliest expiry among sellable batches and the total available quantity.
+- **#34** "Verified content" on the detail page: VALID linked product documents (type, issuer, expiry), checked-at date, and the avoid-item table with MAY_CONTAIN warnings. No files, document numbers or seller legal data.
+- **Dietary filter, missing rows.** A missing VERSION_AVOID_STATUS row counts as UNKNOWN: in Vegan mode a missing row for any animal-product avoid item excludes the product, and for a ticked ingredient a missing row excludes it (§8 "UNKNOWN or a missing row never passes an exclusion filter").
+- **#35 Demo loader.** scripts/load_demo_data.py uses the API only. It needs one existing moderator (DEMO_MOD_EMAIL / DEMO_MOD_PASSWORD) and DEMO_SELLER_PASSWORD for the demo sellers, all from environment variables. Seller documents are placeholder PDFs marked "DỮ LIỆU MÔ PHỎNG". It prints a summary at the end and exits non-zero if any step fails.

@@ -1,17 +1,17 @@
-"""UC02 (product versions and review) and UC04 (price and batches) endpoints."""
+"""UC02 (product versions and review), UC03 (search, public product page) and UC04 (price and batches) endpoints."""
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from fastapi.responses import FileResponse, Response
 from sqlalchemy.orm import Session
 
 from app.core.db import get_session
-from app.core.errors import AUTH_SELLER, AUTH_STAFF, VALIDATION, NotFound, error_responses
+from app.core.errors import AUTH_SELLER, AUTH_STAFF, VALIDATION, NotFound, Unauthorized, error_responses
 from app.core.security import AccountKind
 from app.models import Product, ProductVersion, Seller, Staff, VersionImage
-from app.modules.auth.deps import account_of, current_seller, current_staff
-from app.modules.products import review, schemas, service
+from app.modules.auth.deps import current_seller, current_staff, optional_account_of
+from app.modules.products import catalog, review, schemas, service
 from app.modules.sellers.router import _parse
 from app.modules.sellers.schemas import DocumentOut
 from app.shared import storage
@@ -22,6 +22,7 @@ from app.shared.storage import read_uploads
 seller_router = APIRouter(prefix="/sellers/me", tags=["products (UC02, UC04) seller"])
 staff_router = APIRouter(prefix="/staff", tags=["products (UC02) moderator"])
 public_router = APIRouter(tags=["products (UC02) shared"])
+catalog_router = APIRouter(tags=["catalog (UC03) public"])
 
 _S = Depends(get_session, scope="function")
 _WRITE = (*AUTH_SELLER, "SELLER_SUSPENDED")
@@ -47,21 +48,51 @@ _IMAGE_CONTENT = {"content": {t: {"schema": {"type": "string", "format": "binary
                        "NOT_AUTHENTICATED", "INVALID_TOKEN", "WRONG_ACCOUNT_KIND", "ACCOUNT_INACTIVE", "PERMISSION_DENIED",
                        "IMAGE_NOT_FOUND", "FILE_NOT_FOUND", VALIDATION)})
 def image_file(image_id: int,
-               account: tuple[AccountKind, Seller | Staff] = Depends(account_of(AccountKind.SELLER, AccountKind.STAFF)),
+               account: tuple[AccountKind, Seller | Staff] | None = Depends(optional_account_of(AccountKind.SELLER, AccountKind.STAFF)),
                session: Session = _S):
-    """Ảnh nhãn: nhà bán chủ sản phẩm, hoặc nhân viên có quyền PRODUCT_REVIEW (#30)."""
-    kind, who = account
-    if kind is AccountKind.STAFF:
-        require_permission(session, who.staff_id, review.PERMISSION)
+    """Ảnh nhãn. Ảnh của phiên bản đang bán thì ai cũng xem được, không cần đăng nhập (UC03).
+    Ảnh khác: nhà bán chủ sản phẩm, hoặc nhân viên có quyền PRODUCT_REVIEW (#30)."""
     image = session.get(VersionImage, image_id)
-    owner = None
-    if image is not None:
-        owner = session.get(Product, session.get(ProductVersion, image.version_id).product_id).seller_id
-    if image is None or (kind is AccountKind.SELLER and owner != who.seller_id):
-        raise NotFound("IMAGE_NOT_FOUND", "Không tìm thấy ảnh nhãn.")
+    public = image is not None and catalog.image_is_public(session, image)
+    if not public:
+        if account is None:
+            raise Unauthorized("NOT_AUTHENTICATED", "Bạn cần đăng nhập.")
+        kind, who = account
+        if kind is AccountKind.STAFF:
+            require_permission(session, who.staff_id, review.PERMISSION)
+        owner = None
+        if image is not None:
+            owner = session.get(Product, session.get(ProductVersion, image.version_id).product_id).seller_id
+        if image is None or (kind is AccountKind.SELLER and owner != who.seller_id):
+            raise NotFound("IMAGE_NOT_FOUND", "Không tìm thấy ảnh nhãn.")
     path, media_type = storage.resolve(image.file_url)
+    cache = "public, max-age=300" if public else "private, no-store"
     return FileResponse(path, media_type=media_type, filename=f"label-{image_id}{path.suffix}", content_disposition_type="inline",
-                        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
+                        headers={"Cache-Control": cache, "X-Content-Type-Options": "nosniff"})
+
+
+# --- buyer-facing catalog (UC03, public) -------------------------------------------------------
+
+@catalog_router.get("/products/search", response_model=schemas.CatalogPage,
+                    responses=error_responses("UNKNOWN_AVOID_ITEM", VALIDATION))
+def search_products(q: str | None = Query(None, max_length=100, description="Từ khóa: tên, thương hiệu, nhà sản xuất (không phân biệt hoa thường, dấu)."),
+                    barcode: str | None = Query(None, max_length=20, description="Mã vạch, khớp chính xác."),
+                    category_id: int | None = None,
+                    diet: Literal["VEGAN", "NON_VEGAN"] | None = Query(None, description="VEGAN: thuần chay; NON_VEGAN: chay (gồm cả thuần chay)."),
+                    avoid: list[int] = Query([], description="avoid_item_id cần tránh; chỉ sản phẩm khai ABSENT mới qua."),
+                    sort: Literal["relevance", "price_asc", "price_desc"] = "relevance",
+                    page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100),
+                    session: Session = _S):
+    """Tìm sản phẩm đang bán được (UC03). Thứ tự luôn kết thúc bằng product_id nên phân trang ổn định."""
+    return catalog.search(session, q=q, barcode=barcode, category_id=category_id, diet=diet, avoid=avoid,
+                          sort=sort, page=page, page_size=page_size)
+
+
+@catalog_router.get("/products/{product_id}", response_model=schemas.CatalogDetail,
+                    responses=error_responses("PRODUCT_NOT_FOUND", VALIDATION))
+def product_page(product_id: int, session: Session = _S):
+    """Trang sản phẩm công khai; sản phẩm không mua được trả 404 (UC03)."""
+    return catalog.detail(session, product_id)
 
 
 # --- seller: products and drafts (UC02) -------------------------------------------------------

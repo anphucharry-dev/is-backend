@@ -67,3 +67,19 @@ def account_of(*kinds: AccountKind):
         return claims.kind, _LOADERS[claims.kind](claims, session)
 
     return dependency
+
+
+def optional_account_of(*kinds: AccountKind):
+    """Like account_of, but an anonymous caller gets None instead of 401 (public resources that
+    signed-in accounts may also see more of, e.g. label photos)."""
+
+    def dependency(credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+                   session: Session = Depends(get_session, scope="function")) -> tuple[AccountKind, Buyer | Seller | Staff] | None:
+        if credentials is None:
+            return None
+        claims = _claims(credentials)
+        if claims.kind not in kinds:
+            raise Forbidden("WRONG_ACCOUNT_KIND", "Tài khoản này không dùng được chức năng này.")
+        return claims.kind, _LOADERS[claims.kind](claims, session)
+
+    return dependency

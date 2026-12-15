@@ -1,0 +1,85 @@
+"""scripts/load_demo_data.py: loads docs/demo-data through the API only (Decision #35), prints a
+summary and exits non-zero when anything fails."""
+
+import pytest
+from sqlalchemy import text
+
+from scripts import load_demo_data as loader
+from tests.factories import PASSWORD, create_staff
+from tests.integration.test_seed import _load_seed
+
+MOD = "mod.demo@san.vn"
+
+
+@pytest.fixture
+def seeded(session):
+    _load_seed()
+    create_staff(session, MOD, ["Moderator"])
+
+
+def _run(client, mod_password=PASSWORD):
+    lines: list[str] = []
+    summary = loader.load(client, mod_email=MOD, mod_password=mod_password, seller_password=PASSWORD, out=lines.append)
+    return summary, "\n".join(lines)
+
+
+def _search(client, **params):
+    return client.get("/products/search", params={"page_size": 100, **params}).json()
+
+
+def test_loader_builds_the_demo_catalog_through_the_api(client, session, seeded):
+    summary, output = _run(client)
+    assert summary.failures == [], output
+    assert "Tóm tắt" in output and "lỗi: 0" in output
+
+    q = lambda sql: session.execute(text(sql)).all()  # noqa: E731
+    assert dict(q("SELECT email, selling_status FROM seller")) == {
+        "anlac@demo.example.com": "ACTIVE", "thientam@demo.example.com": "ACTIVE", "hatsen@demo.example.com": "ACTIVE",
+        "coba@demo.example.com": "ACTIVE", "phoco@demo.example.com": "PENDING"}
+    assert q("SELECT a.status FROM seller_application a JOIN seller s USING (seller_id) WHERE s.email = 'phoco@demo.example.com'") == [
+        ("NEED_MORE",)]
+    by_name = dict(q("""SELECT v.barcode, GROUP_CONCAT(v.review_status ORDER BY v.version_no) FROM product_version v
+                        GROUP BY v.product_id, v.barcode"""))
+    assert by_name["2000000000411"] == "PENDING"            # p41 left for the moderator, never approved
+    # p42: REQUEST_MORE, then version 2 with the test report (submitting v2 supersedes v1, M2 rule)
+    assert by_name["2000000000428"] == "SUPERSEDED,APPROVED"
+    assert q("""SELECT d.decision_type FROM version_decision d JOIN product_version v USING (version_id)
+                WHERE v.barcode = '2000000000428' ORDER BY d.decision_id""") == [("REQUEST_MORE",), ("APPROVE",)]
+    assert q("SELECT COUNT(*) FROM product") == [(42,)]
+    assert q("SELECT COUNT(*) FROM audit_log WHERE action = 'APPROVE'")[0][0] >= 4 + 41
+
+    # 41 approved, minus p40 whose only batch is expired.
+    everything = _search(client)
+    assert everything["total"] == 40
+    names = {i["product_name"] for i in everything["items"]}
+    vegan = {i["product_name"] for i in _search(client, diet="VEGAN")["items"]}
+    onion = next(i["avoid_item_id"] for i in client.get("/avoid-items").json() if i["item_name"] == "Hành")
+    no_onion = {i["product_name"] for i in _search(client, avoid=[onion])["items"]}
+    p08 = session.execute(text("SELECT product_name FROM product_version WHERE barcode = '2000000000084'")).scalar()
+    p32 = session.execute(text("SELECT product_name FROM product_version WHERE barcode = '2000000000329'")).scalar()
+    assert p08 in names and p08 not in no_onion   # Hành = UNKNOWN never passes the filter
+    assert p32 in names and p32 not in vegan      # 3-in-1 coffee with milk powder is VEGETARIAN
+
+
+def test_second_run_skips_what_exists(client, session, seeded):
+    first, _ = _run(client)
+    assert first.failures == []
+    again, output = _run(client)
+    assert again.failures == [], output
+    assert again.created == {} and again.skipped["sellers"] == 5 and again.skipped["products"] == 42
+    assert session.execute(text("SELECT COUNT(*) FROM product")).scalar() == 42
+
+
+def test_main_exits_non_zero_and_prints_a_summary_on_failure(client, seeded, monkeypatch, capsys):
+    monkeypatch.setenv("DEMO_MOD_EMAIL", MOD)
+    monkeypatch.setenv("DEMO_MOD_PASSWORD", "sai-mat-khau")
+    monkeypatch.setenv("DEMO_SELLER_PASSWORD", PASSWORD)
+    assert loader.main([], client=client) == 1
+    assert "lỗi: 1" in capsys.readouterr().out
+
+
+def test_main_requires_the_password_variables(client, monkeypatch, capsys):
+    for name in ("DEMO_MOD_EMAIL", "DEMO_MOD_PASSWORD", "DEMO_SELLER_PASSWORD"):
+        monkeypatch.delenv(name, raising=False)
+    assert loader.main([], client=client) == 2
+    assert "DEMO_MOD_PASSWORD" in capsys.readouterr().out

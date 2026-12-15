@@ -16,7 +16,7 @@
   {
    "key": "anlac",
    "shop_name": "Vườn Chay An Lạc",
-   "email": "anlac@demo.local",
+   "email": "anlac@demo.example.com",
    "phone": "0900000001",
    "legal_name": "Hộ kinh doanh Vườn Chay An Lạc",
    "tax_code": "9900000001",
@@ -39,7 +39,7 @@
   {
    "key": "thientam",
    "shop_name": "Thiện Tâm Foods",
-   "email": "thientam@demo.local",
+   "email": "thientam@demo.example.com",
    "phone": "0900000002",
    "legal_name": "Công ty TNHH Thực phẩm Thiện Tâm (mô phỏng)",
    "tax_code": "9900000002",
@@ -67,7 +67,7 @@
   {
    "key": "hatsen",
    "shop_name": "Hạt Sen Organic",
-   "email": "hatsen@demo.local",
+   "email": "hatsen@demo.example.com",
    "phone": "0900000003",
    "legal_name": "Công ty TNHH Hạt Sen Organic (mô phỏng)",
    "tax_code": "9900000003",
@@ -96,7 +96,7 @@
   {
    "key": "coba",
    "shop_name": "Bếp Chay Cô Ba",
-   "email": "coba@demo.local",
+   "email": "coba@demo.example.com",
    "phone": "0900000004",
    "legal_name": "Hộ kinh doanh Bếp Chay Cô Ba",
    "tax_code": "9900000004",
@@ -120,7 +120,7 @@
   {
    "key": "phoco",
    "shop_name": "Chay Phố Cổ",
-   "email": "phoco@demo.local",
+   "email": "phoco@demo.example.com",
    "phone": "0900000005",
    "legal_name": "Hộ kinh doanh Chay Phố Cổ",
    "tax_code": "9900000005",

@@ -45,6 +45,17 @@ Các test khác không gọi Tesseract; chúng dùng bộ OCR giả (`tests/fake
 ```
 Tài liệu API: http://127.0.0.1:8000/docs
 
+## Dữ liệu demo
+
+`scripts/load_demo_data.py` nạp 5 nhà bán và 42 sản phẩm mô phỏng (`docs/demo-data`) **chỉ qua API**, theo đúng thứ tự người dùng thật làm. Backend phải đang chạy, đã nạp seed (`db/seed`), và đã có sẵn một moderator tạo bằng `app.cli create-staff`. Mật khẩu chỉ đặt trong biến môi trường, không ghi vào file:
+```powershell
+$env:DEMO_MOD_EMAIL = "mod@san.vn"; $env:DEMO_MOD_PASSWORD = Read-Host; $env:DEMO_SELLER_PASSWORD = Read-Host
+```
+```powershell
+.venv\Scripts\python -m scripts.load_demo_data --base-url http://localhost:8000
+```
+Cuối cùng in tóm tắt; mã thoát 1 nếu có bước lỗi, 2 nếu thiếu biến môi trường. Chạy lại sẽ bỏ qua phần đã có. Kịch bản `p41` chỉ hiện cảnh báo mâu thuẫn khi máy đã cài Tesseract.
+
 ## Test
 
 ```powershell
@@ -73,7 +84,7 @@ Lộ trình 7 milestone (ghi trong `docs/business-rules.md`, mục "Decisions 20
 |---|---|---|---|
 | M1 | UC11 Quản lý tài khoản và địa chỉ · UC01 Đăng ký nhà bán | đăng nhập 3 loại tài khoản, phân quyền, audit | xong, 140/140 test pass (2026-12-14) |
 | M2 | UC02 Duyệt sản phẩm · UC04 Cập nhật giá và lô | OCR nhãn (Tesseract, chỉ cảnh báo), `is_purchasable` dùng chung cho M3/M5 | xong, 270 test pass + 2 skip (test Tesseract thật, máy chưa cài) (2026-12-15) |
-| M3 | UC03 Tìm sản phẩm | chỉ tìm bằng chữ + mã vạch | |
+| M3 | UC03 Tìm sản phẩm | chỉ tìm bằng chữ + mã vạch; bộ nạp demo qua API | xong, 266 test pass + 2 skip (Tesseract chưa cài) (2026-12-15) |
 | M4 | UC12 Giỏ hàng và báo giá theo shop · UC05 Đặt hàng | | |
 | M5 | UC06 Thanh toán online · UC07 Xử lý giao hàng · UC08 Theo dõi đơn · UC13 Yêu cầu hủy đơn | job tự hủy đơn ONLINE chưa thanh toán thành công sau 30 phút từ lúc đặt; job tự chuyển COMPLETED 3 ngày sau khi DELIVERED | |
 | M6 | UC14 Đánh giá sản phẩm · UC09 Giải quyết khiếu nại · UC15 Theo dõi hoàn tiền · UC16 Xử lý sản phẩm/lô có vấn đề | | |
