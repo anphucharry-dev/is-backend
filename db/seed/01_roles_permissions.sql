@@ -35,7 +35,9 @@ INSERT INTO permission (permission_code, description) VALUES
   ('AUDIT_VIEW',         'Xem nhật ký nghiệp vụ'),
   -- M7 (db/seed/03_m7_permissions.sql adds these to a database seeded before M7)
   ('PAYMENT_RECONCILE',  'Đối soát giao dịch NEEDS_CHECK (UC15, open-issues #49)'),
-  ('MEASURE_ESCALATED',  'Quyết định biện pháp vượt thẩm quyền: áp dụng / từ chối ESCALATED, gỡ ẩn sản phẩm (UC16)');
+  ('MEASURE_ESCALATED',  'Quyết định biện pháp vượt thẩm quyền: áp dụng / từ chối ESCALATED, gỡ ẩn sản phẩm (UC16)'),
+  -- backend-fix: basic food blog management
+  ('BLOG_MANAGE',        'Tạo, sửa, xuất bản và lưu trữ bài viết blog thực phẩm chay');
 
 -- Grants. max_amount only matters for REFUND_APPROVE; NULL = no limit.
 INSERT INTO role_permission (role_id, permission_id, max_amount, updated_at)
@@ -63,6 +65,8 @@ FROM (
   UNION ALL SELECT 'Support',       'PAYMENT_RECONCILE', NULL
   UNION ALL SELECT 'Administrator', 'PAYMENT_RECONCILE', NULL
   UNION ALL SELECT 'Administrator', 'MEASURE_ESCALATED', NULL
+  UNION ALL SELECT 'Moderator',     'BLOG_MANAGE',       NULL
+  UNION ALL SELECT 'Administrator', 'BLOG_MANAGE',       NULL
 ) AS g
 JOIN role r       ON r.role_name = g.role_name
 JOIN permission p ON p.permission_code = g.code;

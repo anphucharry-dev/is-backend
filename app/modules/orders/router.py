@@ -44,7 +44,7 @@ def confirm_prices(buyer: Buyer = Depends(current_buyer), session: Session = _S)
                    responses=error_responses(*AUTH_BUYER, "ADDRESS_NOT_FOUND", "CART_EMPTY", VALIDATION))
 def request_quotes(body: schemas.QuoteIn, buyer: Buyer = Depends(current_buyer), session: Session = _S):
     """Lấy phí giao hàng cho từng shop trong giỏ tới địa chỉ đã chọn (hết hạn sau 30 phút)."""
-    return service.request_quotes(session, buyer.buyer_id, body.address_id)
+    return service.request_quotes(session, buyer.buyer_id, body.address_id, body.fulfillment_type)
 
 
 @buyer_router.post("/orders", status_code=201, response_model=schemas.OrderOut,
