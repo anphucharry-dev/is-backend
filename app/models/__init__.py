@@ -11,6 +11,7 @@ from app.models.accounts import (
 )
 from app.models.audit import AuditLog
 from app.models.base import Base
+from app.models.blog import BlogPost
 from app.models.orders import CartItem, DeliveryQuote, Order, OrderLine, PaymentTxn, Refund, Shipment, ShipmentEvent, ShopOrder
 from app.models.products import (
     AvoidItem,
@@ -37,7 +38,7 @@ from app.models.sellers import (
 from app.models.support import Complaint, ComplaintEvidence, Measure, ProductReview
 
 __all__ = [
-    "Complaint", "ComplaintEvidence", "Measure", "ProductReview",
+    "BlogPost", "Complaint", "ComplaintEvidence", "Measure", "ProductReview",
     "CartItem", "DeliveryQuote", "Order", "OrderLine", "PaymentTxn", "Refund", "Shipment", "ShipmentEvent", "ShopOrder",
     "Address", "AuditLog", "AvoidItem", "Base", "Batch", "Buyer", "Category", "Document", "DocumentType",
     "OcrField", "Permission", "Product", "ProductVersion", "RequiredDocument", "Role", "RolePermission", "Seller",

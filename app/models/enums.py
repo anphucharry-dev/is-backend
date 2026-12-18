@@ -252,3 +252,14 @@ class MeasureStatus(_S):
     APPLIED = "APPLIED"
     REJECTED = "REJECTED"
     LIFTED = "LIFTED"
+
+
+class FulfillmentType(_S):
+    DELIVERY = "DELIVERY"
+    PICKUP = "PICKUP"
+
+
+class BlogStatus(_S):
+    DRAFT = "DRAFT"
+    PUBLISHED = "PUBLISHED"
+    ARCHIVED = "ARCHIVED"

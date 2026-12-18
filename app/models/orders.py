@@ -43,6 +43,7 @@ class Order(Base):
     ship_phone: Mapped[str] = mapped_column(String(15))
     ship_address: Mapped[str] = mapped_column(String(255))
     payment_method: Mapped[str] = mapped_column(String(6))
+    fulfillment_type: Mapped[str] = mapped_column(String(8), default="DELIVERY")
     placed_at: Mapped[datetime] = mapped_column(DateTime)
 
 

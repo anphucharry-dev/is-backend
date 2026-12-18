@@ -169,6 +169,9 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "SELLER_STATUS_CONFLICT": (409, "Trạng thái bán hiện tại của nhà bán không cho phép thao tác này."),
     "RESTORE_NOT_ELIGIBLE": (409, "Nhà bán chưa đủ giấy tờ bắt buộc hợp lệ, còn hạn để khôi phục."),
     "INVALID_PERIOD": (422, "Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày."),
+    # blog (app/modules/blog, backend-fix)
+    "BLOG_POST_NOT_FOUND": (404, "Không tìm thấy bài viết."),
+    "BLOG_SLUG_TAKEN": (409, "Đường dẫn bài viết (slug) đã tồn tại."),
 }
 
 # Errors of the auth dependencies in app/modules/auth/deps.py, per account kind.

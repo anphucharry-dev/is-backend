@@ -369,6 +369,7 @@ CREATE TABLE orders (
   ship_phone VARCHAR(15) NOT NULL COMMENT 'Snapshot',
   ship_address VARCHAR(255) NOT NULL COMMENT 'Snapshot of the full address',
   payment_method ENUM('ONLINE', 'COD') NOT NULL COMMENT 'ONLINE / COD, chosen at checkout. COD is collected by the delivery partner on delivery',
+  fulfillment_type ENUM('DELIVERY', 'PICKUP') NOT NULL DEFAULT 'DELIVERY' COMMENT 'DELIVERY (giao tận nơi) / PICKUP (nhận tại cửa hàng); default DELIVERY for backwards compatibility',
   placed_at DATETIME NOT NULL,
   PRIMARY KEY (order_id),
   FOREIGN KEY (buyer_id) REFERENCES buyer (buyer_id)
@@ -589,3 +590,21 @@ DELIMITER ;
 --   * at most one PENDING and at most one APPROVED product_version per product
 --   * at most one PENDING seller_application per seller
 -- Rules that span several tables are in docs/business-rules.md (service layer).
+
+-- BLOG_POST: Basic vegetarian food blog/guide posts (public read for PUBLISHED, staff CRUD with BLOG_MANAGE).
+CREATE TABLE IF NOT EXISTS blog_post (
+  post_id INT NOT NULL AUTO_INCREMENT,
+  slug VARCHAR(120) NOT NULL UNIQUE,
+  title VARCHAR(200) NOT NULL,
+  summary VARCHAR(500),
+  content TEXT NOT NULL,
+  category VARCHAR(60) NOT NULL DEFAULT 'GUIDE' COMMENT 'GUIDE / RECIPE / NUTRITION / NEWS',
+  cover_image_url VARCHAR(500),
+  author_staff_id INT COMMENT '→ STAFF',
+  status ENUM('DRAFT', 'PUBLISHED', 'ARCHIVED') NOT NULL DEFAULT 'DRAFT',
+  published_at DATETIME,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  PRIMARY KEY (post_id),
+  FOREIGN KEY (author_staff_id) REFERENCES staff (staff_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Vegetarian food blog articles and guides (added in backend-fix).';
