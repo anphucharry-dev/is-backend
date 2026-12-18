@@ -23,6 +23,52 @@ export function messageOf(error: unknown): string {
   return 'Đã có lỗi xảy ra. Hãy thử lại.'
 }
 
+export interface ValidationDetail {
+  field?: string
+  message?: string
+}
+
+export interface ParsedValidationErrors {
+  fieldErrors: Record<string, string>
+  unmappedMessages: string[]
+}
+
+/**
+ * Extracts `{ field, message }` items from a 422 / VALIDATION_ERROR `ApiError`
+ * into a `field -> message` map, supporting dot-prefixed paths and field aliases.
+ */
+export function extractValidationErrors(
+  error: unknown,
+  options?: { aliases?: Record<string, string>; knownFields?: readonly string[] },
+): ParsedValidationErrors {
+  if (!(error instanceof ApiError) || (error.code !== 'VALIDATION_ERROR' && error.status !== 422) || !Array.isArray(error.details)) {
+    return { fieldErrors: {}, unmappedMessages: [] }
+  }
+
+  const fieldErrors: Record<string, string> = {}
+  const unmappedMessages: string[] = []
+  const known = options?.knownFields ? new Set(options.knownFields) : null
+
+  for (const raw of error.details) {
+    if (!raw || typeof raw !== 'object') continue
+    const item = raw as ValidationDetail
+    const message = typeof item.message === 'string' ? item.message.trim() : ''
+    if (!message) continue
+
+    const rawField = typeof item.field === 'string' ? item.field.trim() : ''
+    const leafField = rawField.includes('.') ? (rawField.split('.').pop() ?? rawField) : rawField
+    const field = options?.aliases?.[leafField] ?? options?.aliases?.[rawField] ?? leafField
+
+    if (field && (!known || known.has(field))) {
+      if (!fieldErrors[field]) fieldErrors[field] = message
+    } else {
+      unmappedMessages.push(rawField ? `${rawField}: ${message}` : message)
+    }
+  }
+
+  return { fieldErrors, unmappedMessages }
+}
+
 type Query = Record<string, string | number | boolean | null | undefined | (string | number)[]>
 
 type Options = {

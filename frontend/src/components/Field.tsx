@@ -7,7 +7,7 @@ export function Field({ label, htmlFor, hint, error, children }: { label: string
       <label htmlFor={htmlFor}>{label}</label>
       {children}
       {hint && !error && <small className="muted" id={`${htmlFor}-hint`}>{hint}</small>}
-      {error && <small className="err" id={`${htmlFor}-err`} role="alert">{error}</small>}
+      {error && <small className="err text-xs text-red-600" id={`${htmlFor}-err`} role="alert">{error}</small>}
     </div>
   )
 }

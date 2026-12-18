@@ -115,6 +115,10 @@ export const CATEGORY_DISPLAY_MAP: Record<number, CategoryDisplayInfo> = {
 
 export const CATEGORY_IDS = [1, 2, 3, 4, 5, 6] as const
 
+export function getCategoryDisplayName(categoryId: number, fallbackName = ''): string {
+  return CATEGORY_DISPLAY_MAP[categoryId]?.label ?? fallbackName
+}
+
 export const MENU_SHORTCUTS = {
   bestSeller: {
     label: 'Món bán chạy',

@@ -13,12 +13,12 @@ export function Channel() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const typed = email || me.data?.email || ''
   const login = useMutation({
-    mutationFn: () => loginSeller(email.trim(), password),
+    mutationFn: () => loginSeller(typed.trim(), password),
     onSuccess: () => navigate('/ban-hang', { replace: true }),
   })
   if (sellerToken) return <Navigate to="/ban-hang" replace />
-  const typed = email || me.data?.email || ''
   function submit(e: FormEvent) {
     e.preventDefault()
     login.mutate()

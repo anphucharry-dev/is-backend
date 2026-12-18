@@ -13,6 +13,12 @@ import { AddressForm } from './Addresses'
 
 const newKey = () => `web-${crypto.randomUUID()}`
 
+const PICKUP_STORES = [
+  { id: 'bhx-td', name: 'BHX 2 Đường Số 9', address: '2 Đường số 9, Khu phố 4, Phường Thủ Đức, TP. Hồ Chí Minh' },
+  { id: 'bhx-q1', name: 'BHX 145 Nguyễn Thị Minh Khai', address: '145 Nguyễn Thị Minh Khai, Phường Bến Thành, Quận 1, TP. Hồ Chí Minh' },
+  { id: 'bhx-q3', name: 'BHX 312 Lê Văn Sỹ', address: '312 Lê Văn Sỹ, Phường 14, Quận 3, TP. Hồ Chí Minh' },
+] as const
+
 export function Checkout() {
   const cart = useCart()
   const addresses = useAddresses()
@@ -20,13 +26,25 @@ export function Checkout() {
   const queries = useQueryClient()
   const navigate = useNavigate()
   const toast = useToast()
+  const [fulfillment, setFulfillment] = useState<'DELIVERY' | 'PICKUP'>('DELIVERY')
+  const [pickupStoreId, setPickupStoreId] = useState<string>(PICKUP_STORES[0].id)
+  const [pickupName, setPickupName] = useState('')
+  const [pickupPhone, setPickupPhone] = useState('')
   const [chosen, setChosen] = useState<number | null>(null)
   const [method, setMethod] = useState<'COD' | 'ONLINE'>('COD')
   const [adding, setAdding] = useState(false)
   // One request_key per attempt: pressing the button twice cannot create two orders; a changed choice starts a new attempt.
   const key = useRef(newKey())
   const list = addresses.data ?? []
-  const addressId = chosen ?? list.find((a) => a.is_default)?.address_id ?? list[0]?.address_id ?? null
+  const selectedAddr = list.find((a) => a.address_id === chosen) ?? list.find((a) => a.is_default) ?? list[0]
+  const addressId = selectedAddr?.address_id ?? null
+
+  useEffect(() => {
+    if (selectedAddr && !pickupName && !pickupPhone) {
+      setPickupName(selectedAddr.recipient_name)
+      setPickupPhone(selectedAddr.phone)
+    }
+  }, [selectedAddr, pickupName, pickupPhone])
 
   const quote = useQuery({
     queryKey: ['quote', addressId, cart.data?.goods_total, cart.data?.item_count],
@@ -44,7 +62,11 @@ export function Checkout() {
     onSuccess: (order) => {
       queries.invalidateQueries({ queryKey: ['cart'] })
       queries.invalidateQueries({ queryKey: ['orders'] })
-      if (method === 'ONLINE') navigate(`/thanh-toan/${order.order_id}`, { replace: true })
+      if (method === 'ONLINE')
+        navigate(`/thanh-toan/${order.order_id}`, {
+          replace: true,
+          state: { fulfillment, effectiveShippingFee, finalTotal },
+        })
       else {
         toast('Đã đặt hàng. Bạn trả tiền khi nhận hàng.')
         navigate(`/don-hang/${order.order_id}`, { replace: true })
@@ -61,6 +83,9 @@ export function Checkout() {
       </Empty>
     )
   const q = quote.data
+  const subtotal = q?.goods_total ?? cart.data.goods_total
+  const effectiveShippingFee = fulfillment === 'PICKUP' ? 0 : (q?.delivery_total ?? null)
+  const finalTotal = effectiveShippingFee !== null ? subtotal + effectiveShippingFee : null
   return (
     <div className="wrap">
       <nav className="crumbs" aria-label="Đường dẫn">
@@ -75,7 +100,81 @@ export function Checkout() {
         <div>
           <section className="panel" aria-labelledby="co-addr">
             <h2 id="co-addr">1. Địa chỉ nhận hàng</h2>
-            {list.length === 0 || adding ? (
+            <div role="tablist" aria-label="Hình thức nhận hàng" className="fulfill-tabs">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={fulfillment === 'DELIVERY'}
+                onClick={() => setFulfillment('DELIVERY')}
+                className={`fulfill-tab ${fulfillment === 'DELIVERY' ? 'on' : ''}`}
+              >
+                Giao hàng tận nhà
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={fulfillment === 'PICKUP'}
+                onClick={() => setFulfillment('PICKUP')}
+                className={`fulfill-tab ${fulfillment === 'PICKUP' ? 'on' : ''}`}
+              >
+                Nhận tại cửa hàng
+                <span className="fulfill-badge">Không phí SHIP</span>
+              </button>
+            </div>
+
+            {fulfillment === 'PICKUP' ? (
+              <div>
+                <div className="pickup-grid">
+                  <div className="inner-field">
+                    <label htmlFor="pk-name" className="inner-field-label">
+                      Tên người nhận *
+                    </label>
+                    <input
+                      id="pk-name"
+                      className="inner-field-input"
+                      value={pickupName}
+                      onChange={(e) => setPickupName(e.target.value)}
+                      placeholder="Nhập họ tên người nhận"
+                    />
+                  </div>
+                  <div className="inner-field">
+                    <label htmlFor="pk-phone" className="inner-field-label">
+                      Số điện thoại *
+                    </label>
+                    <input
+                      id="pk-phone"
+                      className="inner-field-input"
+                      inputMode="tel"
+                      value={pickupPhone}
+                      onChange={(e) => setPickupPhone(e.target.value)}
+                      placeholder="0901234567"
+                    />
+                  </div>
+                </div>
+                <div className="pickup-store-wrap">
+                  <label htmlFor="pk-store" className="pickup-store-label">
+                    Cửa hàng nhận
+                  </label>
+                  <select
+                    id="pk-store"
+                    value={pickupStoreId}
+                    onChange={(e) => setPickupStoreId(e.target.value)}
+                    className="pickup-store-select"
+                  >
+                    {PICKUP_STORES.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.address})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {addressId === null && (
+                  <p className="pickup-warn">
+                    Vui lòng thêm ít nhất một địa chỉ trong tab &ldquo;Giao hàng tận nhà&rdquo; để hoàn tất đặt hàng.
+                  </p>
+                )}
+              </div>
+            ) : list.length === 0 || adding ? (
               <AddressForm
                 onDone={(saved) => {
                   setChosen(saved.address_id)
@@ -120,7 +219,19 @@ export function Checkout() {
                       <br />
                       <span className="muted">Tiền hàng {vnd(s.goods_total)}</span>
                     </span>
-                    <span>{s.status === 'QUOTED' && s.fee !== null ? vnd(s.fee) : s.status === 'FAILED' ? <span className="err">Không giao được tới địa chỉ này</span> : <span className="muted">Đang tính…</span>}</span>
+                    <span>
+                      {fulfillment === 'PICKUP' ? (
+                        <>
+                          0đ <span className="ok">(Miễn phí)</span>
+                        </>
+                      ) : s.status === 'QUOTED' && s.fee !== null ? (
+                        vnd(s.fee)
+                      ) : s.status === 'FAILED' ? (
+                        <span className="err">Không giao được tới địa chỉ này</span>
+                      ) : (
+                        <span className="muted">Đang tính…</span>
+                      )}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -148,12 +259,22 @@ export function Checkout() {
           <h2>Tóm tắt</h2>
           <dl className="facts">
             <dt>Tiền hàng</dt>
-            <dd>{vnd(q?.goods_total ?? cart.data.goods_total)}</dd>
+            <dd>{vnd(subtotal)}</dd>
             <dt>Phí giao hàng</dt>
-            <dd>{q && q.delivery_total !== null ? vnd(q.delivery_total) : '–'}</dd>
+            <dd>
+              {fulfillment === 'PICKUP' ? (
+                <>
+                  0đ <span className="ok">(Miễn phí)</span>
+                </>
+              ) : effectiveShippingFee !== null ? (
+                vnd(effectiveShippingFee)
+              ) : (
+                '–'
+              )}
+            </dd>
           </dl>
           <p className="total-line">
-            Tổng cộng <b className="price">{q && q.grand_total !== null ? vnd(q.grand_total) : '–'}</b>
+            Tổng cộng <b className="price">{finalTotal !== null ? vnd(finalTotal) : '–'}</b>
           </p>
           {place.isError && (
             <p className="err" role="alert">

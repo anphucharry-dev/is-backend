@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATEGORY_DISPLAY_MAP, CATEGORY_IDS, DIET_MENU_ITEMS } from './catalogMenu'
+import { CATEGORY_DISPLAY_MAP, CATEGORY_IDS, DIET_MENU_ITEMS, getCategoryDisplayName } from './catalogMenu'
 
 describe('catalogMenu constants', () => {
   it('defines the fixed 4 diet entries with Vegan expanded by default and 3 sub-options', () => {
@@ -30,7 +30,12 @@ describe('catalogMenu constants', () => {
   it('keeps exactly categoryId 1..6 matching backend seed ids', () => {
     expect(CATEGORY_IDS).toEqual([1, 2, 3, 4, 5, 6])
     expect(Object.keys(CATEGORY_DISPLAY_MAP).map(Number)).toEqual([1, 2, 3, 4, 5, 6])
-    expect(CATEGORY_DISPLAY_MAP[1].label).toBe('Nước chấm & Gia vị')
-    expect(CATEGORY_DISPLAY_MAP[6].label).toBe('Bánh kẹo & Ăn vặt')
+    expect(getCategoryDisplayName(1, 'Gia vị và nước chấm')).toBe('Nước chấm & Gia vị')
+    expect(getCategoryDisplayName(2, 'Thực phẩm ăn liền')).toBe('Mì, cháo & Đồ ăn liền')
+    expect(getCategoryDisplayName(3, 'Đồ hộp')).toBe('Đồ hộp chay')
+    expect(getCategoryDisplayName(4, 'Đạm thực vật và thực phẩm khô')).toBe('Đồ khô & Đạm thực vật')
+    expect(getCategoryDisplayName(5, 'Đồ uống')).toBe('Sữa hạt & Đồ uống')
+    expect(getCategoryDisplayName(6, 'Bánh và đồ ăn vặt')).toBe('Bánh kẹo & Ăn vặt')
+    expect(getCategoryDisplayName(99, 'Danh mục khác')).toBe('Danh mục khác')
   })
 })

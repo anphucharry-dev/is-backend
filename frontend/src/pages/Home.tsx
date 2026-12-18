@@ -1,4 +1,5 @@
-import { ChevronRight, FileCheck2, SearchCheck, ShieldCheck } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileCheck2, SearchCheck, ShieldCheck } from 'lucide-react'
+import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useCategories, useProducts, type SearchParams } from '../api/hooks'
 import type { CatalogItem } from '../api/types'
@@ -7,6 +8,7 @@ import { FilterChips, useFilterChips } from '../components/FilterChips'
 import { HeroBanner } from '../components/HeroBanner'
 import { ProductCard } from '../components/ProductCard'
 import { ProductSkeletons } from '../components/States'
+import { getCategoryDisplayName } from '../constants/catalogMenu'
 import { useCatalogMenuActions } from '../lib/useCatalogMenuActions'
 
 const MIN_ROW = 5 // a row of badges (best sellers, new) with fewer products than this is hidden, never padded
@@ -35,11 +37,19 @@ const COMMITMENTS = [
   },
 ] as const
 
-/** One row of products with a title and "Xem tất cả". `keep` narrows the page to products that earn the row. */
+/** One row of products with a title, "Xem tất cả", and left/right carousel scroll buttons. */
 function Row({ id, title, to, query, keep, hideBelow = 1 }: { id: string; title: string; to: string; query: SearchParams; keep?: (item: CatalogItem) => boolean; hideBelow?: number }) {
   const products = useProducts(query)
+  const scrollerRef = useRef<HTMLDivElement>(null)
   const items = (products.data?.items ?? []).filter(keep ?? (() => true))
   if (products.isSuccess && items.length < hideBelow) return null
+
+  const slideBy = (direction: -1 | 1) => {
+    const el = scrollerRef.current
+    if (!el) return
+    el.scrollBy({ left: direction * Math.max(240, el.clientWidth * 0.8), behavior: 'smooth' })
+  }
+
   return (
     <section className="shelf" aria-labelledby={id}>
       <div className="shelf-head">
@@ -48,7 +58,7 @@ function Row({ id, title, to, query, keep, hideBelow = 1 }: { id: string; title:
           Xem tất cả <ChevronRight size={16} aria-hidden />
         </Link>
       </div>
-      {products.isLoading && <ProductSkeletons count={5} row />}
+      {products.isLoading && <ProductSkeletons count={4} row />}
       {products.isError && (
         <p className="row-error" role="alert">
           Không tải được mục này.{' '}
@@ -58,10 +68,28 @@ function Row({ id, title, to, query, keep, hideBelow = 1 }: { id: string; title:
         </p>
       )}
       {products.data && (
-        <div className="row">
-          {items.map((p) => (
-            <ProductCard key={p.product_id} item={p} />
-          ))}
+        <div className="row-slider">
+          <button
+            type="button"
+            className="row-nav row-nav--prev"
+            onClick={() => slideBy(-1)}
+            aria-label={`Trượt trái ${title}`}
+          >
+            <ChevronLeft size={20} aria-hidden />
+          </button>
+          <div ref={scrollerRef} className="row">
+            {items.map((p) => (
+              <ProductCard key={p.product_id} item={p} />
+            ))}
+          </div>
+          <button
+            type="button"
+            className="row-nav row-nav--next"
+            onClick={() => slideBy(1)}
+            aria-label={`Trượt phải ${title}`}
+          >
+            <ChevronRight size={20} aria-hidden />
+          </button>
         </div>
       )}
     </section>
@@ -92,27 +120,34 @@ export function Home() {
   const { handleSelectDiet, handleSelectCategory, handleSelectBestSeller } = useCatalogMenuActions()
   return (
     <div className="wrap">
-      <section className="hero" aria-label="Danh mục và banner nổi bật">
-        <div className="catside-wrap">
+      <div className="hero flex items-start gap-4 overflow-x-clip">
+        <aside className="catside-wrap sticky top-[132px] self-start shrink-0" aria-label="Danh mục sản phẩm">
           <CategoryMenu
+            className="max-h-[calc(100vh-148px)]"
             onSelectDiet={handleSelectDiet}
             onSelectCategory={handleSelectCategory}
             onSelectBestSeller={handleSelectBestSeller}
           />
-        </div>
-        <div className="herocol">
+        </aside>
+        <div className="herocol flex-1 min-w-0">
           <div className="hero-showcase">
             <HeroBanner />
             <CommitmentsBar />
           </div>
+          <FilterChips chips={chips} onClear={clearAll} />
+          <Row id="best" title="Bán chạy" to="/tim-kiem?sap-xep=best_selling" query={{ sort: 'best_selling', page_size: 10 }} keep={(p) => p.sold_count > 0} hideBelow={MIN_ROW} />
+          <Row id="new" title="Mới lên sàn" to="/tim-kiem" query={{ page_size: 10 }} hideBelow={MIN_ROW} />
+          {categories.data?.map((c) => (
+            <Row
+              key={c.category_id}
+              id={`cat-${c.category_id}`}
+              title={getCategoryDisplayName(c.category_id, c.category_name)}
+              to={`/tim-kiem?danh-muc=${c.category_id}`}
+              query={{ category_id: c.category_id, page_size: 8 }}
+            />
+          ))}
         </div>
-      </section>
-      <FilterChips chips={chips} onClear={clearAll} />
-      <Row id="best" title="Bán chạy" to="/tim-kiem?sap-xep=best_selling" query={{ sort: 'best_selling', page_size: 10 }} keep={(p) => p.sold_count > 0} hideBelow={MIN_ROW} />
-      <Row id="new" title="Mới lên sàn" to="/tim-kiem" query={{ page_size: 10 }} hideBelow={MIN_ROW} />
-      {categories.data?.map((c) => (
-        <Row key={c.category_id} id={`cat-${c.category_id}`} title={c.category_name} to={`/tim-kiem?danh-muc=${c.category_id}`} query={{ category_id: c.category_id, page_size: 5 }} />
-      ))}
+      </div>
     </div>
   )
 }

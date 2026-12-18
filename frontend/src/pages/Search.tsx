@@ -7,6 +7,7 @@ import { FilterChips, useFilterChips, type Chip } from '../components/FilterChip
 import { Pager } from '../components/Pager'
 import { ProductCard } from '../components/ProductCard'
 import { Empty, ErrorState, ProductSkeletons } from '../components/States'
+import { CATEGORY_DISPLAY_MAP, getCategoryDisplayName } from '../constants/catalogMenu'
 import { SORT_LABEL } from '../lib/format'
 
 const PAGE_SIZE = 30
@@ -20,7 +21,12 @@ export function Search() {
   const { setDiet, setAvoid } = usePrefs()
   const categories = useCategories()
   const products = useProducts({ q, category_id: category ? Number(category) : undefined, sort, page, page_size: PAGE_SIZE })
-  const categoryName = categories.data?.find((c) => String(c.category_id) === category)?.category_name
+  const matchedCategory = categories.data?.find((c) => String(c.category_id) === category)
+  const categoryName = matchedCategory
+    ? getCategoryDisplayName(matchedCategory.category_id, matchedCategory.category_name)
+    : category
+      ? CATEGORY_DISPLAY_MAP[Number(category)]?.label
+      : undefined
 
   // Links from the home page carousel pick the dietary mode with ?che-do=
   const mode = params.get('che-do')
