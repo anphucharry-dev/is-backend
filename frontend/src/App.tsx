@@ -49,6 +49,8 @@ export function App() {
           <Route path="hoan-tien" element={<Refunds />} />
         </Route>
         <Route path="kenh-nguoi-ban" element={<Channel />} />
+        <Route path="seller" element={<Navigate to="/ban-hang" replace />} />
+        <Route path="seller/*" element={<Navigate to="/ban-hang" replace />} />
         <Route path="ban-hang/dang-ky" element={<SellerRegister />} />
         <Route path="ban-hang" element={<RequireSeller />}>
           <Route element={<SellerLayout />}>

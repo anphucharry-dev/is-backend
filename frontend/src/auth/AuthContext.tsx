@@ -6,11 +6,13 @@ import type { TokenOut } from '../api/types'
 const BUYER_KEY = 'sanchay.buyer'
 const SELLER_KEY = 'sanchay.seller'
 const STAFF_KEY = 'sanchay.staff'
+const KIND_KEY = 'sanchay.kind'
 
 type Auth = {
   buyerToken: string | null
   /** Kept apart from the buyer token: a seller session is only ever opened by asking the shop's own password. */
   sellerToken: string | null
+  kind: string | null
   loginSeller: (email: string, password: string) => Promise<void>
   logoutSeller: () => void
   loginBuyer: (email: string, password: string) => Promise<void>
@@ -27,6 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [buyerToken, setBuyerToken] = useState<string | null>(() => localStorage.getItem(BUYER_KEY))
   const [sellerToken, setSellerToken] = useState<string | null>(() => localStorage.getItem(SELLER_KEY))
   const [staffToken, setStaffToken] = useState<string | null>(() => localStorage.getItem(STAFF_KEY))
+  const [kind, setKind] = useState<string | null>(() => localStorage.getItem(KIND_KEY) ?? (localStorage.getItem(SELLER_KEY) ? 'SELLER' : null))
   const queries = useQueryClient()
 
   const logout = useCallback(() => {
@@ -38,6 +41,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logoutSeller = useCallback(() => {
     localStorage.removeItem(SELLER_KEY)
+    if (localStorage.getItem(KIND_KEY) === 'SELLER') {
+      localStorage.removeItem(KIND_KEY)
+      setKind(null)
+    }
     setSellerToken(null)
     queries.removeQueries({ queryKey: ['seller'] })
   }, [queries])
@@ -65,26 +72,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       buyerToken,
       sellerToken,
       staffToken,
+      kind,
       logout,
       logoutSeller,
       logoutStaff,
       async loginSeller(email, password) {
         const out = await api<TokenOut>('/auth/seller/login', { method: 'POST', json: { email, password } })
+        const resolvedKind = (out as TokenOut & { kind?: string }).kind ?? 'SELLER'
         localStorage.setItem(SELLER_KEY, out.access_token)
+        localStorage.setItem(KIND_KEY, resolvedKind)
         setSellerToken(out.access_token)
+        setKind(resolvedKind)
       },
       async loginBuyer(email, password) {
         const out = await api<TokenOut>('/auth/buyer/login', { method: 'POST', json: { email, password } })
         localStorage.setItem(BUYER_KEY, out.access_token)
+        localStorage.setItem(KIND_KEY, 'BUYER')
         setBuyerToken(out.access_token)
+        setKind('BUYER')
       },
       async loginStaff(email, password) {
         const out = await api<TokenOut>('/auth/staff/login', { method: 'POST', json: { email, password } })
         localStorage.setItem(STAFF_KEY, out.access_token)
+        localStorage.setItem(KIND_KEY, 'STAFF')
         setStaffToken(out.access_token)
+        setKind('STAFF')
       },
     }),
-    [buyerToken, sellerToken, staffToken, logout, logoutSeller, logoutStaff],
+    [buyerToken, sellerToken, staffToken, kind, logout, logoutSeller, logoutStaff],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

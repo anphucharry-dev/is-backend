@@ -4,10 +4,10 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { messageOf } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 
-type Tab = 'buyer' | 'staff'
+type Tab = 'buyer' | 'seller' | 'staff'
 
 export function Login() {
-  const { buyerToken, loginBuyer, loginStaff } = useAuth()
+  const { buyerToken, sellerToken, loginBuyer, loginSeller, loginStaff } = useAuth()
   const navigate = useNavigate()
   const state = useLocation().state as { from?: string; staff?: boolean } | null
   const from = state?.from ?? '/'
@@ -15,12 +15,18 @@ export function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const login = useMutation({
-    mutationFn: () => (tab === 'buyer' ? loginBuyer(email, password) : loginStaff(email, password)),
+    mutationFn: () =>
+      tab === 'buyer'
+        ? loginBuyer(email.trim(), password)
+        : tab === 'seller'
+          ? loginSeller(email.trim(), password)
+          : loginStaff(email.trim(), password),
     onSuccess: () => {
-      navigate(tab === 'buyer' ? from : '/admin', { replace: true })
+      navigate(tab === 'buyer' ? from : tab === 'seller' ? '/ban-hang' : '/admin', { replace: true })
     },
   })
   if (buyerToken && tab === 'buyer' && !login.isPending) return <Navigate to={from} replace />
+  if (sellerToken && tab === 'seller' && !login.isPending) return <Navigate to="/ban-hang" replace />
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -37,6 +43,9 @@ export function Login() {
       <div className="tabs" role="tablist" aria-label="Loại tài khoản">
         <button type="button" role="tab" aria-selected={tab === 'buyer'} className={tab === 'buyer' ? 'on' : ''} onClick={() => switchTab('buyer')}>
           Khách hàng
+        </button>
+        <button type="button" role="tab" aria-selected={tab === 'seller'} className={tab === 'seller' ? 'on' : ''} onClick={() => switchTab('seller')}>
+          Người bán
         </button>
         <button type="button" role="tab" aria-selected={tab === 'staff'} className={tab === 'staff' ? 'on' : ''} onClick={() => switchTab('staff')}>
           Nhân viên

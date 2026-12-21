@@ -11,7 +11,10 @@ export function Dashboard() {
   const docs = useSellerQuery<SellerDocumentOut[]>(['documents'], '/sellers/me/documents')
   if (shop.isLoading) return <Loading />
   if (shop.isError) return <ErrorState error={shop.error} retry={() => shop.refetch()} />
-  const s = shop.data!
+  const s = shop.data
+  if (!s) return null
+  const grantedCategories = s.granted_categories ?? []
+  const missingDocTypes = s.missing_document_types ?? []
   const latest = [...(rounds.data ?? [])].sort((a, b) => b.round_no - a.round_no)[0]
   // Only the papers attached to this application round; product papers belong on the product pages.
   const roundDocs = (docs.data ?? []).filter((d) => latest && d.application_id === latest.application_id)
@@ -30,7 +33,7 @@ export function Dashboard() {
             <dt>Pháp nhân</dt><dd>{s.legal_name ?? 'Chưa có'}</dd>
             <dt>Mã số thuế</dt><dd>{s.tax_code ?? 'Chưa có'}</dd>
             <dt>Ngành hàng được bán</dt>
-            <dd>{s.granted_categories.length ? s.granted_categories.map((c) => c.category_name).join(', ') : 'Chưa được cấp ngành hàng nào'}</dd>
+            <dd>{grantedCategories.length ? grantedCategories.map((c) => c.category_name).join(', ') : 'Chưa được cấp ngành hàng nào'}</dd>
             <dt>Đăng ký lúc</dt><dd>{when(s.registered_at)}</dd>
           </dl>
         </section>
@@ -48,8 +51,8 @@ export function Dashboard() {
           ) : (
             <p className="muted">Chưa có hồ sơ.</p>
           )}
-          {s.missing_document_types.length > 0 && (
-            <p className="flag flag-warn">Còn thiếu giấy tờ bắt buộc: {s.missing_document_types.map((m) => m.type_name).join('; ')}.</p>
+          {missingDocTypes.length > 0 && (
+            <p className="flag flag-warn">Còn thiếu giấy tờ bắt buộc: {missingDocTypes.map((m) => m.type_name).join('; ')}.</p>
           )}
           <h3>Giấy tờ trong hồ sơ</h3>
           {roundDocs.length === 0 ? (

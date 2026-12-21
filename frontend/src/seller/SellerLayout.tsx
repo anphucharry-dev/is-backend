@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useShop } from '../api/seller'
 import { useAuth } from '../auth/AuthContext'
+import { ErrorState } from '../components/States'
 import { sellingStatus } from '../lib/labels'
 
 const LINKS = [
@@ -33,7 +34,7 @@ export function SellerLayout() {
           </NavLink>
         ))}
       </nav>
-      <Outlet />
+      {shop.isError ? <ErrorState error={shop.error} retry={() => shop.refetch()} /> : <Outlet />}
     </div>
   )
 }
