@@ -8,14 +8,6 @@
   "file": "frontend/public/img/products/p01.jpg"
  },
  {
-  "key": "p02",
-  "name": "Nước tương không gluten",
-  "pexels_id": 1385185,
-  "page": "https://www.pexels.com/photo/round-blue-saucer-filled-with-soy-sauce-1385185/",
-  "download": "https://images.pexels.com/photos/1385185/pexels-photo-1385185.jpeg?auto=compress&cs=tinysrgb&w=1000&h=1000&fit=crop",
-  "file": "frontend/public/img/products/p02.jpg"
- },
- {
   "key": "p03",
   "name": "Tương ớt chay",
   "pexels_id": 25003519,
@@ -302,14 +294,6 @@
   "page": "https://www.pexels.com/photo/banana-chips-in-a-bowl-9832651/",
   "download": "https://images.pexels.com/photos/9832651/pexels-photo-9832651.jpeg?auto=compress&cs=tinysrgb&w=1000&h=1000&fit=crop",
   "file": "frontend/public/img/products/p38.jpg"
- },
- {
-  "key": "p39",
-  "name": "Bánh pía chay đậu xanh",
-  "pexels_id": 18358654,
-  "page": "https://www.pexels.com/photo/close-up-photo-of-a-pile-of-green-mung-beans-18358654/",
-  "download": "https://images.pexels.com/photos/18358654/pexels-photo-18358654.jpeg?auto=compress&cs=tinysrgb&w=1000&h=1000&fit=crop",
-  "file": "frontend/public/img/products/p39.jpg"
  },
  {
   "key": "p40",

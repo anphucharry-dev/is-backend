@@ -115,8 +115,9 @@ def test_demo_products_show_their_real_photo_first_and_label_search_still_works(
     q = lambda sql: session.execute(text(sql)).all()  # noqa: E731
     with_photo = {b for (b,) in q("""SELECT DISTINCT v.barcode FROM version_image i JOIN product_version v USING (version_id)
                                      WHERE i.face = 'OTHER' AND i.file_url LIKE '%.jpg'""")}
-    assert len(with_photo) == 41                              # 42 minus p20, left out (CREDITS.md)
-    assert "2000000000015" in with_photo and "2000000000206" not in with_photo   # p01 has one, p20 does not
+    assert len(with_photo) == 39                              # 42 minus p02, p20, p39, left out (CREDITS.md)
+    assert "2000000000015" in with_photo                      # p01 has one; p02, p20, p39 do not
+    assert {"2000000000022", "2000000000206", "2000000000398"}.isdisjoint(with_photo)
     # One photo per version. p42 (NEED_MORE -> version 2) has two photo rows because version 2 copies version 1's images.
     assert q("SELECT version_id FROM version_image WHERE face = 'OTHER' GROUP BY version_id HAVING COUNT(*) > 1") == []
     assert q("""SELECT v.version_no, COUNT(*) FROM version_image i JOIN product_version v USING (version_id)

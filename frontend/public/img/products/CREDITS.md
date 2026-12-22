@@ -1,12 +1,12 @@
 # Nguồn ảnh sản phẩm demo
 
-Ảnh minh họa cho 42 sản phẩm demo, tất cả lấy từ [Pexels](https://www.pexels.com/license/) (dùng miễn phí cho mục đích thương mại, không bắt buộc ghi nguồn; chúng tôi vẫn ghi nguồn).
+Ảnh minh họa cho 39 trên 42 sản phẩm demo (p02, p20, p39 không có ảnh phù hợp nên hiện ảnh nhãn mặt trước), tất cả lấy từ [Pexels](https://www.pexels.com/license/) (dùng miễn phí cho mục đích thương mại, không bắt buộc ghi nguồn; chúng tôi vẫn ghi nguồn).
 Danh sách gốc: `docs/demo-data/product_photos.json`. Ảnh nhãn dùng cho tìm bằng ảnh và kiểm duyệt (`docs/demo-data/labels/`) không thay đổi.
 
 | Mã | Sản phẩm | Ảnh trên Pexels | Ghi chú |
 |---|---|---|---|
 | p01 | Nước tương đậu nành lên men tự nhiên | https://www.pexels.com/photo/chopsticks-over-bowl-of-sauce-20843711/ |  |
-| p02 | Nước tương không gluten | https://www.pexels.com/photo/round-blue-saucer-filled-with-soy-sauce-1385185/ |  |
+| p02 | Nước tương không gluten | https://www.pexels.com/photo/round-blue-saucer-filled-with-soy-sauce-1385185/ | Không dùng: bánh xếp trong ảnh không rõ nhân. Sản phẩm hiện ảnh nhãn mặt trước. |
 | p03 | Tương ớt chay | https://www.pexels.com/photo/three-jars-with-red-sauces-25003519/ |  |
 | p04 | Tương ớt không ngũ vị tân | https://www.pexels.com/photo/indonesian-sambal-with-fresh-lime-in-bowl-37079585/ |  |
 | p05 | Muối tiêu chanh chay | https://www.pexels.com/photo/close-up-of-salt-and-pepper-on-wooden-spoons-34947153/ |  |
@@ -43,7 +43,7 @@ Danh sách gốc: `docs/demo-data/product_photos.json`. Ảnh nhãn dùng cho t�
 | p36 | Kẹo mè đậu phộng | https://www.pexels.com/photo/sesame-seed-candy-with-peanuts-5865653/ |  |
 | p37 | Kẹo gừng mật ong | https://www.pexels.com/photo/a-bowl-of-ginger-10899474/ |  |
 | p38 | Chuối sấy giòn | https://www.pexels.com/photo/banana-chips-in-a-bowl-9832651/ |  |
-| p39 | Bánh pía chay đậu xanh | https://www.pexels.com/photo/close-up-photo-of-a-pile-of-green-mung-beans-18358654/ | Ảnh thay thế (ảnh đầu tiên bị loại). |
+| p39 | Bánh pía chay đậu xanh | https://www.pexels.com/photo/close-up-photo-of-a-pile-of-green-mung-beans-18358654/ | Không dùng: ảnh đậu xanh nguyên hạt không đúng với hộp bánh pía (ảnh gốc trước đó có nhân trông như trứng muối). Sản phẩm hiện ảnh nhãn mặt trước. |
 | p40 | Mứt gừng | https://www.pexels.com/photo/a-pile-of-sliced-ginger-16122304/ |  |
 | p41 | Bánh quy bơ đậu phộng thuần chay | https://www.pexels.com/photo/peanut-butter-cookies-on-ceramic-plate-8750739/ |  |
 | p42 | Trà atiso khô | https://www.pexels.com/photo/close-up-of-fresh-artichoke-on-table-31735637/ |  |
