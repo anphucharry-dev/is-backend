@@ -1,68 +1,29 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useAvoidItems } from '../api/hooks'
+import { avoidItemsQuery } from '../api/hooks'
 import { usePrefs } from '../auth/Prefs'
 import type { DietSelection } from '../constants/catalogMenu'
-import { fold } from '../lib/format'
-
-const FIVE_PUNGENT_NAMES = ['Hành', 'Tỏi', 'Hẹ', 'Kiệu']
-
-function matchAvoidIds(items: { avoid_item_id: number; item_name: string }[] | undefined, names: string[]): number[] {
-  if (!items) return []
-  const wanted = names.map(fold)
-  return items.filter((item) => wanted.includes(fold(item.item_name))).map((item) => item.avoid_item_id)
-}
+import { planDietSelection } from './dietSelection'
 
 /** Shared handlers for CategoryMenu selections. */
 export function useCatalogMenuActions(onAfterSelect?: () => void) {
   const navigate = useNavigate()
+  const queries = useQueryClient()
   const { setDiet, avoid, setAvoid } = usePrefs()
-  const avoidItems = useAvoidItems()
 
+  // The diet and avoid list are applied here, then the search page opens once at a clean URL:
+  // nothing is left in ?che-do= / ?tranh= for the search page to apply again (that loop kept pulling users back to /tim-kiem).
   const handleSelectDiet = useCallback(
-    ({ dietType, noFivePungent }: DietSelection) => {
-      const fivePungentIds = matchAvoidIds(avoidItems.data, FIVE_PUNGENT_NAMES)
-      const eggIds = matchAvoidIds(avoidItems.data, ['Trứng'])
-      const dairyIds = matchAvoidIds(avoidItems.data, ['Sữa'])
-
-      if (dietType === 'VEGAN') {
-        setDiet('VEGAN')
-        if (noFivePungent === true) {
-          if (avoidItems.data) {
-            setAvoid(Array.from(new Set([...avoid, ...fivePungentIds])))
-            navigate('/tim-kiem?che-do=VEGAN')
-          } else {
-            navigate('/tim-kiem?che-do=VEGAN&tranh=H%C3%A0nh,T%E1%BB%8Fi,H%E1%BA%B9,Ki%E1%BB%87u')
-          }
-        } else {
-          if (fivePungentIds.length > 0) {
-            setAvoid(avoid.filter((id) => !fivePungentIds.includes(id)))
-          }
-          navigate('/tim-kiem?che-do=VEGAN')
-        }
-      } else {
-        setDiet('NON_VEGAN')
-        const removeIds = new Set<number>()
-        const addIds: number[] = []
-        if (dietType === 'LACTO') {
-          dairyIds.forEach((id) => removeIds.add(id))
-          addIds.push(...eggIds)
-        } else if (dietType === 'OVO') {
-          eggIds.forEach((id) => removeIds.add(id))
-          addIds.push(...dairyIds)
-        } else {
-          eggIds.forEach((id) => removeIds.add(id))
-          dairyIds.forEach((id) => removeIds.add(id))
-        }
-        if (avoidItems.data) {
-          setAvoid(Array.from(new Set([...avoid.filter((id) => !removeIds.has(id)), ...addIds])))
-        }
-        navigate('/tim-kiem?che-do=NON_VEGAN')
-      }
-
+    async (selection: DietSelection) => {
+      const items = await queries.ensureQueryData(avoidItemsQuery).catch(() => [])
+      const plan = planDietSelection(selection, avoid, items)
+      setDiet(plan.diet)
+      setAvoid(plan.avoid)
+      navigate(plan.to)
       onAfterSelect?.()
     },
-    [avoid, avoidItems.data, navigate, onAfterSelect, setAvoid, setDiet],
+    [avoid, navigate, onAfterSelect, queries, setAvoid, setDiet],
   )
 
   const handleSelectCategory = useCallback(

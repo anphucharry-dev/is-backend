@@ -35,6 +35,28 @@ def product_photos(data_dir: Path) -> dict[str, Path]:
 VN = timezone(timedelta(hours=7))
 PLACEHOLDER_PDF = "%PDF-1.4\n% DỮ LIỆU MÔ PHỎNG - tài liệu giả dùng cho demo, không có giá trị pháp lý\n".encode()
 SOURCE = "Dữ liệu mô phỏng (demo)"
+def recipe_markdown(post: dict) -> str:
+    """Body of a demo recipe post (docs/demo-data/blog_posts.json). blog_post has no columns for time, tags or
+    ingredients, so they are written as fixed Markdown lines that frontend/src/lib/recipePost.ts reads back."""
+    lines = [f"_{post['subtitle']}_", "",
+             f"- Thời gian: {post['cook_time']}", f"- Độ khó: {post['difficulty']}", f"- Khẩu phần: {post['servings']}",
+             f"- Nhãn: {'; '.join(post['tags'])}", "",
+             "## Vì sao hợp với người mới ăn chay?", "", post["why_beginner"], ""]
+    if post.get("note"):
+        lines += ["## Lưu ý", "", post["note"], ""]
+    lines += ["## Nguyên liệu có trên Sàn Chay", ""]
+    lines += [f"- {i['product_name']} — {i['quantity']} (mã vạch {i['barcode']}, mua {i['buy']})" for i in post["on_platform"]]
+    lines += ["", "## Nguyên liệu tươi", "", *(f"- {x}" for x in post["fresh"]), "",
+              "## Sơ chế", "", *(f"{n}. {x}" for n, x in enumerate(post["prep"], 1)), "",
+              "## Các bước chế biến", ""]
+    for step in post["steps"]:
+        lines += [f"### {step['title']}", "", step["detail"], ""]
+    lines += ["## Mẹo nhỏ", "", *(f"- {x}" for x in post["tips"]), "",
+              "## Thành phẩm", "", post["result"], "", "## Bảo quản", "", post["storage"], "",
+              "## Nguồn tham khảo", "", f"[{post['source_name']}]({post['source_url']})", ""]
+    return "\n".join(lines)
+
+
 ENV = ("DEMO_MOD_EMAIL", "DEMO_MOD_PASSWORD", "DEMO_SELLER_PASSWORD")
 ORDER_ROUNDS = 3  # sample orders per buyer: delivered + received, delivered, still in progress
 REVIEW_COMMENTS = ("Đóng gói kỹ, đúng như nhãn.", None, "Hạn dùng còn dài, giao đúng hẹn.")
@@ -226,6 +248,10 @@ class Loader:
                     self.product(p, h, existing)
                 except StepFailed as e:
                     self.summary.failures.append(f"{p['key']}: {e}")
+        try:
+            self.blog_posts()
+        except StepFailed as e:
+            self.summary.failures.append(f"bài viết: {e}")
         if self.buyer is not None:
             try:
                 self.sample_orders(*self.buyer)
@@ -234,6 +260,23 @@ class Loader:
         else:
             self.summary.notes.append("không có DEMO_BUYER_EMAIL/DEMO_BUYER_PASSWORD: bỏ qua đơn mẫu (chưa có sản phẩm nào có 'Đã bán')")
         return self._finish()
+
+    # --- recipe posts: published by the moderator through the staff blog API, skipped when the slug exists ----
+    def blog_posts(self) -> None:
+        manifest = self.data_dir / "blog_posts.json"
+        if not manifest.exists():
+            return
+        posts = json.loads(manifest.read_text(encoding="utf-8"))
+        page = _ok(self.c.get("/staff/blog/posts", headers=self.mod, params={"page_size": 100}), 200, "danh sách bài viết")
+        existing = {p["slug"] for p in page["items"]}
+        for post in reversed(posts):  # newest first on the site, so the first post in the file is created last
+            if post["slug"] in existing:
+                self.skipped["blog_posts"] += 1
+                continue
+            body = {"title": post["title"], "slug": post["slug"], "summary": post["summary"], "content": recipe_markdown(post),
+                    "category": "RECIPE", "cover_image_url": post["cover_image_url"], "status": "PUBLISHED"}
+            _ok(self.c.post("/staff/blog/posts", headers=self.mod, json=body), 201, f"bài viết {post['slug']}")
+            self.created["blog_posts"] += 1
 
     # --- sample orders: the buyer buys, shops ship, the demo carrier delivers ----------------------
     def _buyer_login(self, email: str, password: str) -> dict[str, str]:

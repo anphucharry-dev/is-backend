@@ -8,7 +8,9 @@ import type { AddressOut, AvoidItemOut, BuyerOut, CartOut, CatalogDetail, Catalo
 const day = 24 * 60 * 60 * 1000
 
 export const useCategories = () => useQuery({ queryKey: ['categories'], queryFn: () => api<CategoryOut[]>('/categories'), staleTime: day })
-export const useAvoidItems = () => useQuery({ queryKey: ['avoid-items'], queryFn: () => api<AvoidItemOut[]>('/avoid-items'), staleTime: day })
+/** Shared by useAvoidItems and the diet menu, which may need the list before any component has loaded it. */
+export const avoidItemsQuery = { queryKey: ['avoid-items'], queryFn: () => api<AvoidItemOut[]>('/avoid-items'), staleTime: day }
+export const useAvoidItems = () => useQuery(avoidItemsQuery)
 
 export type SearchParams = { q?: string; category_id?: number; sort?: string; page?: number; page_size?: number }
 

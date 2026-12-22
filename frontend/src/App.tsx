@@ -5,6 +5,8 @@ import { ApplicationDetail, Applications } from './admin/Applications'
 import { VersionDetail, Versions } from './admin/Versions'
 import { Layout } from './components/Layout'
 import { Addresses } from './pages/Addresses'
+import { BlogDetail } from './pages/BlogDetail'
+import { BlogList } from './pages/BlogList'
 import { Cart } from './pages/Cart'
 import { Checkout } from './pages/Checkout'
 import { ComplaintDetail, Complaints, NewComplaint, Refunds } from './pages/Complaints'
@@ -33,6 +35,8 @@ export function App() {
         <Route index element={<Home />} />
         <Route path="tim-kiem" element={<Search />} />
         <Route path="san-pham/:id" element={<ProductPage />} />
+        <Route path="blog" element={<BlogList />} />
+        <Route path="blog/:slug" element={<BlogDetail />} />
         <Route path="dang-nhap" element={<Login />} />
         <Route path="dang-ky" element={<Register />} />
         <Route element={<RequireBuyer />}>

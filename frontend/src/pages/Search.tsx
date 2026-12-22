@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useAvoidIds, useCategories, useProducts } from '../api/hooks'
 import { usePrefs } from '../auth/Prefs'
 import { DietBar } from '../components/DietBar'
@@ -28,28 +28,31 @@ export function Search() {
       ? CATEGORY_DISPLAY_MAP[Number(category)]?.label
       : undefined
 
-  // Links from the home page carousel pick the dietary mode with ?che-do=
+  // Entry links (/tim-kiem?che-do=VEGAN&tranh=Hành,Tỏi) pick the diet and avoid list. Each one is applied ONCE per
+  // navigation and removed from the URL in a single replace; the menu itself never uses them (it sets prefs on click).
+  // Re-applying them on every render used to loop and pull the shopper back to /tim-kiem after they had left.
+  const location = useLocation()
   const mode = params.get('che-do')
-  useEffect(() => {
-    if (mode === 'VEGAN' || mode === 'NON_VEGAN') {
-      setDiet(mode)
-      const next = new URLSearchParams(params)
-      next.delete('che-do')
-      setParams(next, { replace: true })
-    }
-  }, [mode, params, setDiet, setParams])
-
-  // ...and so do ?tranh=Hành,Tỏi: ingredient names are matched to avoid items once they are loaded.
   const avoidNames = params.get('tranh')
   const avoidIds = useAvoidIds(avoidNames ? avoidNames.split(',') : [])
+  const consumed = useRef<string | null>(null)
   useEffect(() => {
-    if (avoidNames && avoidIds) {
-      setAvoid(avoidIds)
-      const next = new URLSearchParams(params)
-      next.delete('tranh')
-      setParams(next, { replace: true })
-    }
-  }, [avoidNames, avoidIds, params, setAvoid, setParams])
+    if (consumed.current === location.key || location.pathname !== '/tim-kiem') return
+    if (!mode && !avoidNames) return
+    if (avoidNames && !avoidIds) return // wait for the avoid list, then apply both together
+    consumed.current = location.key
+    if (mode === 'VEGAN' || mode === 'NON_VEGAN') setDiet(mode)
+    if (avoidNames && avoidIds) setAvoid(avoidIds)
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        next.delete('che-do')
+        next.delete('tranh')
+        return next
+      },
+      { replace: true },
+    )
+  }, [location.key, location.pathname, mode, avoidNames, avoidIds, setDiet, setAvoid, setParams])
 
   function set(key: string, value: string | null) {
     const next = new URLSearchParams(params)

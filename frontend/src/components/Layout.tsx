@@ -158,6 +158,7 @@ export function Layout() {
               </Link>
               <Link to="/ban-hang/dang-ky">Trở thành người bán</Link>
               <Link to="/don-hang">Đơn mua</Link>
+              <Link to="/blog">Blog</Link>
             </nav>
             <TopAccount />
           </div>
