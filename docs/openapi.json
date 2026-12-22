@@ -22434,6 +22434,18 @@
             ],
             "title": "Front Image Id"
           },
+          "display_image_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Image Id",
+            "description": "Ảnh hiển thị trên thẻ và trang sản phẩm: ảnh sản phẩm (OTHER) đầu tiên, nếu không có thì ảnh nhãn mặt trước"
+          },
           "approved_at": {
             "type": "string",
             "format": "date-time",
@@ -22629,6 +22641,18 @@
               }
             ],
             "title": "Front Image Id"
+          },
+          "display_image_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Image Id",
+            "description": "Ảnh hiển thị trên thẻ và trang sản phẩm: ảnh sản phẩm (OTHER) đầu tiên, nếu không có thì ảnh nhãn mặt trước"
           },
           "approved_at": {
             "type": "string",

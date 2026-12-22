@@ -288,6 +288,7 @@ class CatalogItem(BaseModel):
     shop: ShopRef
     may_contain: list[str] = Field(description="Nguyên liệu khai MAY_CONTAIN (cảnh báo, không loại khỏi kết quả).")
     front_image_id: int | None
+    display_image_id: int | None = Field(None, description="Ảnh hiển thị trên thẻ và trang sản phẩm: ảnh sản phẩm (OTHER) đầu tiên, nếu không có thì ảnh nhãn mặt trước")
     approved_at: ApiDateTime
     sold_count: int = Field(description="Tổng số lượng đã bán: các dòng của đơn shop DELIVERED hoặc COMPLETED")
     is_new: bool = Field(description="Phiên bản đang bán được duyệt trong 14 ngày gần đây")

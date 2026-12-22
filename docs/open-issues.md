@@ -134,4 +134,9 @@ All decided on 2026-12-15, see business-rules.md "Decisions 2026-12-15 (M5b)".
 90. **Open: on-time rate.** The seller on-time figure counts shipments only, so PICKUP orders are not part of it. Kept as is.
 91. **Migration 001.** Made idempotent and freed of its hard-coded `USE is_backend`, so it runs on both is_backend and is_backend_test. Applied to both on 2026-12-22 after a mysqldump backup.
 
+## N. Demo product photos (feature/product-photos), 2026-12-22
+
+92. **Open: a seller's OTHER image becomes the card image.** `display_image_id` is the first `OTHER` image of the version on sale, else the FRONT label. The demo loader uses `OTHER` for the real product photo, but a seller who uploads an `OTHER` label photo ("Mặt khác", e.g. the back of the pack) will see that photo on cards and first in the product gallery instead of the front label. No code change for now; options if it matters: a separate face for display photos (schema change), or only treating `.jpg` OTHER images from the demo loader as display photos.
+93. **p42 has two photo rows, not a duplicate.** p42 goes NEED_MORE → version 2, and opening a version copies every image of the previous one (FRONT, INGREDIENTS, OTHER) as new rows with the same file. Each version has exactly one photo; the loader test checks that no version has more than one.
+
 13 (update, owner 2026-12-15): decided as the basic level, barcode + OCR, no image-vector similarity. Implemented as `POST /search/by-image`, see business-rules.md "Decisions 2026-12-15 (FR-018 image search)".

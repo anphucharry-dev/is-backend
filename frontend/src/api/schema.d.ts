@@ -2941,6 +2941,11 @@ export interface components {
             /** Front Image Id */
             front_image_id: number | null;
             /**
+             * Display Image Id
+             * @description Ảnh hiển thị trên thẻ và trang sản phẩm: ảnh sản phẩm (OTHER) đầu tiên, nếu không có thì ảnh nhãn mặt trước
+             */
+            display_image_id?: number | null;
+            /**
              * Approved At
              * Format: date-time
              */
@@ -3017,6 +3022,11 @@ export interface components {
             may_contain: string[];
             /** Front Image Id */
             front_image_id: number | null;
+            /**
+             * Display Image Id
+             * @description Ảnh hiển thị trên thẻ và trang sản phẩm: ảnh sản phẩm (OTHER) đầu tiên, nếu không có thì ảnh nhãn mặt trước
+             */
+            display_image_id?: number | null;
             /**
              * Approved At
              * Format: date-time

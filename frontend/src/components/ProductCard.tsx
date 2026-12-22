@@ -6,12 +6,13 @@ import { AddControl } from './AddControl'
 
 const TILES = ['#DCEFD9', '#FBEBBE', '#F6D9C8', '#D3E6EF', '#E4DAF0', '#F3DADA']
 
-type ImageItem = Pick<CatalogItem, 'front_image_id' | 'category' | 'product_name' | 'pack_size'>
+type ImageItem = Pick<CatalogItem, 'front_image_id' | 'category' | 'product_name' | 'pack_size'> & { display_image_id?: number | null }
 
-/** The front label when there is one; otherwise a flat tile naming the category and pack size. */
+/** The product photo when there is one, else the front label; otherwise a flat tile naming the category and pack size. */
 export function ProductImage({ item, large }: { item: ImageItem; large?: boolean }) {
   const cls = `pimg${large ? ' large' : ''}`
-  if (item.front_image_id) return <img className={cls} src={imageUrl(item.front_image_id)} alt={item.product_name} loading="lazy" />
+  const shown = item.display_image_id ?? item.front_image_id
+  if (shown) return <img className={cls} src={imageUrl(shown)} alt={item.product_name} loading="lazy" />
   return (
     <div className={`${cls} tile`} style={{ background: TILES[item.category.category_id % TILES.length] }} role="img" aria-label={item.product_name}>
       <b>{item.category.category_name}</b>

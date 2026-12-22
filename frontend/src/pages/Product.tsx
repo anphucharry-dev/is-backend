@@ -9,10 +9,12 @@ import { Stars } from '../components/Stars'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { day, STATUS_LABEL, vnd, when } from '../lib/format'
 
-const FACE: Record<string, string> = { FRONT: 'Mặt trước', INGREDIENTS: 'Thành phần', BARCODE: 'Mã vạch', OTHER: 'Khác' }
+const FACE: Record<string, string> = { FRONT: 'Mặt trước', INGREDIENTS: 'Thành phần', BARCODE: 'Mã vạch', OTHER: 'Ảnh sản phẩm' }
+// Product photo first, then the front label, then the other labels (the server's order otherwise).
+const RANK: Record<string, number> = { OTHER: 0, FRONT: 1 }
 
 function Gallery({ product }: { product: CatalogDetail }) {
-  const ordered = [...product.images].sort((a, b) => Number(b.face === 'FRONT') - Number(a.face === 'FRONT'))
+  const ordered = [...product.images].sort((a, b) => (RANK[a.face] ?? 2) - (RANK[b.face] ?? 2))
   const [current, setCurrent] = useState(0)
   if (ordered.length === 0)
     return (
