@@ -682,3 +682,6 @@ table.data th { background: #f1f5f9; font-weight: 600; white-space: nowrap; }
 label.fulfill-tab { cursor: pointer; }
 .pickup-box { border: 1px dashed currentColor; border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
 .pickup-code { font-size: 1.25rem; letter-spacing: .06em; font-weight: 700; }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.webcam { display: grid; gap: 8px; justify-items: start; margin: 8px 0; }
+.webcam-video { width: 100%; max-height: 320px; background: #000; border-radius: var(--r-sm); object-fit: contain; }
