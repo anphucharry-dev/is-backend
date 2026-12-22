@@ -10,7 +10,7 @@ import { ProductCard } from './ProductCard'
 export const ImageSearchCtx = createContext<() => void>(() => {})
 export const useImageSearch = () => useContext(ImageSearchCtx)
 
-const TAGS = { BARCODE: 'Khớp mã vạch', TEXT: 'Khớp chữ trên bao bì' } as const
+const TAGS = { BARCODE: 'Khớp mã vạch', TEXT: 'Khớp chữ trên bao bì', VISION: 'Nhận diện từ ảnh' } as const
 
 /** FR-018: take or upload a photo of a pack; the backend reads its barcode, then its printed words. */
 export function ImageSearchDialog({ onClose }: { onClose: () => void }) {

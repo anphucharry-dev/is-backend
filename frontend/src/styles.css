@@ -677,3 +677,8 @@ table.data th { background: #f1f5f9; font-weight: 600; white-space: nowrap; }
   text-decoration: none;
 }
 .pay-detail-btn:hover { background: #00702d; }
+
+.pickup-note { margin: 0 0 var(--s3, 12px); }
+label.fulfill-tab { cursor: pointer; }
+.pickup-box { border: 1px dashed currentColor; border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+.pickup-code { font-size: 1.25rem; letter-spacing: .06em; font-weight: 700; }

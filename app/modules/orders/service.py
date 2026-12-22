@@ -197,7 +197,8 @@ def request_quotes(session: Session, buyer_id: int, address_id: int, fulfillment
         shops.append(schemas.ShopQuoteOut(
             seller_id=seller_id, shop_name=seller.shop_name, quote_id=quote.quote_id, status=quote.status,
             fee=int(quote.fee) if quote.fee is not None else None, expires_at=quote.expires_at,
-            goods_total=sum(int(p.current_price) * i.quantity for i, p in lines)))
+            goods_total=sum(int(p.current_price) * i.quantity for i, p in lines),
+            pickup_address=seller.pickup_address if fulfillment_type == FulfillmentType.PICKUP.value else None))
     ready = all(s.status == QuoteStatus.QUOTED.value for s in shops)
     goods = sum(s.goods_total for s in shops)
     delivery_total = sum(s.fee for s in shops) if ready else None

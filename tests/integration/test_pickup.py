@@ -62,7 +62,7 @@ def test_pickup_quote_costs_nothing_and_cannot_pay_for_a_delivery_order(client, 
     r = _pickup_quote(client, m)
     body = r.json()
     assert r.status_code == 200 and body["fulfillment_type"] == "PICKUP" and body["delivery_total"] == 0
-    assert body["shops"][0]["fee"] == 0
+    assert body["shops"][0]["fee"] == 0 and body["shops"][0]["pickup_address"]
     r = place(client, m["hb"], m["address_id"])  # DELIVERY order (field left out) must not use the free PICKUP quote
     assert r.status_code == 409 and r.json()["error"]["code"] == "QUOTE_REQUIRED"
 

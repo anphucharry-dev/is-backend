@@ -65,6 +65,7 @@ class ShopQuoteOut(BaseModel):
     fee: int | None = Field(description="NULL khi chưa có phí: hiển thị \"đang chờ báo giá\"")
     expires_at: ApiDateTime | None
     goods_total: int
+    pickup_address: str | None = Field(None, description="PICKUP: địa chỉ cửa hàng nơi người mua đến nhận")
 
 
 class QuoteSetOut(BaseModel):

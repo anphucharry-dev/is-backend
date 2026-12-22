@@ -8200,6 +8200,201 @@
         }
       }
     },
+    "/sellers/me/shop-orders/{shop_order_id}/pickup-confirm": {
+      "post": {
+        "tags": [
+          "orders (UC05, UC07) seller"
+        ],
+        "summary": "Pickup Confirm",
+        "description": "Đơn nhận tại cửa hàng (PICKUP) đã nhận: nhập mã nhận hàng người mua đưa ra. ACCEPTED → DELIVERED (không qua SHIPPING).\nĐơn COD coi như đã thu tiền tại thời điểm này.",
+        "operationId": "pickup_confirm_sellers_me_shop_orders__shop_order_id__pickup_confirm_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shop_order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Shop Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickupConfirmIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerShopOrderOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `SHOP_ORDER_NOT_FOUND`: Không tìm thấy đơn của shop.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SHOP_ORDER_NOT_FOUND": {
+                    "summary": "Không tìm thấy đơn của shop.",
+                    "value": {
+                      "error": {
+                        "code": "SHOP_ORDER_NOT_FOUND",
+                        "message": "Không tìm thấy đơn của shop."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `NOT_PICKUP_ORDER`: Đơn này giao tận nơi, không xác nhận nhận tại cửa hàng.\n- `SHOP_ORDER_STATUS_CONFLICT`: Trạng thái hiện tại của đơn không cho phép thao tác này.\n- `PAYMENT_NOT_CONFIRMED`: Đơn thanh toán online chưa được xác nhận đã trả tiền.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_PICKUP_ORDER": {
+                    "summary": "Đơn này giao tận nơi, không xác nhận nhận tại cửa hàng.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_PICKUP_ORDER",
+                        "message": "Đơn này giao tận nơi, không xác nhận nhận tại cửa hàng."
+                      }
+                    }
+                  },
+                  "SHOP_ORDER_STATUS_CONFLICT": {
+                    "summary": "Trạng thái hiện tại của đơn không cho phép thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "SHOP_ORDER_STATUS_CONFLICT",
+                        "message": "Trạng thái hiện tại của đơn không cho phép thao tác này."
+                      }
+                    }
+                  },
+                  "PAYMENT_NOT_CONFIRMED": {
+                    "summary": "Đơn thanh toán online chưa được xác nhận đã trả tiền.",
+                    "value": {
+                      "error": {
+                        "code": "PAYMENT_NOT_CONFIRMED",
+                        "message": "Đơn thanh toán online chưa được xác nhận đã trả tiền."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `PICKUP_CODE_INVALID`: Mã nhận hàng không đúng.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "PICKUP_CODE_INVALID": {
+                    "summary": "Mã nhận hàng không đúng.",
+                    "value": {
+                      "error": {
+                        "code": "PICKUP_CODE_INVALID",
+                        "message": "Mã nhận hàng không đúng."
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sellers/me/shop-orders/{shop_order_id}/shipments": {
       "post": {
         "tags": [
@@ -8328,7 +8523,7 @@
             }
           },
           "409": {
-            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `SHOP_ORDER_STATUS_CONFLICT`: Trạng thái hiện tại của đơn không cho phép thao tác này.\n- `SHIPMENT_EXISTS`: Đơn này đã có vận đơn đang hiệu lực.\n- `REQUEST_KEY_TAKEN`: Mã yêu cầu đã được dùng.",
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `SHOP_ORDER_STATUS_CONFLICT`: Trạng thái hiện tại của đơn không cho phép thao tác này.\n- `SHIPMENT_EXISTS`: Đơn này đã có vận đơn đang hiệu lực.\n- `PICKUP_NO_SHIPMENT`: Đơn nhận tại cửa hàng không tạo vận đơn.\n- `REQUEST_KEY_TAKEN`: Mã yêu cầu đã được dùng.",
             "content": {
               "application/json": {
                 "examples": {
@@ -8347,6 +8542,15 @@
                       "error": {
                         "code": "SHIPMENT_EXISTS",
                         "message": "Đơn này đã có vận đơn đang hiệu lực."
+                      }
+                    }
+                  },
+                  "PICKUP_NO_SHIPMENT": {
+                    "summary": "Đơn nhận tại cửa hàng không tạo vận đơn.",
+                    "value": {
+                      "error": {
+                        "code": "PICKUP_NO_SHIPMENT",
+                        "message": "Đơn nhận tại cửa hàng không tạo vận đơn."
                       }
                     }
                   },
@@ -19248,6 +19452,1030 @@
         }
       }
     },
+    "/blog/posts": {
+      "get": {
+        "tags": [
+          "blog (public)"
+        ],
+        "summary": "List Public Posts",
+        "description": "Danh sách bài viết blog đã xuất bản (công khai).",
+        "operationId": "list_public_posts_blog_posts_get",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "GUIDE",
+                    "RECIPE",
+                    "NUTRITION",
+                    "NEWS"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlogPostPageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/blog/posts/{slug_or_id}": {
+      "get": {
+        "tags": [
+          "blog (public)"
+        ],
+        "summary": "Get Public Post",
+        "description": "Chi tiết một bài viết blog đã xuất bản (truyền post_id hoặc slug).",
+        "operationId": "get_public_post_blog_posts__slug_or_id__get",
+        "parameters": [
+          {
+            "name": "slug_or_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug Or Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlogPostOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `BLOG_POST_NOT_FOUND`: Không tìm thấy bài viết.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "BLOG_POST_NOT_FOUND": {
+                    "summary": "Không tìm thấy bài viết.",
+                    "value": {
+                      "error": {
+                        "code": "BLOG_POST_NOT_FOUND",
+                        "message": "Không tìm thấy bài viết."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/blog/posts": {
+      "get": {
+        "tags": [
+          "blog (staff)"
+        ],
+        "summary": "List Staff Posts",
+        "operationId": "list_staff_posts_staff_blog_posts_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "DRAFT",
+                    "PUBLISHED",
+                    "ARCHIVED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "GUIDE",
+                    "RECIPE",
+                    "NUTRITION",
+                    "NEWS"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlogPostPageOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "blog (staff)"
+        ],
+        "summary": "Create Post",
+        "operationId": "create_post_staff_blog_posts_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlogPostCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlogPostOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `BLOG_SLUG_TAKEN`: Đường dẫn bài viết (slug) đã tồn tại.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "BLOG_SLUG_TAKEN": {
+                    "summary": "Đường dẫn bài viết (slug) đã tồn tại.",
+                    "value": {
+                      "error": {
+                        "code": "BLOG_SLUG_TAKEN",
+                        "message": "Đường dẫn bài viết (slug) đã tồn tại."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/blog/posts/{post_id}": {
+      "patch": {
+        "tags": [
+          "blog (staff)"
+        ],
+        "summary": "Update Post",
+        "operationId": "update_post_staff_blog_posts__post_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlogPostUpdateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlogPostOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `BLOG_POST_NOT_FOUND`: Không tìm thấy bài viết.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "BLOG_POST_NOT_FOUND": {
+                    "summary": "Không tìm thấy bài viết.",
+                    "value": {
+                      "error": {
+                        "code": "BLOG_POST_NOT_FOUND",
+                        "message": "Không tìm thấy bài viết."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `BLOG_SLUG_TAKEN`: Đường dẫn bài viết (slug) đã tồn tại.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "BLOG_SLUG_TAKEN": {
+                    "summary": "Đường dẫn bài viết (slug) đã tồn tại.",
+                    "value": {
+                      "error": {
+                        "code": "BLOG_SLUG_TAKEN",
+                        "message": "Đường dẫn bài viết (slug) đã tồn tại."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "blog (staff)"
+        ],
+        "summary": "Delete Post",
+        "operationId": "delete_post_staff_blog_posts__post_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.\n- `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  },
+                  "PERMISSION_DENIED": {
+                    "summary": "Bạn không có quyền thực hiện thao tác này.",
+                    "value": {
+                      "error": {
+                        "code": "PERMISSION_DENIED",
+                        "message": "Bạn không có quyền thực hiện thao tác này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `BLOG_POST_NOT_FOUND`: Không tìm thấy bài viết.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "BLOG_POST_NOT_FOUND": {
+                    "summary": "Không tìm thấy bài viết.",
+                    "value": {
+                      "error": {
+                        "code": "BLOG_POST_NOT_FOUND",
+                        "message": "Không tìm thấy bài viết."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ocr/autofill": {
+      "post": {
+        "tags": [
+          "ocr autofill (backend-fix)"
+        ],
+        "summary": "Ocr Autofill",
+        "description": "Chỉ người bán đã đăng nhập (cùng giới hạn kích thước/loại tệp như các ảnh tải lên khác). Quét ảnh giấy chứng nhận / bao bì / hạn sử dụng và trả dữ liệu gợi ý để frontend tự điền form.",
+        "operationId": "ocr_autofill_ocr_autofill_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_ocr_autofill_ocr_autofill_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OcrAutofillOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "BAD_FILE_TYPE": {
+                    "summary": "Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.",
+                    "value": {
+                      "error": {
+                        "code": "BAD_FILE_TYPE",
+                        "message": "Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP."
+                      }
+                    }
+                  },
+                  "BAD_FILE_SIZE": {
+                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "value": {
+                      "error": {
+                        "code": "BAD_FILE_SIZE",
+                        "message": "Tệp rỗng hoặc quá lớn."
+                      }
+                    }
+                  },
+                  "BAD_IMAGE": {
+                    "summary": "Không đọc được ảnh, hãy thử ảnh khác.",
+                    "value": {
+                      "error": {
+                        "code": "BAD_IMAGE",
+                        "message": "Không đọc được ảnh, hãy thử ảnh khác."
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -20239,6 +21467,325 @@
         "type": "object",
         "title": "BatchPatchIn"
       },
+      "BlogPostCreateIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 2,
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Content"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "GUIDE",
+              "RECIPE",
+              "NUTRITION",
+              "NEWS"
+            ],
+            "title": "Category",
+            "default": "GUIDE"
+          },
+          "cover_image_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Image Url"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "ARCHIVED"
+            ],
+            "title": "Status",
+            "default": "DRAFT"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "content"
+        ],
+        "title": "BlogPostCreateIn"
+      },
+      "BlogPostOut": {
+        "properties": {
+          "post_id": {
+            "type": "integer",
+            "title": "Post Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "cover_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Image Url"
+          },
+          "author_staff_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author Staff Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "ARCHIVED"
+            ],
+            "title": "Status"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "post_id",
+          "slug",
+          "title",
+          "summary",
+          "content",
+          "category",
+          "cover_image_url",
+          "author_staff_id",
+          "status",
+          "published_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "BlogPostOut"
+      },
+      "BlogPostPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BlogPostOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "BlogPostPageOut"
+      },
+      "BlogPostUpdateIn": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 2,
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "GUIDE",
+                  "RECIPE",
+                  "NUTRITION",
+                  "NEWS"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "cover_image_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Image Url"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "DRAFT",
+                  "PUBLISHED",
+                  "ARCHIVED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "BlogPostUpdateIn"
+      },
       "Body_add_evidence_buyers_me_complaints__complaint_id__evidence_post": {
         "properties": {
           "files": {
@@ -20310,6 +21857,32 @@
           "explanation"
         ],
         "title": "Body_explain_sellers_me_complaints__complaint_id__explanation_post"
+      },
+      "Body_ocr_autofill_ocr_autofill_post": {
+        "properties": {
+          "doc_kind": {
+            "type": "string",
+            "enum": [
+              "CERTIFICATE",
+              "PRODUCT_LABEL",
+              "EXPIRY_DATE"
+            ],
+            "title": "Doc Kind",
+            "description": "CERTIFICATE (GPKD/ATTP), PRODUCT_LABEL (bao bì sản phẩm), hoặc EXPIRY_DATE (hạn sử dụng)."
+          },
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "Ảnh chụp rõ nét (JPG, PNG hoặc WEBP)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_kind",
+          "file"
+        ],
+        "title": "Body_ocr_autofill_ocr_autofill_post"
       },
       "Body_register_sellers_register_post": {
         "properties": {
@@ -21593,7 +23166,8 @@
                 "type": "string",
                 "enum": [
                   "BARCODE",
-                  "TEXT"
+                  "TEXT",
+                  "VISION"
                 ]
               },
               {
@@ -21623,6 +23197,38 @@
           "total": {
             "type": "integer",
             "title": "Total"
+          },
+          "detected_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detected Text",
+            "description": "Chữ đọc được từ ảnh (tùy chọn, tương thích ngược)."
+          },
+          "detected_keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Detected Keywords",
+            "description": "Từ khóa nhận diện được từ bao bì/rau củ (tùy chọn)."
+          },
+          "engine_used": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine Used",
+            "description": "Công cụ đã dùng: barcode, tesseract, vision hoặc none."
           }
         },
         "type": "object",
@@ -21845,6 +23451,49 @@
         ],
         "title": "NoteIn"
       },
+      "OcrAutofillOut": {
+        "properties": {
+          "doc_kind": {
+            "type": "string",
+            "enum": [
+              "CERTIFICATE",
+              "PRODUCT_LABEL",
+              "EXPIRY_DATE"
+            ],
+            "title": "Doc Kind"
+          },
+          "fields": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Fields",
+            "description": "Các trường gợi ý tự điền vào form (chỉ là gợi ý, người dùng cần kiểm tra lại)."
+          },
+          "raw_text": {
+            "type": "string",
+            "title": "Raw Text",
+            "description": "Văn bản thô OCR đọc được."
+          },
+          "engine_used": {
+            "type": "string",
+            "title": "Engine Used"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_kind",
+          "fields",
+          "raw_text",
+          "engine_used"
+        ],
+        "title": "OcrAutofillOut"
+      },
       "OcrFieldOut": {
         "properties": {
           "field_name": {
@@ -21972,6 +23621,16 @@
             ],
             "title": "Payment Method"
           },
+          "fulfillment_type": {
+            "type": "string",
+            "enum": [
+              "DELIVERY",
+              "PICKUP"
+            ],
+            "title": "Fulfillment Type",
+            "description": "DELIVERY: giao tận nơi (mặc định); PICKUP: nhận tại cửa hàng.",
+            "default": "DELIVERY"
+          },
           "request_key": {
             "type": "string",
             "maxLength": 64,
@@ -22041,6 +23700,11 @@
           "payment_method": {
             "type": "string",
             "title": "Payment Method"
+          },
+          "fulfillment_type": {
+            "type": "string",
+            "title": "Fulfillment Type",
+            "default": "DELIVERY"
           },
           "placed_at": {
             "type": "string",
@@ -22323,6 +23987,23 @@
           "description"
         ],
         "title": "PermissionOut"
+      },
+      "PickupConfirmIn": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 4,
+            "title": "Code",
+            "description": "Mã nhận hàng người mua đưa ra (PICKUP-xxxx; có thể bỏ tiền tố PICKUP-)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "PickupConfirmIn"
       },
       "ProductCreateIn": {
         "properties": {
@@ -22791,6 +24472,16 @@
           "address_id": {
             "type": "integer",
             "title": "Address Id"
+          },
+          "fulfillment_type": {
+            "type": "string",
+            "enum": [
+              "DELIVERY",
+              "PICKUP"
+            ],
+            "title": "Fulfillment Type",
+            "description": "DELIVERY: giao tận nơi; PICKUP: nhận tại cửa hàng (phí vận chuyển = 0).",
+            "default": "DELIVERY"
           }
         },
         "additionalProperties": false,
@@ -22805,6 +24496,15 @@
           "address_id": {
             "type": "integer",
             "title": "Address Id"
+          },
+          "fulfillment_type": {
+            "type": "string",
+            "enum": [
+              "DELIVERY",
+              "PICKUP"
+            ],
+            "title": "Fulfillment Type",
+            "default": "DELIVERY"
           },
           "shops": {
             "items": {
@@ -24070,6 +25770,30 @@
             ],
             "title": "Reject Reason"
           },
+          "pickup_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Address",
+            "description": "PICKUP: địa chỉ cửa hàng để người mua đến nhận (địa chỉ lấy hàng của shop)"
+          },
+          "pickup_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Code",
+            "description": "PICKUP: mã nhận hàng, chỉ có trong chi tiết đơn của người mua"
+          },
           "shipments": {
             "items": {
               "$ref": "#/components/schemas/ShipmentOut"
@@ -24104,6 +25828,11 @@
           "payment_method": {
             "type": "string",
             "title": "Payment Method"
+          },
+          "fulfillment_type": {
+            "type": "string",
+            "title": "Fulfillment Type",
+            "default": "DELIVERY"
           },
           "placed_at": {
             "type": "string",
@@ -24344,6 +26073,30 @@
             ],
             "title": "Reject Reason"
           },
+          "pickup_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Address",
+            "description": "PICKUP: địa chỉ cửa hàng để người mua đến nhận (địa chỉ lấy hàng của shop)"
+          },
+          "pickup_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Code",
+            "description": "PICKUP: mã nhận hàng, chỉ có trong chi tiết đơn của người mua"
+          },
           "shipments": {
             "items": {
               "$ref": "#/components/schemas/ShipmentOut"
@@ -24438,6 +26191,18 @@
           "goods_total": {
             "type": "integer",
             "title": "Goods Total"
+          },
+          "pickup_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Address",
+            "description": "PICKUP: địa chỉ cửa hàng nơi người mua đến nhận"
           }
         },
         "type": "object",

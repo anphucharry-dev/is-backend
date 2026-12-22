@@ -936,6 +936,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sellers/me/shop-orders/{shop_order_id}/pickup-confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pickup Confirm
+         * @description Đơn nhận tại cửa hàng (PICKUP) đã nhận: nhập mã nhận hàng người mua đưa ra. ACCEPTED → DELIVERED (không qua SHIPPING).
+         *     Đơn COD coi như đã thu tiền tại thời điểm này.
+         */
+        post: operations["pickup_confirm_sellers_me_shop_orders__shop_order_id__pickup_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sellers/me/shop-orders/{shop_order_id}/shipments": {
         parameters: {
             query?: never;
@@ -2133,6 +2154,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/blog/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Public Posts
+         * @description Danh sách bài viết blog đã xuất bản (công khai).
+         */
+        get: operations["list_public_posts_blog_posts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/blog/posts/{slug_or_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Public Post
+         * @description Chi tiết một bài viết blog đã xuất bản (truyền post_id hoặc slug).
+         */
+        get: operations["get_public_post_blog_posts__slug_or_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/blog/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Staff Posts */
+        get: operations["list_staff_posts_staff_blog_posts_get"];
+        put?: never;
+        /** Create Post */
+        post: operations["create_post_staff_blog_posts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/blog/posts/{post_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Post */
+        delete: operations["delete_post_staff_blog_posts__post_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Post */
+        patch: operations["update_post_staff_blog_posts__post_id__patch"];
+        trace?: never;
+    };
+    "/ocr/autofill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ocr Autofill
+         * @description Chỉ người bán đã đăng nhập (cùng giới hạn kích thước/loại tệp như các ảnh tải lên khác). Quét ảnh giấy chứng nhận / bao bì / hạn sử dụng và trả dữ liệu gợi ý để frontend tự điền form.
+         */
+        post: operations["ocr_autofill_ocr_autofill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -2501,6 +2618,95 @@ export interface components {
             /** Expiry Date */
             expiry_date?: string | null;
         };
+        /** BlogPostCreateIn */
+        BlogPostCreateIn: {
+            /** Title */
+            title: string;
+            /** Slug */
+            slug?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Content */
+            content: string;
+            /**
+             * Category
+             * @default GUIDE
+             * @enum {string}
+             */
+            category: "GUIDE" | "RECIPE" | "NUTRITION" | "NEWS";
+            /** Cover Image Url */
+            cover_image_url?: string | null;
+            /**
+             * Status
+             * @default DRAFT
+             * @enum {string}
+             */
+            status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+        };
+        /** BlogPostOut */
+        BlogPostOut: {
+            /** Post Id */
+            post_id: number;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string | null;
+            /** Content */
+            content: string;
+            /** Category */
+            category: string;
+            /** Cover Image Url */
+            cover_image_url: string | null;
+            /** Author Staff Id */
+            author_staff_id: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** BlogPostPageOut */
+        BlogPostPageOut: {
+            /** Items */
+            items: components["schemas"]["BlogPostOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** BlogPostUpdateIn */
+        BlogPostUpdateIn: {
+            /** Title */
+            title?: string | null;
+            /** Slug */
+            slug?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Content */
+            content?: string | null;
+            /** Category */
+            category?: ("GUIDE" | "RECIPE" | "NUTRITION" | "NEWS") | null;
+            /** Cover Image Url */
+            cover_image_url?: string | null;
+            /** Status */
+            status?: ("DRAFT" | "PUBLISHED" | "ARCHIVED") | null;
+        };
         /** Body_add_evidence_buyers_me_complaints__complaint_id__evidence_post */
         Body_add_evidence_buyers_me_complaints__complaint_id__evidence_post: {
             /**
@@ -2528,6 +2734,20 @@ export interface components {
              * @description Tệp bằng chứng (PDF, JPG, PNG, WEBP; tối đa 5 tệp mỗi lần).
              */
             files?: string[] | null;
+        };
+        /** Body_ocr_autofill_ocr_autofill_post */
+        Body_ocr_autofill_ocr_autofill_post: {
+            /**
+             * Doc Kind
+             * @description CERTIFICATE (GPKD/ATTP), PRODUCT_LABEL (bao bì sản phẩm), hoặc EXPIRY_DATE (hạn sử dụng).
+             * @enum {string}
+             */
+            doc_kind: "CERTIFICATE" | "PRODUCT_LABEL" | "EXPIRY_DATE";
+            /**
+             * File
+             * @description Ảnh chụp rõ nét (JPG, PNG hoặc WEBP).
+             */
+            file: string;
         };
         /** Body_register_sellers_register_post */
         Body_register_sellers_register_post: {
@@ -3029,13 +3249,28 @@ export interface components {
         /** ImageSearchOut */
         ImageSearchOut: {
             /** Matched By */
-            matched_by: ("BARCODE" | "TEXT") | null;
+            matched_by: ("BARCODE" | "TEXT" | "VISION") | null;
             /** Message */
             message: string | null;
             /** Items */
             items: components["schemas"]["CatalogItem"][];
             /** Total */
             total: number;
+            /**
+             * Detected Text
+             * @description Chữ đọc được từ ảnh (tùy chọn, tương thích ngược).
+             */
+            detected_text?: string | null;
+            /**
+             * Detected Keywords
+             * @description Từ khóa nhận diện được từ bao bì/rau củ (tùy chọn).
+             */
+            detected_keywords?: string[];
+            /**
+             * Engine Used
+             * @description Công cụ đã dùng: barcode, tesseract, vision hoặc none.
+             */
+            engine_used?: string | null;
         };
         /**
          * LabelCheckOut
@@ -3113,6 +3348,30 @@ export interface components {
              */
             note: string;
         };
+        /** OcrAutofillOut */
+        OcrAutofillOut: {
+            /**
+             * Doc Kind
+             * @enum {string}
+             */
+            doc_kind: "CERTIFICATE" | "PRODUCT_LABEL" | "EXPIRY_DATE";
+            /**
+             * Fields
+             * @description Các trường gợi ý tự điền vào form (chỉ là gợi ý, người dùng cần kiểm tra lại).
+             */
+            fields: {
+                [key: string]: unknown;
+            };
+            /**
+             * Raw Text
+             * @description Văn bản thô OCR đọc được.
+             */
+            raw_text: string;
+            /** Engine Used */
+            engine_used: string;
+            /** Warnings */
+            warnings?: string[];
+        };
         /** OcrFieldOut */
         OcrFieldOut: {
             /** Field Name */
@@ -3152,6 +3411,13 @@ export interface components {
              */
             payment_method: "ONLINE" | "COD";
             /**
+             * Fulfillment Type
+             * @description DELIVERY: giao tận nơi (mặc định); PICKUP: nhận tại cửa hàng.
+             * @default DELIVERY
+             * @enum {string}
+             */
+            fulfillment_type: "DELIVERY" | "PICKUP";
+            /**
              * Request Key
              * @description Do frontend tạo một lần cho mỗi lần bấm Đặt hàng; gửi lại cùng mã sẽ nhận lại đơn đã tạo.
              */
@@ -3180,6 +3446,11 @@ export interface components {
             request_key: string;
             /** Payment Method */
             payment_method: string;
+            /**
+             * Fulfillment Type
+             * @default DELIVERY
+             */
+            fulfillment_type: string;
             /**
              * Placed At
              * Format: date-time
@@ -3283,6 +3554,14 @@ export interface components {
             permission_code: string;
             /** Description */
             description: string | null;
+        };
+        /** PickupConfirmIn */
+        PickupConfirmIn: {
+            /**
+             * Code
+             * @description Mã nhận hàng người mua đưa ra (PICKUP-xxxx; có thể bỏ tiền tố PICKUP-)
+             */
+            code: string;
         };
         /** ProductCreateIn */
         ProductCreateIn: {
@@ -3467,11 +3746,24 @@ export interface components {
         QuoteIn: {
             /** Address Id */
             address_id: number;
+            /**
+             * Fulfillment Type
+             * @description DELIVERY: giao tận nơi; PICKUP: nhận tại cửa hàng (phí vận chuyển = 0).
+             * @default DELIVERY
+             * @enum {string}
+             */
+            fulfillment_type: "DELIVERY" | "PICKUP";
         };
         /** QuoteSetOut */
         QuoteSetOut: {
             /** Address Id */
             address_id: number;
+            /**
+             * Fulfillment Type
+             * @default DELIVERY
+             * @enum {string}
+             */
+            fulfillment_type: "DELIVERY" | "PICKUP";
             /** Shops */
             shops: components["schemas"]["ShopQuoteOut"][];
             /** Goods Total */
@@ -3918,6 +4210,16 @@ export interface components {
             /** Reject Reason */
             reject_reason?: string | null;
             /**
+             * Pickup Address
+             * @description PICKUP: địa chỉ cửa hàng để người mua đến nhận (địa chỉ lấy hàng của shop)
+             */
+            pickup_address?: string | null;
+            /**
+             * Pickup Code
+             * @description PICKUP: mã nhận hàng, chỉ có trong chi tiết đơn của người mua
+             */
+            pickup_code?: string | null;
+            /**
              * Shipments
              * @description Vận đơn và các mốc giao hàng (UC08)
              */
@@ -3933,6 +4235,11 @@ export interface components {
             order_id: number;
             /** Payment Method */
             payment_method: string;
+            /**
+             * Fulfillment Type
+             * @default DELIVERY
+             */
+            fulfillment_type: string;
             /**
              * Placed At
              * Format: date-time
@@ -4023,6 +4330,16 @@ export interface components {
             /** Reject Reason */
             reject_reason?: string | null;
             /**
+             * Pickup Address
+             * @description PICKUP: địa chỉ cửa hàng để người mua đến nhận (địa chỉ lấy hàng của shop)
+             */
+            pickup_address?: string | null;
+            /**
+             * Pickup Code
+             * @description PICKUP: mã nhận hàng, chỉ có trong chi tiết đơn của người mua
+             */
+            pickup_code?: string | null;
+            /**
              * Shipments
              * @description Vận đơn và các mốc giao hàng (UC08)
              */
@@ -4057,6 +4374,11 @@ export interface components {
             expires_at: string | null;
             /** Goods Total */
             goods_total: number;
+            /**
+             * Pickup Address
+             * @description PICKUP: địa chỉ cửa hàng nơi người mua đến nhận
+             */
+            pickup_address?: string | null;
         };
         /** ShopRef */
         ShopRef: {
@@ -8513,6 +8835,96 @@ export interface operations {
             };
         };
     };
+    pickup_confirm_sellers_me_shop_orders__shop_order_id__pickup_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shop_order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerShopOrderOut"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không tìm thấy. Mã lỗi:
+             *     - `SHOP_ORDER_NOT_FOUND`: Không tìm thấy đơn của shop.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Xung đột với trạng thái hiện tại. Mã lỗi:
+             *     - `NOT_PICKUP_ORDER`: Đơn này giao tận nơi, không xác nhận nhận tại cửa hàng.
+             *     - `SHOP_ORDER_STATUS_CONFLICT`: Trạng thái hiện tại của đơn không cho phép thao tác này.
+             *     - `PAYMENT_NOT_CONFIRMED`: Đơn thanh toán online chưa được xác nhận đã trả tiền.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `PICKUP_CODE_INVALID`: Mã nhận hàng không đúng.
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     request_shipment_sellers_me_shop_orders__shop_order_id__shipments_post: {
         parameters: {
             query?: never;
@@ -8587,6 +8999,7 @@ export interface operations {
              * @description Xung đột với trạng thái hiện tại. Mã lỗi:
              *     - `SHOP_ORDER_STATUS_CONFLICT`: Trạng thái hiện tại của đơn không cho phép thao tác này.
              *     - `SHIPMENT_EXISTS`: Đơn này đã có vận đơn đang hiệu lực.
+             *     - `PICKUP_NO_SHIPMENT`: Đơn nhận tại cửa hàng không tạo vận đơn.
              *     - `REQUEST_KEY_TAKEN`: Mã yêu cầu đã được dùng.
              */
             409: {
@@ -13522,6 +13935,453 @@ export interface operations {
             };
             /**
              * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_public_posts_blog_posts_get: {
+        parameters: {
+            query?: {
+                category?: ("GUIDE" | "RECIPE" | "NUTRITION" | "NEWS") | null;
+                q?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogPostPageOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_public_post_blog_posts__slug_or_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug_or_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogPostOut"];
+                };
+            };
+            /**
+             * @description Không tìm thấy. Mã lỗi:
+             *     - `BLOG_POST_NOT_FOUND`: Không tìm thấy bài viết.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_staff_posts_staff_blog_posts_get: {
+        parameters: {
+            query?: {
+                status?: ("DRAFT" | "PUBLISHED" | "ARCHIVED") | null;
+                category?: ("GUIDE" | "RECIPE" | "NUTRITION" | "NEWS") | null;
+                q?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogPostPageOut"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_post_staff_blog_posts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlogPostCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogPostOut"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Xung đột với trạng thái hiện tại. Mã lỗi:
+             *     - `BLOG_SLUG_TAKEN`: Đường dẫn bài viết (slug) đã tồn tại.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    delete_post_staff_blog_posts__post_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không tìm thấy. Mã lỗi:
+             *     - `BLOG_POST_NOT_FOUND`: Không tìm thấy bài viết.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    update_post_staff_blog_posts__post_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlogPostUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogPostOut"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không tìm thấy. Mã lỗi:
+             *     - `BLOG_POST_NOT_FOUND`: Không tìm thấy bài viết.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Xung đột với trạng thái hiện tại. Mã lỗi:
+             *     - `BLOG_SLUG_TAKEN`: Đường dẫn bài viết (slug) đã tồn tại.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    ocr_autofill_ocr_autofill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_ocr_autofill_ocr_autofill_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OcrAutofillOut"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {

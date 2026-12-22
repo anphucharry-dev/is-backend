@@ -14,6 +14,8 @@ function OrderCard({ order }: { order: SellerShopOrderOut }) {
   const toast = useToast()
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
+  const [code, setCode] = useState('')
+  const pickup = order.fulfillment_type === 'PICKUP'
   const refresh = () => queries.invalidateQueries({ queryKey: ['seller', 'orders'] })
   const base = `/sellers/me/shop-orders/${order.shop_order_id}`
   const accept = useMutation({ mutationFn: () => call(`${base}/accept`, { method: 'POST' }), onSuccess: () => { refresh(); toast('Đã nhận đơn.') }, onError: (e) => toast(messageOf(e), 'error') })
@@ -32,6 +34,10 @@ function OrderCard({ order }: { order: SellerShopOrderOut }) {
     onSuccess: () => { refresh(); toast('Đã cập nhật vận chuyển.') },
     onError: (e) => toast(messageOf(e), 'error'),
   })
+  const collected = useMutation({
+    mutationFn: () => call(`${base}/pickup-confirm`, { method: 'POST', json: { code: code.trim() } }),
+    onSuccess: () => { setCode(''); refresh(); toast('Đã xác nhận khách đã nhận hàng.') },
+  })
   const shipments = order.shipments ?? []
   const live = shipments.find((s) => ['REQUESTED', 'CREATED', 'IN_TRANSIT'].includes(s.status))
   const last = live?.events?.[live.events.length - 1]?.milestone
@@ -41,8 +47,8 @@ function OrderCard({ order }: { order: SellerShopOrderOut }) {
         <b>Đơn #{order.order_id} · phần của cửa hàng #{order.shop_order_id}</b>
         <span className={`status status-${order.status.toLowerCase()}`}>{shopOrderStatus(order.status)}</span>
       </div>
-      <p className="muted">Đặt {when(order.placed_at)} · {paymentMethod(order.payment_method)}</p>
-      <p>{order.ship_name} · {order.ship_phone}<br /><span className="muted">{order.ship_address}</span></p>
+      <p className="muted">Đặt {when(order.placed_at)} · {paymentMethod(order.payment_method)} · {pickup ? <b>Nhận tại cửa hàng</b> : 'Giao tận nơi'}</p>
+      <p>{order.ship_name} · {order.ship_phone}{!pickup && <><br /><span className="muted">{order.ship_address}</span></>}</p>
       <ul className="plain">
         {order.lines.map((l) => (<li key={l.line_id} className="order-line"><span>{l.product_name}</span><span className="muted">{vnd(l.unit_price)} x {l.quantity}</span><b>{vnd(l.unit_price * l.quantity)}</b></li>))}
       </ul>
@@ -59,7 +65,7 @@ function OrderCard({ order }: { order: SellerShopOrderOut }) {
             <button type="button" className="btn btn-ghost" onClick={() => setRejecting(true)}>Từ chối</button>
           </>
         )}
-        {order.status === 'ACCEPTED' && !live && (
+        {order.status === 'ACCEPTED' && !live && !pickup && (
           <button type="button" className="btn btn-primary" onClick={() => waybill.mutate()} disabled={waybill.isPending}>Tạo vận đơn</button>
         )}
         {order.status === 'ACCEPTED' && live && !last && (
@@ -72,6 +78,15 @@ function OrderCard({ order }: { order: SellerShopOrderOut }) {
           <button type="button" className="btn btn-ghost" onClick={() => event.mutate({ shipmentId: live.shipment_id, kind: 'DELIVERED', demo: true })} disabled={event.isPending}>Mô phỏng: đã giao</button>
         )}
       </div>
+      {pickup && order.status === 'ACCEPTED' && (
+        <form className="form inline-form" onSubmit={(e) => { e.preventDefault(); collected.mutate() }}>
+          <label htmlFor={`pk-${order.shop_order_id}`}>Mã nhận hàng khách đưa ra</label>
+          <input id={`pk-${order.shop_order_id}`} value={code} onChange={(e) => setCode(e.target.value)} placeholder="PICKUP-..." required minLength={4} maxLength={40} autoComplete="off" />
+          {collected.isError && <p className="err" role="alert">{messageOf(collected.error)}</p>}
+          <button type="submit" className="btn btn-primary" disabled={collected.isPending || code.trim().length < 4}>Xác nhận khách đã nhận</button>
+          <p className="muted">{order.payment_method === 'COD' ? 'Thu tiền mặt của khách trước khi xác nhận. ' : ''}Đơn chưa được nhận sau 3 ngày kể từ lúc nhận đơn sẽ tự hủy.</p>
+        </form>
+      )}
       {rejecting && (
         <form className="form" onSubmit={(e) => { e.preventDefault(); reject.mutate() }}>
           <label htmlFor={`rj-${order.shop_order_id}`}>Lý do từ chối (người mua sẽ thấy)</label>
