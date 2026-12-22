@@ -124,4 +124,5 @@ def test_delivered_shop_order_completes_3_days_after_the_delivered_event(demo_cl
 
 
 def test_scheduler_registers_the_completion_job():
-    assert {j.id for j in jobs.build_scheduler().get_jobs()} == {"cancel_unpaid_orders", "complete_delivered_orders", "expire_documents"}
+    assert {j.id for j in jobs.build_scheduler().get_jobs()} == {"cancel_unpaid_orders", "complete_delivered_orders", "cancel_pickup_no_shows",
+                                                                "expire_documents"}

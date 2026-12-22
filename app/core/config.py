@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -32,6 +32,13 @@ class Settings(BaseSettings):
     tesseract_cmd: str | None = None  # path to tesseract.exe; default: PATH, then C:\\Program Files\\Tesseract-OCR
     ocr_language: str = "vie"
     tessdata_dir: str | None = None  # folder with vie.traineddata and configs/ when it is not in the Tesseract install (no admin rights)
+
+    # Optional Vision API for product/produce recognition in image search & OCR autofill.
+    # Leave vision_provider="none" or vision_api_key unset to run strictly offline (barcode + Tesseract OCR).
+    vision_provider: Literal["none", "gemini"] = "none"
+    vision_api_key: SecretStr | None = None  # only from .env; SecretStr keeps it out of reprs and logs
+    vision_model: str = "gemini-2.5-flash"
+    vision_timeout_seconds: float = Field(20.0, gt=0, le=120)
 
     # Simulated payment gateway (app/integrations/payment.py): callbacks are signed with this secret.
     gateway_secret: str = "dev-only-gateway-secret"

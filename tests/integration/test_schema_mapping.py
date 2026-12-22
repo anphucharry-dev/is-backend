@@ -8,7 +8,8 @@ from app.models import Base
 def test_every_mapped_column_exists_in_schema(db_ready):
     insp = inspect(db_ready)
     db_tables = set(insp.get_table_names())
-    assert len(db_tables) == 39
+    # 39 tables of the design + blog_post from "Extensions after design (v3.4)"
+    assert len(db_tables) == 40 and "blog_post" in db_tables
     for table in Base.metadata.sorted_tables:
         assert table.name in db_tables, f"{table.name} is not in schema.sql"
         db_cols = {c["name"] for c in insp.get_columns(table.name)}

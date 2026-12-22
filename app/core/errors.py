@@ -122,6 +122,10 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "SHOP_ORDER_STATUS_CONFLICT": (409, "Trạng thái hiện tại của đơn không cho phép thao tác này."),
     "PAYMENT_NOT_CONFIRMED": (409, "Đơn thanh toán online chưa được xác nhận đã trả tiền."),
     "SHIPMENT_EXISTS": (409, "Đơn này đã có vận đơn đang hiệu lực."),
+    # PICKUP (nhận tại cửa hàng), merge/integration
+    "PICKUP_NO_SHIPMENT": (409, "Đơn nhận tại cửa hàng không tạo vận đơn."),
+    "NOT_PICKUP_ORDER": (409, "Đơn này giao tận nơi, không xác nhận nhận tại cửa hàng."),
+    "PICKUP_CODE_INVALID": (422, "Mã nhận hàng không đúng."),
     "SHIPMENT_NOT_FOUND": (404, "Không tìm thấy vận đơn."),
     "MILESTONE_EXISTS": (409, "Mốc giao hàng này đã được ghi."),
     "INVALID_MILESTONE": (409, "Mốc giao hàng không hợp lệ với trạng thái hiện tại của vận đơn."),
@@ -169,6 +173,9 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "SELLER_STATUS_CONFLICT": (409, "Trạng thái bán hiện tại của nhà bán không cho phép thao tác này."),
     "RESTORE_NOT_ELIGIBLE": (409, "Nhà bán chưa đủ giấy tờ bắt buộc hợp lệ, còn hạn để khôi phục."),
     "INVALID_PERIOD": (422, "Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày."),
+    # blog (app/modules/blog, backend-fix)
+    "BLOG_POST_NOT_FOUND": (404, "Không tìm thấy bài viết."),
+    "BLOG_SLUG_TAKEN": (409, "Đường dẫn bài viết (slug) đã tồn tại."),
 }
 
 # Errors of the auth dependencies in app/modules/auth/deps.py, per account kind.

@@ -44,7 +44,7 @@ def confirm_prices(buyer: Buyer = Depends(current_buyer), session: Session = _S)
                    responses=error_responses(*AUTH_BUYER, "ADDRESS_NOT_FOUND", "CART_EMPTY", VALIDATION))
 def request_quotes(body: schemas.QuoteIn, buyer: Buyer = Depends(current_buyer), session: Session = _S):
     """Lấy phí giao hàng cho từng shop trong giỏ tới địa chỉ đã chọn (hết hạn sau 30 phút)."""
-    return service.request_quotes(session, buyer.buyer_id, body.address_id)
+    return service.request_quotes(session, buyer.buyer_id, body.address_id, body.fulfillment_type)
 
 
 @buyer_router.post("/orders", status_code=201, response_model=schemas.OrderOut,
@@ -96,11 +96,21 @@ def reject_shop_order(shop_order_id: int, body: schemas.ReasonIn, seller: Seller
     return fulfilment.reject(session, seller.seller_id, shop_order_id, body.reason)
 
 
+@seller_router.post("/shop-orders/{shop_order_id}/pickup-confirm", response_model=schemas.SellerShopOrderOut,
+                    responses=error_responses(*AUTH_SELLER, "SHOP_ORDER_NOT_FOUND", "NOT_PICKUP_ORDER", "SHOP_ORDER_STATUS_CONFLICT",
+                                              "PAYMENT_NOT_CONFIRMED", "PICKUP_CODE_INVALID", VALIDATION))
+def pickup_confirm(shop_order_id: int, body: schemas.PickupConfirmIn, seller: Seller = Depends(current_seller),
+                   session: Session = _S):
+    """Đơn nhận tại cửa hàng (PICKUP) đã nhận: nhập mã nhận hàng người mua đưa ra. ACCEPTED → DELIVERED (không qua SHIPPING).
+    Đơn COD coi như đã thu tiền tại thời điểm này."""
+    return fulfilment.pickup_confirm(session, seller.seller_id, shop_order_id, body.code)
+
+
 @seller_router.post("/shop-orders/{shop_order_id}/shipments", status_code=201, response_model=schemas.ShipmentOut,
                     responses={200: {"description": "Cùng request_ref đã tạo vận đơn trước đó: trả lại vận đơn đó",
                                      "model": schemas.ShipmentOut},
                                **error_responses(*AUTH_SELLER, "SHOP_ORDER_NOT_FOUND", "SHOP_ORDER_STATUS_CONFLICT",
-                                                 "SHIPMENT_EXISTS", "REQUEST_KEY_TAKEN", VALIDATION)})
+                                                 "SHIPMENT_EXISTS", "PICKUP_NO_SHIPMENT", "REQUEST_KEY_TAKEN", VALIDATION)})
 def request_shipment(shop_order_id: int, body: schemas.ShipmentIn, response: Response,
                      seller: Seller = Depends(current_seller), session: Session = _S):
     """Yêu cầu vận đơn cho đơn đã nhận. Mỗi đơn chỉ một vận đơn còn hiệu lực; gửi thất bại thì yêu cầu lại."""

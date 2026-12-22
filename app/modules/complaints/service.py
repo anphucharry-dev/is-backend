@@ -24,6 +24,7 @@ from app.models import (
 from app.models.enums import (
     ComplaintStatus,
     EvidenceBy,
+    FulfillmentType,
     IssueType,
     ShipmentStatus,
     ShopOrderStatus,
@@ -114,7 +115,10 @@ def _new_tracking_code(session: Session) -> str:
 
 
 def _eligible(session: Session, so: ShopOrder, issue_type: str) -> bool:
-    """DELIVERED or COMPLETED; NOT_RECEIVED also while SHIPPING once the live shipment's promised_at has passed (#58)."""
+    """DELIVERED or COMPLETED; NOT_RECEIVED also while SHIPPING once the live shipment's promised_at has passed (#58).
+    PICKUP: the buyer collected the goods in person (the seller checked the code), so NOT_RECEIVED is never allowed."""
+    if issue_type == IssueType.NOT_RECEIVED.value and session.get(Order, so.order_id).fulfillment_type == FulfillmentType.PICKUP.value:
+        return False
     if so.status in (ShopOrderStatus.DELIVERED.value, ShopOrderStatus.COMPLETED.value):
         return True
     if so.status == ShopOrderStatus.SHIPPING.value and issue_type == IssueType.NOT_RECEIVED.value:

@@ -7,6 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.modules.auth.router import router as auth_router
+from app.modules.blog.router import public_router as blog_public_router
+from app.modules.blog.router import staff_router as blog_staff_router
 from app.modules.buyers.router import router as buyers_router
 from app.modules.catalog.router import router as catalog_router
 from app.modules.complaints.router import buyer_router as complaints_buyer_router
@@ -35,6 +37,7 @@ from app.modules.refunds.router import staff_router as refunds_staff_router
 from app.modules.reports.router import router as reports_router
 from app.modules.reviews.router import buyer_router as reviews_buyer_router
 from app.modules.reviews.router import public_router as reviews_public_router
+from app.modules.sellers.ocr_autofill_router import router as ocr_autofill_router
 from app.modules.sellers.router import router as sellers_router
 from app.modules.selling.router import router as selling_router
 from app.modules.staff.router import router as staff_router
@@ -74,7 +77,7 @@ def create_app() -> FastAPI:
               reviews_buyer_router, reviews_public_router, complaints_buyer_router, complaints_seller_router,
               complaints_staff_router, complaints_file_router, refunds_buyer_router, refunds_staff_router,
               payments_staff_router, measures_staff_router, measures_seller_router, rbac_router, criteria_router,
-              selling_router, reports_router):
+              selling_router, reports_router, blog_public_router, blog_staff_router, ocr_autofill_router):
         app.include_router(r)
     if settings.demo_mode:  # /demo/* exists only in demo mode (Decisions 2026-12-15 M5a)
         app.include_router(payments_demo_router)

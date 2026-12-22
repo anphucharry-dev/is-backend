@@ -589,3 +589,38 @@ DELIMITER ;
 --   * at most one PENDING and at most one APPROVED product_version per product
 --   * at most one PENDING seller_application per seller
 -- Rules that span several tables are in docs/business-rules.md (service layer).
+
+-- =====================================================================
+-- Extensions after design (v3.4)
+-- Not part of the 39-table ERD (docs/erd.md §4–§8). Added after the design with the
+-- backend-fix-v2 branch and accepted by the owner on 2026-12-22. Existing databases get them
+-- from db/migrations/001_backend_fix_fulfillment_and_blog.sql (safe to run twice).
+-- =====================================================================
+
+-- 1. ORDERS.fulfillment_type: DELIVERY (giao tận nơi) or PICKUP (nhận tại cửa hàng).
+--    Default DELIVERY, so old requests and old rows keep their meaning. No new status:
+--    a PICKUP shop order goes PLACED -> ACCEPTED -> DELIVERED (seller enters the pickup code)
+--    -> COMPLETED, and never has a SHIPMENT (business-rules.md, "Decisions 2026-12-22").
+ALTER TABLE orders
+  ADD COLUMN fulfillment_type ENUM('DELIVERY', 'PICKUP') NOT NULL DEFAULT 'DELIVERY'
+  COMMENT 'DELIVERY / PICKUP; default DELIVERY for backwards compatibility' AFTER payment_method;
+
+-- 2. BLOG_POST: vegetarian food articles and guides. The public reads PUBLISHED posts; staff with BLOG_MANAGE write them.
+CREATE TABLE IF NOT EXISTS blog_post (
+  post_id INT NOT NULL AUTO_INCREMENT,
+  slug VARCHAR(120) NOT NULL UNIQUE,
+  title VARCHAR(200) NOT NULL,
+  summary VARCHAR(500),
+  content TEXT NOT NULL,
+  category VARCHAR(60) NOT NULL DEFAULT 'GUIDE' COMMENT 'GUIDE / RECIPE / NUTRITION / NEWS',
+  cover_image_url VARCHAR(500),
+  author_staff_id INT COMMENT '→ STAFF',
+  status ENUM('DRAFT', 'PUBLISHED', 'ARCHIVED') NOT NULL DEFAULT 'DRAFT',
+  published_at DATETIME,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  PRIMARY KEY (post_id),
+  FOREIGN KEY (author_staff_id) REFERENCES staff (staff_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Vegetarian food blog articles and guides (added in backend-fix).';
+
+-- 3. PERMISSION BLOG_MANAGE (seed data, not a table): granted to Moderator and Administrator.

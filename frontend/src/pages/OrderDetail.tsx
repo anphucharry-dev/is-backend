@@ -83,7 +83,7 @@ function ReviewForm({ line, onDone }: { line: OrderLineOut; onDone: () => void }
   )
 }
 
-function ShopBlock({ shop, orderId }: { shop: ShopOrderOut; orderId: number }) {
+function ShopBlock({ shop, orderId, pickup }: { shop: ShopOrderOut; orderId: number; pickup: boolean }) {
   const call = useBuyerApi()
   const queries = useQueryClient()
   const toast = useToast()
@@ -113,14 +113,33 @@ function ShopBlock({ shop, orderId }: { shop: ShopOrderOut; orderId: number }) {
   })
   const canCancel = shop.status === 'PLACED' || shop.status === 'ACCEPTED'
   const delivered = shop.status === 'DELIVERED' || shop.status === 'COMPLETED'
-  const canComplain = delivered || shop.status === 'SHIPPING'
+  const canComplain = delivered || (!pickup && shop.status === 'SHIPPING')
+  const waitingPickup = pickup && (shop.status === 'PLACED' || shop.status === 'ACCEPTED')
   return (
     <section className="panel" aria-label={`Đơn của ${shop.shop_name}`}>
       <div className="order-head">
         <h2>{shop.shop_name}</h2>
         <span className={`status status-${shop.status.toLowerCase()}`}>{shopOrderStatus(shop.status)}</span>
       </div>
-      <p className="muted">Cập nhật {when(shop.status_updated_at)}</p>
+      <p className="muted">
+        {pickup && <span className="status">Nhận tại cửa hàng</span>} Cập nhật {when(shop.status_updated_at)}
+      </p>
+      {pickup && (
+        <div className="pickup-box">
+          <p>
+            Nhận tại: <b>{shop.pickup_address ?? 'cửa hàng chưa ghi địa chỉ lấy hàng'}</b>
+          </p>
+          {waitingPickup && shop.pickup_code && (
+            <p>
+              Mã nhận hàng: <span className="pickup-code">{shop.pickup_code}</span>
+              <br />
+              <span className="muted">
+                Đưa mã này cho cửa hàng khi đến nhận. {shop.status === 'ACCEPTED' ? 'Cửa hàng giữ hàng 3 ngày kể từ khi nhận đơn.' : 'Chờ cửa hàng nhận đơn.'}
+              </span>
+            </p>
+          )}
+        </div>
+      )}
       {shop.reject_reason && <p className="flag flag-bad">Lý do từ chối: {shop.reject_reason}</p>}
       {shop.cancel_reason && <p className="muted">Lý do hủy: {shop.cancel_reason}</p>}
       {shop.status === 'CANCEL_PENDING' && <p className="flag flag-warn">Yêu cầu hủy đang chờ đơn vị vận chuyển trả lời.</p>}
@@ -148,8 +167,12 @@ function ShopBlock({ shop, orderId }: { shop: ShopOrderOut; orderId: number }) {
       <p className="subtotal">
         Tiền hàng {vnd(shop.goods_total)} · Phí giao {vnd(shop.delivery_fee)}
       </p>
-      <h3>Theo dõi giao hàng</h3>
-      <Timeline shop={shop} />
+      {!pickup && (
+        <>
+          <h3>Theo dõi giao hàng</h3>
+          <Timeline shop={shop} />
+        </>
+      )}
       {(shop.refunds ?? []).length > 0 && (
         <>
           <h3>Hoàn tiền</h3>
@@ -215,6 +238,7 @@ export function OrderDetail() {
   if (order.isLoading) return <Loading />
   if (order.isError) return <ErrorState error={order.error} retry={() => order.refetch()} />
   const o = order.data!
+  const pickup = o.fulfillment_type === 'PICKUP'
   const unpaid = o.payment_method === 'ONLINE' && ['UNPAID', 'PENDING'].includes(o.payment_status) && o.shop_orders.some((s) => s.status === 'PLACED')
   return (
     <div className="wrap narrow">
@@ -228,12 +252,18 @@ export function OrderDetail() {
         <dl className="facts wide">
           <dt>Đặt lúc</dt>
           <dd>{when(o.placed_at)}</dd>
+          <dt>Hình thức</dt>
+          <dd>{pickup ? 'Nhận tại cửa hàng' : 'Giao tận nơi'}</dd>
           <dt>Người nhận</dt>
           <dd>
             {o.ship_name} · {o.ship_phone}
           </dd>
-          <dt>Địa chỉ</dt>
-          <dd>{o.ship_address}</dd>
+          {!pickup && (
+            <>
+              <dt>Địa chỉ</dt>
+              <dd>{o.ship_address}</dd>
+            </>
+          )}
           <dt>Thanh toán</dt>
           <dd>
             {paymentMethod(o.payment_method)} · {paymentStatus(o.payment_status)}
@@ -257,7 +287,7 @@ export function OrderDetail() {
         )}
       </section>
       {o.shop_orders.map((s) => (
-        <ShopBlock key={s.shop_order_id} shop={s} orderId={o.order_id} />
+        <ShopBlock key={s.shop_order_id} shop={s} orderId={o.order_id} pickup={pickup} />
       ))}
     </div>
   )

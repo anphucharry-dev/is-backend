@@ -17,11 +17,17 @@ class CartItemIn(_Strict):
 
 class QuoteIn(_Strict):
     address_id: int
+    fulfillment_type: Literal["DELIVERY", "PICKUP"] = Field(
+        "DELIVERY", description="DELIVERY: giao tận nơi; PICKUP: nhận tại cửa hàng (phí vận chuyển = 0)."
+    )
 
 
 class OrderIn(_Strict):
     address_id: int
     payment_method: Literal["ONLINE", "COD"]
+    fulfillment_type: Literal["DELIVERY", "PICKUP"] = Field(
+        "DELIVERY", description="DELIVERY: giao tận nơi (mặc định); PICKUP: nhận tại cửa hàng."
+    )
     request_key: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_.:-]+$",
                              description="Do frontend tạo một lần cho mỗi lần bấm Đặt hàng; gửi lại cùng mã sẽ nhận lại đơn đã tạo.")
 
@@ -59,10 +65,12 @@ class ShopQuoteOut(BaseModel):
     fee: int | None = Field(description="NULL khi chưa có phí: hiển thị \"đang chờ báo giá\"")
     expires_at: ApiDateTime | None
     goods_total: int
+    pickup_address: str | None = Field(None, description="PICKUP: địa chỉ cửa hàng nơi người mua đến nhận")
 
 
 class QuoteSetOut(BaseModel):
     address_id: int
+    fulfillment_type: Literal["DELIVERY", "PICKUP"] = "DELIVERY"
     shops: list[ShopQuoteOut]
     goods_total: int
     delivery_total: int | None
@@ -135,6 +143,8 @@ class ShopOrderOut(BaseModel):
     goods_total: int
     lines: list[OrderLineOut]
     reject_reason: str | None = None
+    pickup_address: str | None = Field(None, description="PICKUP: địa chỉ cửa hàng để người mua đến nhận (địa chỉ lấy hàng của shop)")
+    pickup_code: str | None = Field(None, description="PICKUP: mã nhận hàng, chỉ có trong chi tiết đơn của người mua")
     shipments: list[ShipmentOut] = Field(default_factory=list, description="Vận đơn và các mốc giao hàng (UC08)")
     latest_milestone: EventOut | None = Field(None, description="Mốc mới nhất theo event_time")
     refunds: list[RefundOut] = Field(default_factory=list, description="Các yêu cầu hoàn tiền của đơn shop này (UC15)")
@@ -144,6 +154,7 @@ class OrderOut(BaseModel):
     order_id: int
     request_key: str
     payment_method: str
+    fulfillment_type: str = "DELIVERY"
     placed_at: ApiDateTime
     ship_name: str
     ship_phone: str
@@ -161,6 +172,7 @@ class OrderOut(BaseModel):
 class SellerShopOrderOut(ShopOrderOut):
     order_id: int
     payment_method: str
+    fulfillment_type: str = "DELIVERY"
     placed_at: ApiDateTime
     ship_name: str
     ship_phone: str
@@ -173,6 +185,11 @@ Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, m
 class ReasonIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     reason: Reason
+
+
+class PickupConfirmIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    code: str = Field(min_length=4, max_length=40, description="Mã nhận hàng người mua đưa ra (PICKUP-xxxx; có thể bỏ tiền tố PICKUP-)")
 
 
 class ShipmentIn(BaseModel):
