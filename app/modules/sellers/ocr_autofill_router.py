@@ -1,11 +1,13 @@
-"""Public/seller helper endpoint to OCR certificates, product labels, and expiry dates for auto-fill."""
+"""Seller helper endpoint to OCR certificates, product labels, and expiry dates for auto-fill."""
 
 from typing import Literal
 
-from fastapi import APIRouter, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, UploadFile
 from pydantic import BaseModel, Field
 
-from app.core.errors import VALIDATION, error_responses
+from app.core.errors import AUTH_SELLER, VALIDATION, error_responses
+from app.models import Seller
+from app.modules.auth.deps import current_seller
 from app.modules.sellers.ocr_autofill import extract_autofill
 from app.shared import storage
 from app.shared.storage import read_uploads
@@ -22,14 +24,15 @@ class OcrAutofillOut(BaseModel):
 
 
 @router.post("/ocr/autofill", response_model=OcrAutofillOut,
-             responses=error_responses("BAD_FILE_TYPE", "BAD_FILE_SIZE", "BAD_IMAGE", VALIDATION))
+             responses=error_responses(*AUTH_SELLER, "BAD_FILE_TYPE", "BAD_FILE_SIZE", "BAD_IMAGE", VALIDATION))
 def ocr_autofill(
     doc_kind: Literal["CERTIFICATE", "PRODUCT_LABEL", "EXPIRY_DATE"] = Form(
         ..., description="CERTIFICATE (GPKD/ATTP), PRODUCT_LABEL (bao bì sản phẩm), hoặc EXPIRY_DATE (hạn sử dụng)."
     ),
     file: UploadFile = File(..., description="Ảnh chụp rõ nét (JPG, PNG hoặc WEBP)."),
+    seller: Seller = Depends(current_seller),
 ):
-    """Quét ảnh giấy chứng nhận / bao bì / hạn sử dụng và trả dữ liệu gợi ý để frontend tự điền form."""
+    """Chỉ người bán đã đăng nhập (cùng giới hạn kích thước/loại tệp như các ảnh tải lên khác). Quét ảnh giấy chứng nhận / bao bì / hạn sử dụng và trả dữ liệu gợi ý để frontend tự điền form."""
     upload = read_uploads([file])[0]
     storage.require_image(upload)
     return extract_autofill(upload, doc_kind)

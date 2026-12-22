@@ -56,10 +56,8 @@ class GeminiVisionProvider:
         self.timeout = timeout
 
     def analyze(self, content: bytes, content_type: str) -> VisionResult | None:
-        url = (
-            f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
-            f"?key={self.api_key}"
-        )
+        # The key goes in a header, never in the URL, so it cannot appear in an error message or a log line.
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
         payload = {
             "contents": [{
                 "parts": [
@@ -72,14 +70,14 @@ class GeminiVisionProvider:
         req = urllib.request.Request(
             url,
             data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json", "x-goog-api-key": self.api_key},
             method="POST",
         )
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
-            logger.warning("Gemini vision request failed: %s", exc)
+            logger.warning("Gemini vision request failed: %s", type(exc).__name__)
             return None
 
         try:
@@ -97,7 +95,7 @@ class GeminiVisionProvider:
                 engine=f"gemini:{self.model}",
             )
         except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
-            logger.warning("Unexpected Gemini vision response: %s", exc)
+            logger.warning("Unexpected Gemini vision response: %s", type(exc).__name__)
             return None
 
 
@@ -123,7 +121,7 @@ def get_provider() -> VisionProvider:
     settings = get_settings()
     if settings.vision_provider == "gemini" and settings.vision_api_key:
         return GeminiVisionProvider(
-            api_key=settings.vision_api_key,
+            api_key=settings.vision_api_key.get_secret_value(),
             model=settings.vision_model,
             timeout=settings.vision_timeout_seconds,
         )
