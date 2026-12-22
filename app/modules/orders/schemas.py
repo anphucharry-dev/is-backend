@@ -15,19 +15,27 @@ class CartItemIn(_Strict):
     quantity: int = Field(ge=1, le=999)
 
 
+Kind = Literal["DELIVERY", "PICKUP"]
+OrderKind = Literal["DELIVERY", "PICKUP", "MIXED"]
+_SHOPS = ("Cách nhận hàng của từng cửa hàng: {seller_id: DELIVERY | PICKUP}. Cửa hàng không có trong danh sách "
+          "dùng fulfillment_type.")
+
+
 class QuoteIn(_Strict):
     address_id: int
-    fulfillment_type: Literal["DELIVERY", "PICKUP"] = Field(
-        "DELIVERY", description="DELIVERY: giao tận nơi; PICKUP: nhận tại cửa hàng (phí vận chuyển = 0)."
+    fulfillment_type: Kind = Field(
+        "DELIVERY", description="Mặc định cho mọi cửa hàng. DELIVERY: giao tận nơi; PICKUP: nhận tại cửa hàng (phí vận chuyển = 0)."
     )
+    shops: dict[int, Kind] = Field(default_factory=dict, description=_SHOPS)
 
 
 class OrderIn(_Strict):
     address_id: int
     payment_method: Literal["ONLINE", "COD"]
-    fulfillment_type: Literal["DELIVERY", "PICKUP"] = Field(
-        "DELIVERY", description="DELIVERY: giao tận nơi (mặc định); PICKUP: nhận tại cửa hàng."
+    fulfillment_type: Kind = Field(
+        "DELIVERY", description="Mặc định cho mọi cửa hàng. DELIVERY: giao tận nơi (mặc định); PICKUP: nhận tại cửa hàng."
     )
+    shops: dict[int, Kind] = Field(default_factory=dict, description=_SHOPS + " Phải khớp với báo giá mới nhất của cửa hàng.")
     request_key: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_.:-]+$",
                              description="Do frontend tạo một lần cho mỗi lần bấm Đặt hàng; gửi lại cùng mã sẽ nhận lại đơn đã tạo.")
 
@@ -65,12 +73,13 @@ class ShopQuoteOut(BaseModel):
     fee: int | None = Field(description="NULL khi chưa có phí: hiển thị \"đang chờ báo giá\"")
     expires_at: ApiDateTime | None
     goods_total: int
+    fulfillment_type: Kind = "DELIVERY"
     pickup_address: str | None = Field(None, description="PICKUP: địa chỉ cửa hàng nơi người mua đến nhận")
 
 
 class QuoteSetOut(BaseModel):
     address_id: int
-    fulfillment_type: Literal["DELIVERY", "PICKUP"] = "DELIVERY"
+    fulfillment_type: OrderKind = Field("DELIVERY", description="Tóm tắt: DELIVERY / PICKUP nếu mọi cửa hàng giống nhau, ngược lại MIXED")
     shops: list[ShopQuoteOut]
     goods_total: int
     delivery_total: int | None
@@ -143,6 +152,7 @@ class ShopOrderOut(BaseModel):
     goods_total: int
     lines: list[OrderLineOut]
     reject_reason: str | None = None
+    fulfillment_type: Kind = Field("DELIVERY", description="Cách nhận hàng của đơn shop này")
     pickup_address: str | None = Field(None, description="PICKUP: địa chỉ cửa hàng để người mua đến nhận (địa chỉ lấy hàng của shop)")
     pickup_code: str | None = Field(None, description="PICKUP: mã nhận hàng, chỉ có trong chi tiết đơn của người mua")
     shipments: list[ShipmentOut] = Field(default_factory=list, description="Vận đơn và các mốc giao hàng (UC08)")
@@ -154,7 +164,7 @@ class OrderOut(BaseModel):
     order_id: int
     request_key: str
     payment_method: str
-    fulfillment_type: str = "DELIVERY"
+    fulfillment_type: OrderKind = Field("DELIVERY", description="Tóm tắt các đơn shop: DELIVERY, PICKUP hoặc MIXED")
     placed_at: ApiDateTime
     ship_name: str
     ship_phone: str
@@ -172,7 +182,6 @@ class OrderOut(BaseModel):
 class SellerShopOrderOut(ShopOrderOut):
     order_id: int
     payment_method: str
-    fulfillment_type: str = "DELIVERY"
     placed_at: ApiDateTime
     ship_name: str
     ship_phone: str

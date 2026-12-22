@@ -10,7 +10,7 @@ from collections import defaultdict
 from datetime import timedelta
 from decimal import Decimal
 
-from sqlalchemy import delete, exists, or_, select, update
+from sqlalchemy import delete, exists, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -165,23 +165,46 @@ def confirm_prices(session: Session, buyer_id: int) -> schemas.CartOut:
 
 # --- quotes (UC12 steps 2–4) ----------------------------------------------------------------------------
 
-def request_quotes(session: Session, buyer_id: int, address_id: int, fulfillment_type: str = "DELIVERY") -> schemas.QuoteSetOut:
+MIXED = "MIXED"
+
+
+def summary(kinds) -> str:
+    """orders.fulfillment_type: DELIVERY or PICKUP when every shop order has that kind, else MIXED. A derived value
+    (controlled redundancy kept for backward compatibility), written only by place_order with the shop orders."""
+    kinds = set(kinds)
+    return kinds.pop() if len(kinds) == 1 else MIXED
+
+
+def shop_kinds(shop_ids, default: str, chosen: dict[int, str] | None) -> dict[int, str]:
+    """Each shop in the cart gets its chosen kind, else the default; a chosen shop that is not in the cart is refused."""
+    chosen = chosen or {}
+    unknown = [{"seller_id": s} for s in chosen if s not in shop_ids]
+    if unknown:
+        raise Invalid("SHOP_NOT_IN_CART", "Có cửa hàng được chọn cách nhận hàng nhưng không có trong giỏ.", details=unknown)
+    return {s: chosen.get(s, default) for s in shop_ids}
+
+
+def request_quotes(session: Session, buyer_id: int, address_id: int, fulfillment_type: str = "DELIVERY",
+                   chosen: dict[int, str] | None = None) -> schemas.QuoteSetOut:
     address = _own_address(session, buyer_id, address_id)
     items = _cart(session, buyer_id)
     if not items:
         raise Invalid("CART_EMPTY", "Giỏ hàng đang trống.")
+    by_shop = _by_shop(session, items)
+    kinds = shop_kinds(by_shop, fulfillment_type, chosen)
     _expire_stale_quotes(buyer_id)
     partner = delivery.get_partner()
     buyer_province = delivery.normalize_province(address.province)
     shops = []
-    for seller_id, lines in _by_shop(session, items).items():
+    for seller_id, lines in by_shop.items():
         seller = session.get(Seller, seller_id)
+        kind = kinds[seller_id]
         now = clock.now()
         quote = DeliveryQuote(buyer_id=buyer_id, address_id=address_id, seller_id=seller_id, cart_signature=_signature(lines),
                               request_ref=uuid.uuid4().hex, status=QuoteStatus.AWAITING.value, requested_at=now)
         session.add(quote)
         session.flush()  # request_ref is saved before the partner is asked (§8)
-        if fulfillment_type == "PICKUP":
+        if kind == FulfillmentType.PICKUP.value:
             quote.partner_ref = f"{PICKUP_PREFIX}{quote.request_ref[:16].upper()}"
             quote.status, quote.fee, quote.expires_at = QuoteStatus.QUOTED.value, Decimal(0), now + QUOTE_LIFETIME
         else:
@@ -197,12 +220,12 @@ def request_quotes(session: Session, buyer_id: int, address_id: int, fulfillment
         shops.append(schemas.ShopQuoteOut(
             seller_id=seller_id, shop_name=seller.shop_name, quote_id=quote.quote_id, status=quote.status,
             fee=int(quote.fee) if quote.fee is not None else None, expires_at=quote.expires_at,
-            goods_total=sum(int(p.current_price) * i.quantity for i, p in lines),
-            pickup_address=seller.pickup_address if fulfillment_type == FulfillmentType.PICKUP.value else None))
+            goods_total=sum(int(p.current_price) * i.quantity for i, p in lines), fulfillment_type=kind,
+            pickup_address=seller.pickup_address if kind == FulfillmentType.PICKUP.value else None))
     ready = all(s.status == QuoteStatus.QUOTED.value for s in shops)
     goods = sum(s.goods_total for s in shops)
     delivery_total = sum(s.fee for s in shops) if ready else None
-    return schemas.QuoteSetOut(address_id=address_id, fulfillment_type=fulfillment_type, shops=shops, goods_total=goods, delivery_total=delivery_total,
+    return schemas.QuoteSetOut(address_id=address_id, fulfillment_type=summary(kinds.values()), shops=shops, goods_total=goods, delivery_total=delivery_total,
                                grand_total=goods + delivery_total if ready else None, ready=ready)
 
 
@@ -227,17 +250,19 @@ def is_pickup_quote(quote: DeliveryQuote) -> bool:
 
 def _usable_quote(session: Session, buyer_id: int, address_id: int, seller_id: int, signature: str,
                   fulfillment_type: str = FulfillmentType.DELIVERY.value) -> DeliveryQuote | None:
-    """QUOTED, unexpired, same buyer, address, seller and cart_signature, not used by a shop order (§8), and of the
-    same kind as the order: a PICKUP quote (fee 0) never pays for a DELIVERY order, nor the other way round."""
-    pickup = DeliveryQuote.partner_ref.like(f"{PICKUP_PREFIX}%")
-    same_kind = pickup if fulfillment_type == FulfillmentType.PICKUP.value else or_(DeliveryQuote.partner_ref.is_(None), ~pickup)
-    return session.scalars(
+    """The shop's LATEST quote for this buyer, address and cart_signature not used by a shop order (§8), if it is
+    QUOTED, unexpired and of the kind chosen for the shop. An older quote never stands in: after the buyer switches a
+    shop's tab only the new quote counts, so a PICKUP quote (fee 0) never pays for a DELIVERY shop order, nor the other
+    way round."""
+    quote = session.scalars(
         select(DeliveryQuote).where(
             DeliveryQuote.buyer_id == buyer_id, DeliveryQuote.address_id == address_id, DeliveryQuote.seller_id == seller_id,
-            DeliveryQuote.cart_signature == signature, DeliveryQuote.status == QuoteStatus.QUOTED.value, same_kind,
-            DeliveryQuote.expires_at > clock.now(), ~exists().where(ShopOrder.quote_id == DeliveryQuote.quote_id))
+            DeliveryQuote.cart_signature == signature, ~exists().where(ShopOrder.quote_id == DeliveryQuote.quote_id))
         .order_by(DeliveryQuote.quote_id.desc()).limit(1).with_for_update()
     ).first()
+    if quote is None or quote.status != QuoteStatus.QUOTED.value or quote.expires_at is None or quote.expires_at <= clock.now():
+        return None
+    return quote if is_pickup_quote(quote) == (fulfillment_type == FulfillmentType.PICKUP.value) else None
 
 
 def _allocate(batches: list[Batch], reserved: dict[int, int], quantity: int, today) -> list[tuple[Batch, int]] | None:
@@ -277,6 +302,7 @@ def place_order(session: Session, buyer_id: int, data: schemas.OrderIn) -> tuple
     today = clock.today()
 
     shops = _by_shop(session, items)
+    kinds = shop_kinds(shops, data.fulfillment_type, data.shops)
     unavailable = [{"product_id": p.product_id} for lines in shops.values() for _, p in lines
                    if rules.purchase_blocks(session, p, today)]
     if unavailable:
@@ -288,7 +314,7 @@ def place_order(session: Session, buyer_id: int, data: schemas.OrderIn) -> tuple
         raise Conflict("PRICE_CHANGED", "Giá đã thay đổi, vui lòng xác nhận lại giá.", details=repriced)
 
     _expire_stale_quotes(buyer_id)
-    quotes = {seller_id: _usable_quote(session, buyer_id, address.address_id, seller_id, _signature(lines), data.fulfillment_type)
+    quotes = {seller_id: _usable_quote(session, buyer_id, address.address_id, seller_id, _signature(lines), kinds[seller_id])
               for seller_id, lines in shops.items()}
     missing = [{"seller_id": s} for s, q in quotes.items() if q is None]
     if missing:
@@ -314,7 +340,7 @@ def place_order(session: Session, buyer_id: int, data: schemas.OrderIn) -> tuple
     now = clock.now()
     order = Order(buyer_id=buyer_id, request_key=data.request_key, ship_name=address.recipient_name, ship_phone=address.phone,
                   ship_address=f"{address.street}, {address.ward}, {address.province}", payment_method=data.payment_method,
-                  fulfillment_type=data.fulfillment_type, placed_at=now)
+                  fulfillment_type=summary(kinds.values()), placed_at=now)  # derived, never updated later
     try:
         with session.begin_nested():
             session.add(order)
@@ -323,7 +349,7 @@ def place_order(session: Session, buyer_id: int, data: schemas.OrderIn) -> tuple
         raise Conflict("REQUEST_KEY_TAKEN", "Mã yêu cầu đã được dùng.") from None
     for seller_id, lines in shops.items():
         shop_order = ShopOrder(order_id=order.order_id, seller_id=seller_id, quote_id=quotes[seller_id].quote_id,
-                               status=ShopOrderStatus.PLACED.value, status_updated_at=now)
+                               fulfillment_type=kinds[seller_id], status=ShopOrderStatus.PLACED.value, status_updated_at=now)
         session.add(shop_order)
         session.flush()
         for item, product in lines:
@@ -341,6 +367,7 @@ def place_order(session: Session, buyer_id: int, data: schemas.OrderIn) -> tuple
     out = order_out(session, order)
     record(session, Actor.buyer(buyer_id), "ORDER", order.order_id, "PLACE",
            new={"payment_method": out.payment_method, "fulfillment_type": out.fulfillment_type,
+                "shop_fulfillment": {str(s): k for s, k in kinds.items()},
                 "grand_total": out.grand_total, "shop_order_ids": [s.shop_order_id for s in out.shop_orders]})
     return out, True
 
@@ -349,7 +376,7 @@ def place_order(session: Session, buyer_id: int, data: schemas.OrderIn) -> tuple
 
 def _pickup_address(session: Session, so: ShopOrder) -> str | None:
     """PICKUP: the shop's ship-from address, the one quotes use (merge/integration C.14)."""
-    if session.get(Order, so.order_id).fulfillment_type != FulfillmentType.PICKUP.value:
+    if so.fulfillment_type != FulfillmentType.PICKUP.value:
         return None
     return session.get(Seller, so.seller_id).pickup_address
 
@@ -365,6 +392,7 @@ def _shop_order_fields(session: Session, so: ShopOrder) -> dict:
                                           unit_price=int(line.unit_price)))
     return {"shop_order_id": so.shop_order_id, "seller_id": so.seller_id,
             "shop_name": session.get(Seller, so.seller_id).shop_name, "status": so.status,
+            "fulfillment_type": so.fulfillment_type or FulfillmentType.DELIVERY.value,
             "status_updated_at": so.status_updated_at, "cancelled_by": so.cancelled_by, "cancel_reason": so.cancel_reason, "delivery_fee": int(session.get(DeliveryQuote, so.quote_id).fee),
             "goods_total": sum(ln.unit_price * ln.quantity for ln in lines), "lines": lines,
             "pickup_address": _pickup_address(session, so),
@@ -439,5 +467,5 @@ def seller_orders(session: Session, seller_id: int) -> list[schemas.SellerShopOr
         order = session.get(Order, so.order_id)
         out.append(schemas.SellerShopOrderOut(
             **_shop_order_fields(session, so), order_id=order.order_id, payment_method=order.payment_method,
-            fulfillment_type=order.fulfillment_type or "DELIVERY", placed_at=order.placed_at, ship_name=order.ship_name, ship_phone=order.ship_phone, ship_address=order.ship_address))
+            placed_at=order.placed_at, ship_name=order.ship_name, ship_phone=order.ship_phone, ship_address=order.ship_address))
     return out

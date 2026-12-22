@@ -95,8 +95,8 @@ def _delivered_due(now) -> list[tuple[int, int]]:
             .where(ShopOrder.status == ShopOrderStatus.DELIVERED.value, ShipmentEvent.milestone == Milestone.DELIVERED.value,
                    ShipmentEvent.event_time <= cutoff)
             .distinct().order_by(ShopOrder.shop_order_id)).tuples()) + list(s.execute(
-            select(ShopOrder.order_id, ShopOrder.shop_order_id).join(Order, Order.order_id == ShopOrder.order_id)
-            .where(Order.fulfillment_type == FulfillmentType.PICKUP.value, ShopOrder.status == ShopOrderStatus.DELIVERED.value,
+            select(ShopOrder.order_id, ShopOrder.shop_order_id)
+            .where(ShopOrder.fulfillment_type == FulfillmentType.PICKUP.value, ShopOrder.status == ShopOrderStatus.DELIVERED.value,
                    ShopOrder.status_updated_at <= cutoff)
             .order_by(ShopOrder.shop_order_id)).tuples())
     finally:
@@ -130,8 +130,8 @@ def _pickup_no_shows(now) -> list[tuple[int, int]]:
     try:
         cutoff = now - timedelta(days=fulfilment.PICKUP_WAIT_DAYS)
         return list(s.execute(
-            select(ShopOrder.order_id, ShopOrder.shop_order_id).join(Order, Order.order_id == ShopOrder.order_id)
-            .where(Order.fulfillment_type == FulfillmentType.PICKUP.value, ShopOrder.status == ShopOrderStatus.ACCEPTED.value,
+            select(ShopOrder.order_id, ShopOrder.shop_order_id)
+            .where(ShopOrder.fulfillment_type == FulfillmentType.PICKUP.value, ShopOrder.status == ShopOrderStatus.ACCEPTED.value,
                    ShopOrder.status_updated_at <= cutoff)
             .order_by(ShopOrder.shop_order_id)).tuples())
     finally:

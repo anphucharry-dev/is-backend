@@ -111,7 +111,7 @@ def tracking_fields(session: Session, so: ShopOrder) -> dict:
 def seller_view(session: Session, so: ShopOrder) -> schemas.SellerShopOrderOut:
     order = session.get(Order, so.order_id)
     return schemas.SellerShopOrderOut(**orders._shop_order_fields(session, so), order_id=order.order_id,
-                                      payment_method=order.payment_method, fulfillment_type=order.fulfillment_type or "DELIVERY",
+                                      payment_method=order.payment_method,
                                       placed_at=order.placed_at,
                                       ship_name=order.ship_name, ship_phone=order.ship_phone, ship_address=order.ship_address)
 
@@ -149,8 +149,9 @@ def reject(session: Session, seller_id: int, shop_order_id: int, reason: str) ->
     return seller_view(session, so)
 
 
-def is_pickup(order: Order) -> bool:
-    return order.fulfillment_type == FulfillmentType.PICKUP.value
+def is_pickup(so: ShopOrder) -> bool:
+    """Per shop order (migration 002): one order may hold a DELIVERY and a PICKUP shop order."""
+    return so.fulfillment_type == FulfillmentType.PICKUP.value
 
 
 def _no_shipment() -> Conflict:
@@ -160,7 +161,7 @@ def _no_shipment() -> Conflict:
 def request_shipment(session: Session, seller_id: int, shop_order_id: int, request_ref: str) -> tuple[schemas.ShipmentOut, bool]:
     """#50: one live waybill per shop order; the same request_ref returns the shipment already made. PICKUP: none."""
     found = _seller_shop_order(session, seller_id, shop_order_id)
-    if is_pickup(session.get(Order, found.order_id)):
+    if is_pickup(found):
         raise _no_shipment()
     existing = session.scalars(select(Shipment).where(Shipment.request_ref == request_ref)).first()
     if existing is not None:
@@ -216,7 +217,7 @@ def _allowed(milestone: str, sh: Shipment, so: ShopOrder, recorded: set[str]) ->
 def record_event(session: Session, seller_id: int, shipment_id: int, milestone: str, event_time: datetime | None,
                  source: str) -> schemas.ShipmentOut:
     order, charges, so, sh = _locked_shipment(session, seller_id, shipment_id)
-    if is_pickup(order):  # cannot happen (no waybill is ever made for PICKUP); kept as a guard
+    if is_pickup(so):  # cannot happen (no waybill is ever made for PICKUP); kept as a guard
         raise _no_shipment()
     events = _events(session, shipment_id)
     recorded = {e.milestone for e in events}
@@ -268,7 +269,7 @@ def pickup_confirm(session: Session, seller_id: int, shop_order_id: int, code: s
     ONLINE orders were paid before ACCEPT; COD money counts as collected now, as for a COD DELIVERED order."""
     found = _seller_shop_order(session, seller_id, shop_order_id)
     order, charges, so = _lock_chain(session, found.order_id, shop_order_id)
-    if not is_pickup(order):
+    if not is_pickup(so):
         raise Conflict("NOT_PICKUP_ORDER", "Đơn này giao tận nơi, không xác nhận nhận tại cửa hàng.")
     if so.status != ShopOrderStatus.ACCEPTED.value:
         raise _status_conflict()
@@ -288,7 +289,7 @@ def pickup_confirm(session: Session, seller_id: int, shop_order_id: int, code: s
 def cancel_pickup_no_show(session: Session, order: Order, charges: list[PaymentTxn], so: ShopOrder, now: datetime) -> bool:
     """Job: an ACCEPTED PICKUP shop order not collected in time → CANCELLED by SYSTEM, reservations released, REFUND
     if it was paid online (the failed-delivery path of open-issue #1). Re-checks the state after the lock."""
-    if not is_pickup(order) or so.status != ShopOrderStatus.ACCEPTED.value:
+    if not is_pickup(so) or so.status != ShopOrderStatus.ACCEPTED.value:
         return False
     lifecycle.cancel_shop_order(session, so, CancelledBy.SYSTEM.value, NO_SHOW_REASON, Actor.system(), now, order.buyer_id)
     lifecycle.refund_if_paid(session, order, charges, so, REFUND_REASONS["NO_SHOW"], now)

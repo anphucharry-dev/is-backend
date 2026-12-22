@@ -41,16 +41,17 @@ def confirm_prices(buyer: Buyer = Depends(current_buyer), session: Session = _S)
 
 
 @buyer_router.post("/quotes", response_model=schemas.QuoteSetOut,
-                   responses=error_responses(*AUTH_BUYER, "ADDRESS_NOT_FOUND", "CART_EMPTY", VALIDATION))
+                   responses=error_responses(*AUTH_BUYER, "ADDRESS_NOT_FOUND", "CART_EMPTY", "SHOP_NOT_IN_CART", VALIDATION))
 def request_quotes(body: schemas.QuoteIn, buyer: Buyer = Depends(current_buyer), session: Session = _S):
-    """Lấy phí giao hàng cho từng shop trong giỏ tới địa chỉ đã chọn (hết hạn sau 30 phút)."""
-    return service.request_quotes(session, buyer.buyer_id, body.address_id, body.fulfillment_type)
+    """Lấy phí giao hàng cho từng shop trong giỏ tới địa chỉ đã chọn (hết hạn sau 30 phút); mỗi shop giao tận nơi
+    hoặc nhận tại cửa hàng theo `shops`."""
+    return service.request_quotes(session, buyer.buyer_id, body.address_id, body.fulfillment_type, body.shops)
 
 
 @buyer_router.post("/orders", status_code=201, response_model=schemas.OrderOut,
                    responses={200: {"description": "Cùng request_key đã tạo đơn trước đó: trả lại đơn đó",
                                     "model": schemas.OrderOut},
-                              **error_responses(*AUTH_BUYER, "ADDRESS_NOT_FOUND", "CART_EMPTY", "CART_HAS_UNAVAILABLE_ITEMS",
+                              **error_responses(*AUTH_BUYER, "ADDRESS_NOT_FOUND", "CART_EMPTY", "SHOP_NOT_IN_CART", "CART_HAS_UNAVAILABLE_ITEMS",
                                                 "PRICE_CHANGED", "QUOTE_REQUIRED", "INSUFFICIENT_STOCK", "REQUEST_KEY_TAKEN",
                                                 VALIDATION)})
 def place_order(body: schemas.OrderIn, response: Response, buyer: Buyer = Depends(current_buyer), session: Session = _S):
