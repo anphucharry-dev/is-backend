@@ -14,6 +14,7 @@ from sqlalchemy import update
 from app.core.config import get_settings
 from app.integrations import ocr
 from app.models import Seller
+from app.modules.imagesearch.service import NOT_FOUND_MESSAGE
 from tests.order_factories import on_sale
 from tests.product_factories import active_seller, mandatory_statuses, product_reference
 
@@ -77,9 +78,10 @@ def test_ocr_mistakes_and_missing_accents_still_match_but_noise_alone_does_not(c
 def test_nothing_found_is_an_empty_list_with_the_message(client, session, fake_ocr):
     shop(client, session, fake_ocr)
     body = by_image(client, FRONT_01).json()  # the fake OCR reads nothing from this photo
-    assert body == {"matched_by": None, "message": "Không tìm thấy", "items": [], "total": 0}
+    assert body == {"matched_by": None, "message": NOT_FOUND_MESSAGE, "items": [], "total": 0,
+                    "detected_text": None, "detected_keywords": [], "engine_used": "fake"}
     photo, _ = barcode_png("200000000987")  # a code no product has, and no readable text
-    assert by_image(client, photo).json()["message"] == "Không tìm thấy"
+    assert by_image(client, photo).json()["message"] == NOT_FOUND_MESSAGE
 
 
 def test_the_barcode_match_obeys_purchasability_and_the_diet_and_avoid_filters(client, session, fake_ocr):
