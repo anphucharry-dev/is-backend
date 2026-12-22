@@ -67,7 +67,9 @@ def test_second_run_skips_what_exists(client, session, seeded):
     again, output = _run(client)
     assert again.failures == [], output
     assert again.created == {} and again.skipped["sellers"] == 5 and again.skipped["products"] == 42
+    assert again.skipped["blog_posts"] == 8
     assert session.execute(text("SELECT COUNT(*) FROM product")).scalar() == 42
+    assert session.execute(text("SELECT COUNT(*) FROM blog_post")).scalar() == 8
 
 
 def test_main_exits_non_zero_and_prints_a_summary_on_failure(client, seeded, monkeypatch, capsys):
@@ -132,3 +134,38 @@ def test_demo_products_show_their_real_photo_first_and_label_search_still_works(
     label = loader.DATA_DIR / "labels" / "p01_front.png"
     found = client.post("/search/by-image", files={"photo": (label.name, label.read_bytes(), "image/png")}).json()
     assert found["matched_by"] == "BARCODE" and [i["product_id"] for i in found["items"]] == [p01["product_id"]]
+
+
+def test_demo_recipe_posts_are_published_through_the_staff_blog_api(client, session, seeded):
+    """docs/demo-data/blog_posts.json becomes 8 PUBLISHED RECIPE posts (slug, cover under frontend/public, full text).
+    The structured parts (time, tags, ingredients with barcodes, steps) live in the Markdown body, read by the frontend."""
+    import json
+
+    summary, output = _run(client)
+    assert summary.failures == [], output
+    assert summary.created["blog_posts"] == 8
+    posts = json.loads((loader.DATA_DIR / "blog_posts.json").read_text(encoding="utf-8"))
+    page = client.get("/blog/posts", params={"category": "RECIPE", "page_size": 50}).json()
+    assert page["total"] == 8
+    assert [i["slug"] for i in page["items"]] == [p["slug"] for p in posts]          # 01 first: created 08 -> 01
+    catalog = {p["barcode"]: p["product_name"] for p in json.loads((loader.DATA_DIR / "demo_catalog.json").read_text(encoding="utf-8"))["products"]}
+    for post, item in zip(posts, page["items"], strict=True):
+        assert item["status"] == "PUBLISHED" and item["title"] == post["title"] and item["summary"] == post["summary"]
+        assert item["cover_image_url"] == f"/blogs/{post['slug']}.jpg"
+        cover = loader.ROOT / "frontend" / "public" / "blogs" / f"{post['slug']}.jpg"
+        assert cover.exists() and cover.stat().st_size <= 300 * 1024
+        body = item["content"]
+        assert body.splitlines()[0] == f"_{post['subtitle']}_"
+        for heading in ("## Nguyên liệu có trên Sàn Chay", "## Nguyên liệu tươi", "## Sơ chế", "## Các bước chế biến",
+                        "## Mẹo nhỏ", "## Thành phẩm", "## Bảo quản", "## Nguồn tham khảo"):
+            assert heading in body, (post["slug"], heading)
+        for i in post["on_platform"]:   # every on-platform ingredient names a real demo product by barcode
+            assert catalog[i["barcode"]] == i["product_name"]
+            assert f"- {i['product_name']} — {i['quantity']} (mã vạch {i['barcode']}, mua {i['buy']})" in body
+        for text_part in [post["why_beginner"], post["result"], post["storage"], *post["fresh"], *post["prep"], *post["tips"],
+                          *(st["detail"] for st in post["steps"])]:
+            assert text_part in body                                                   # full text, nothing cut
+        assert (post["note"] in body) if post["note"] else ("## Lưu ý" not in body)
+    # The frontend parser's test reads this file: it must be exactly what the API serves for the first post.
+    fixture = loader.ROOT / "frontend" / "src" / "lib" / "recipePost.fixture.md"
+    assert fixture.read_text(encoding="utf-8") == page["items"][0]["content"]
