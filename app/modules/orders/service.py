@@ -157,7 +157,7 @@ def confirm_prices(session: Session, buyer_id: int) -> schemas.CartOut:
 
 # --- quotes (UC12 steps 2–4) ----------------------------------------------------------------------------
 
-def request_quotes(session: Session, buyer_id: int, address_id: int) -> schemas.QuoteSetOut:
+def request_quotes(session: Session, buyer_id: int, address_id: int, fulfillment_type: str = "DELIVERY") -> schemas.QuoteSetOut:
     address = _own_address(session, buyer_id, address_id)
     items = _cart(session, buyer_id)
     if not items:
@@ -173,14 +173,18 @@ def request_quotes(session: Session, buyer_id: int, address_id: int) -> schemas.
                               request_ref=uuid.uuid4().hex, status=QuoteStatus.AWAITING.value, requested_at=now)
         session.add(quote)
         session.flush()  # request_ref is saved before the partner is asked (§8)
-        answer = partner.quote(delivery.QuoteRequest(
-            request_ref=quote.request_ref, pickup_province=delivery.pickup_province(seller.pickup_address),
-            buyer_province=buyer_province, item_count=sum(i.quantity for i, _ in lines)))
-        quote.partner_ref = answer.partner_ref
-        if answer.status == QuoteStatus.QUOTED.value:
-            quote.status, quote.fee, quote.expires_at = QuoteStatus.QUOTED.value, answer.fee, now + QUOTE_LIFETIME
+        if fulfillment_type == "PICKUP":
+            quote.partner_ref = f"PICKUP-{quote.request_ref[:16]}"
+            quote.status, quote.fee, quote.expires_at = QuoteStatus.QUOTED.value, Decimal(0), now + QUOTE_LIFETIME
         else:
-            quote.status = answer.status
+            answer = partner.quote(delivery.QuoteRequest(
+                request_ref=quote.request_ref, pickup_province=delivery.pickup_province(seller.pickup_address),
+                buyer_province=buyer_province, item_count=sum(i.quantity for i, _ in lines)))
+            quote.partner_ref = answer.partner_ref
+            if answer.status == QuoteStatus.QUOTED.value:
+                quote.status, quote.fee, quote.expires_at = QuoteStatus.QUOTED.value, answer.fee, now + QUOTE_LIFETIME
+            else:
+                quote.status = answer.status
         session.flush()
         shops.append(schemas.ShopQuoteOut(
             seller_id=seller_id, shop_name=seller.shop_name, quote_id=quote.quote_id, status=quote.status,
@@ -189,7 +193,7 @@ def request_quotes(session: Session, buyer_id: int, address_id: int) -> schemas.
     ready = all(s.status == QuoteStatus.QUOTED.value for s in shops)
     goods = sum(s.goods_total for s in shops)
     delivery_total = sum(s.fee for s in shops) if ready else None
-    return schemas.QuoteSetOut(address_id=address_id, shops=shops, goods_total=goods, delivery_total=delivery_total,
+    return schemas.QuoteSetOut(address_id=address_id, fulfillment_type=fulfillment_type, shops=shops, goods_total=goods, delivery_total=delivery_total,
                                grand_total=goods + delivery_total if ready else None, ready=ready)
 
 
@@ -290,7 +294,7 @@ def place_order(session: Session, buyer_id: int, data: schemas.OrderIn) -> tuple
     now = clock.now()
     order = Order(buyer_id=buyer_id, request_key=data.request_key, ship_name=address.recipient_name, ship_phone=address.phone,
                   ship_address=f"{address.street}, {address.ward}, {address.province}", payment_method=data.payment_method,
-                  placed_at=now)
+                  fulfillment_type=data.fulfillment_type, placed_at=now)
     try:
         with session.begin_nested():
             session.add(order)
@@ -316,8 +320,8 @@ def place_order(session: Session, buyer_id: int, data: schemas.OrderIn) -> tuple
     session.flush()
     out = order_out(session, order)
     record(session, Actor.buyer(buyer_id), "ORDER", order.order_id, "PLACE",
-           new={"payment_method": out.payment_method, "grand_total": out.grand_total,
-                "shop_order_ids": [s.shop_order_id for s in out.shop_orders]})
+           new={"payment_method": out.payment_method, "fulfillment_type": out.fulfillment_type,
+                "grand_total": out.grand_total, "shop_order_ids": [s.shop_order_id for s in out.shop_orders]})
     return out, True
 
 
@@ -351,7 +355,7 @@ def order_out(session: Session, order: Order) -> schemas.OrderOut:
                                    .order_by(PaymentTxn.txn_id)))
     online = order.payment_method == PaymentMethod.ONLINE.value
     return schemas.OrderOut(order_id=order.order_id, request_key=order.request_key, payment_method=order.payment_method,
-                            placed_at=order.placed_at, ship_name=order.ship_name, ship_phone=order.ship_phone,
+                            fulfillment_type=order.fulfillment_type or "DELIVERY", placed_at=order.placed_at, ship_name=order.ship_name, ship_phone=order.ship_phone,
                             ship_address=order.ship_address, goods_total=goods, delivery_total=fees, grand_total=goods + fees,
                             payment_status=payment_status(order, charges),
                             pay_before=order.placed_at + PAYMENT_WINDOW if online else None,
@@ -399,5 +403,5 @@ def seller_orders(session: Session, seller_id: int) -> list[schemas.SellerShopOr
         order = session.get(Order, so.order_id)
         out.append(schemas.SellerShopOrderOut(
             **_shop_order_fields(session, so), order_id=order.order_id, payment_method=order.payment_method,
-            placed_at=order.placed_at, ship_name=order.ship_name, ship_phone=order.ship_phone, ship_address=order.ship_address))
+            fulfillment_type=order.fulfillment_type or "DELIVERY", placed_at=order.placed_at, ship_name=order.ship_name, ship_phone=order.ship_phone, ship_address=order.ship_address))
     return out

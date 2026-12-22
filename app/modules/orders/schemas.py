@@ -17,11 +17,17 @@ class CartItemIn(_Strict):
 
 class QuoteIn(_Strict):
     address_id: int
+    fulfillment_type: Literal["DELIVERY", "PICKUP"] = Field(
+        "DELIVERY", description="DELIVERY: giao tận nơi; PICKUP: nhận tại cửa hàng (phí vận chuyển = 0)."
+    )
 
 
 class OrderIn(_Strict):
     address_id: int
     payment_method: Literal["ONLINE", "COD"]
+    fulfillment_type: Literal["DELIVERY", "PICKUP"] = Field(
+        "DELIVERY", description="DELIVERY: giao tận nơi (mặc định); PICKUP: nhận tại cửa hàng."
+    )
     request_key: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_.:-]+$",
                              description="Do frontend tạo một lần cho mỗi lần bấm Đặt hàng; gửi lại cùng mã sẽ nhận lại đơn đã tạo.")
 
@@ -63,6 +69,7 @@ class ShopQuoteOut(BaseModel):
 
 class QuoteSetOut(BaseModel):
     address_id: int
+    fulfillment_type: Literal["DELIVERY", "PICKUP"] = "DELIVERY"
     shops: list[ShopQuoteOut]
     goods_total: int
     delivery_total: int | None
@@ -144,6 +151,7 @@ class OrderOut(BaseModel):
     order_id: int
     request_key: str
     payment_method: str
+    fulfillment_type: str = "DELIVERY"
     placed_at: ApiDateTime
     ship_name: str
     ship_phone: str
@@ -161,6 +169,7 @@ class OrderOut(BaseModel):
 class SellerShopOrderOut(ShopOrderOut):
     order_id: int
     payment_method: str
+    fulfillment_type: str = "DELIVERY"
     placed_at: ApiDateTime
     ship_name: str
     ship_phone: str

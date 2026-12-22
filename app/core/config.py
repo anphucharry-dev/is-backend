@@ -33,6 +33,13 @@ class Settings(BaseSettings):
     ocr_language: str = "vie"
     tessdata_dir: str | None = None  # folder with vie.traineddata and configs/ when it is not in the Tesseract install (no admin rights)
 
+    # Optional Vision API for product/produce recognition in image search & OCR autofill.
+    # Leave vision_provider="none" or vision_api_key unset to run strictly offline (barcode + Tesseract OCR).
+    vision_provider: Literal["none", "gemini"] = "none"
+    vision_api_key: str | None = None
+    vision_model: str = "gemini-2.5-flash"
+    vision_timeout_seconds: float = Field(20.0, gt=0, le=120)
+
     # Simulated payment gateway (app/integrations/payment.py): callbacks are signed with this secret.
     gateway_secret: str = "dev-only-gateway-secret"
     # /demo/* routes (simulated gateway result, shipment milestones) exist only when true.
