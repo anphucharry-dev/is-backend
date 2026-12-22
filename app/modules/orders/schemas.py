@@ -142,6 +142,8 @@ class ShopOrderOut(BaseModel):
     goods_total: int
     lines: list[OrderLineOut]
     reject_reason: str | None = None
+    pickup_address: str | None = Field(None, description="PICKUP: địa chỉ cửa hàng để người mua đến nhận (địa chỉ lấy hàng của shop)")
+    pickup_code: str | None = Field(None, description="PICKUP: mã nhận hàng, chỉ có trong chi tiết đơn của người mua")
     shipments: list[ShipmentOut] = Field(default_factory=list, description="Vận đơn và các mốc giao hàng (UC08)")
     latest_milestone: EventOut | None = Field(None, description="Mốc mới nhất theo event_time")
     refunds: list[RefundOut] = Field(default_factory=list, description="Các yêu cầu hoàn tiền của đơn shop này (UC15)")
@@ -182,6 +184,11 @@ Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, m
 class ReasonIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     reason: Reason
+
+
+class PickupConfirmIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    code: str = Field(min_length=4, max_length=40, description="Mã nhận hàng người mua đưa ra (PICKUP-xxxx; có thể bỏ tiền tố PICKUP-)")
 
 
 class ShipmentIn(BaseModel):

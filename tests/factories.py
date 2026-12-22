@@ -23,12 +23,13 @@ PASSWORD = "Matkhau-123"
 
 # Mirror of the grants that M1 code relies on (subset of db/seed/01_roles_permissions.sql).
 ROLE_GRANTS: dict[str, dict[str, Decimal | None]] = {
-    "Moderator": {"SELLER_REVIEW": None, "DOCUMENT_CHECK": None, "PRODUCT_REVIEW": None, "SELLER_RESTORE": None, "WORKQUEUE_VIEW": None},
+    "Moderator": {"SELLER_REVIEW": None, "DOCUMENT_CHECK": None, "PRODUCT_REVIEW": None, "SELLER_RESTORE": None, "WORKQUEUE_VIEW": None,
+                  "BLOG_MANAGE": None},
     "Support": {"COMPLAINT_HANDLE": None, "REFUND_APPROVE": Decimal(500000), "MEASURE_PROPOSE": None, "MEASURE_DECIDE": None, "WORKQUEUE_VIEW": None,
                 "PAYMENT_RECONCILE": None},
     "Administrator": {"REFUND_APPROVE": None, "MEASURE_DECIDE": None, "SELLER_RESTORE": None, "SELLER_SUSPEND": None,
                       "PERMISSION_MANAGE": None, "CRITERIA_MANAGE": None, "REPORT_VIEW": None, "AUDIT_VIEW": None, "WORKQUEUE_VIEW": None,
-                      "PAYMENT_RECONCILE": None, "MEASURE_ESCALATED": None},
+                      "PAYMENT_RECONCILE": None, "MEASURE_ESCALATED": None, "BLOG_MANAGE": None},
 }
 
 
