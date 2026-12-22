@@ -8,6 +8,7 @@ import { FilterChips, useFilterChips } from '../components/FilterChips'
 import { HeroBanner } from '../components/HeroBanner'
 import { ProductCard } from '../components/ProductCard'
 import { ProductSkeletons } from '../components/States'
+import { TodayVeganRecipes } from '../components/TodayVeganRecipes'
 import { getCategoryDisplayName } from '../constants/catalogMenu'
 import { useCatalogMenuActions } from '../lib/useCatalogMenuActions'
 
@@ -135,6 +136,7 @@ export function Home() {
             <CommitmentsBar />
           </div>
           <FilterChips chips={chips} onClear={clearAll} />
+          <TodayVeganRecipes />
           <Row id="best" title="Bán chạy" to="/tim-kiem?sap-xep=best_selling" query={{ sort: 'best_selling', page_size: 10 }} keep={(p) => p.sold_count > 0} hideBelow={MIN_ROW} />
           <Row id="new" title="Mới lên sàn" to="/tim-kiem" query={{ page_size: 10 }} hideBelow={MIN_ROW} />
           {categories.data?.map((c) => (
