@@ -369,7 +369,6 @@ CREATE TABLE orders (
   ship_phone VARCHAR(15) NOT NULL COMMENT 'Snapshot',
   ship_address VARCHAR(255) NOT NULL COMMENT 'Snapshot of the full address',
   payment_method ENUM('ONLINE', 'COD') NOT NULL COMMENT 'ONLINE / COD, chosen at checkout. COD is collected by the delivery partner on delivery',
-  fulfillment_type ENUM('DELIVERY', 'PICKUP') NOT NULL DEFAULT 'DELIVERY' COMMENT 'DELIVERY (giao tận nơi) / PICKUP (nhận tại cửa hàng); default DELIVERY for backwards compatibility',
   placed_at DATETIME NOT NULL,
   PRIMARY KEY (order_id),
   FOREIGN KEY (buyer_id) REFERENCES buyer (buyer_id)
@@ -591,7 +590,22 @@ DELIMITER ;
 --   * at most one PENDING seller_application per seller
 -- Rules that span several tables are in docs/business-rules.md (service layer).
 
--- BLOG_POST: Basic vegetarian food blog/guide posts (public read for PUBLISHED, staff CRUD with BLOG_MANAGE).
+-- =====================================================================
+-- Extensions after design (v3.4)
+-- Not part of the 39-table ERD (docs/erd.md §4–§8). Added after the design with the
+-- backend-fix-v2 branch and accepted by the owner on 2026-12-22. Existing databases get them
+-- from db/migrations/001_backend_fix_fulfillment_and_blog.sql (safe to run twice).
+-- =====================================================================
+
+-- 1. ORDERS.fulfillment_type: DELIVERY (giao tận nơi) or PICKUP (nhận tại cửa hàng).
+--    Default DELIVERY, so old requests and old rows keep their meaning. No new status:
+--    a PICKUP shop order goes PLACED -> ACCEPTED -> DELIVERED (seller enters the pickup code)
+--    -> COMPLETED, and never has a SHIPMENT (business-rules.md, "Decisions 2026-12-22").
+ALTER TABLE orders
+  ADD COLUMN fulfillment_type ENUM('DELIVERY', 'PICKUP') NOT NULL DEFAULT 'DELIVERY'
+  COMMENT 'DELIVERY / PICKUP; default DELIVERY for backwards compatibility' AFTER payment_method;
+
+-- 2. BLOG_POST: vegetarian food articles and guides. The public reads PUBLISHED posts; staff with BLOG_MANAGE write them.
 CREATE TABLE IF NOT EXISTS blog_post (
   post_id INT NOT NULL AUTO_INCREMENT,
   slug VARCHAR(120) NOT NULL UNIQUE,
@@ -608,3 +622,5 @@ CREATE TABLE IF NOT EXISTS blog_post (
   PRIMARY KEY (post_id),
   FOREIGN KEY (author_staff_id) REFERENCES staff (staff_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Vegetarian food blog articles and guides (added in backend-fix).';
+
+-- 3. PERMISSION BLOG_MANAGE (seed data, not a table): granted to Moderator and Administrator.

@@ -122,4 +122,16 @@ All decided on 2026-12-15, see business-rules.md "Decisions 2026-12-15 (M5b)".
 82. **`updated_at` has whole-second resolution.** Resolved (owner, 2026-12-15): every UC17 write sets `updated_at = GREATEST(now, previous + 1 second)` (`app/shared/versions.py`), so the version always changes; tested with two edits in the same second.
 83. **Minor: RefundStatus FAILED in the overview.** The refund summary lists all six statuses, including FAILED (the transfer was refused), in enum order.
 
+
+## M. Merge of frontend-fix + backend-fix-v2 (v3.4), 2026-12-22
+
+84. **PICKUP lifecycle decisions.** Decided by the owner (merge-branches.md): no new column beyond `orders.fulfillment_type`, no new status, code = quote partner_ref, 3-day no-show cancel. Written down in business-rules.md "Decisions 2026-12-22".
+85. **Quote-kind loophole (fixed).** As merged, `_usable_quote` did not look at the quote kind, so a DELIVERY order could pay with a fee-0 PICKUP quote. Now each order only uses a quote of its own kind; tested.
+86. **Vision API key handling (fixed).** As merged, the key was put in the request URL (`?key=`), and failures were logged with the exception text, which can carry that URL. Now it is a `SecretStr`, sent in a header, and logs show only the exception type.
+87. **OCR autofill was public (fixed).** `POST /ocr/autofill` had no sign-in. It now needs a seller token.
+88. **Seller order accept/reject replies said DELIVERY for PICKUP orders (fixed).** `seller_view` did not pass `fulfillment_type`.
+89. **Open: frontend-fix pickup store list.** The checkout had a hard-coded list of three stores that was never sent to the API. It is replaced by each shop's own ship-from address. Open question for the team: should a seller be able to list more than one pickup point? (Not in scope; it would need a new table.)
+90. **Open: on-time rate.** The seller on-time figure counts shipments only, so PICKUP orders are not part of it. Kept as is.
+91. **Migration 001.** Made idempotent and freed of its hard-coded `USE is_backend`, so it runs on both is_backend and is_backend_test. Applied to both on 2026-12-22 after a mysqldump backup.
+
 13 (update, owner 2026-12-15): decided as the basic level, barcode + OCR, no image-vector similarity. Implemented as `POST /search/by-image`, see business-rules.md "Decisions 2026-12-15 (FR-018 image search)".

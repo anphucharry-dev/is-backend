@@ -28,3 +28,10 @@
 - Khu quản trị `/admin` (token nhân viên riêng, màu xám): duyệt hồ sơ người bán (kiểm tra từng giấy tờ, duyệt / yêu cầu bổ sung / từ chối) và duyệt phiên bản sản phẩm (ảnh nhãn cạnh bảng khai báo). Chỉ dùng API sẵn có.
 - `scripts/reset_demo.ps1` (+ `.py`) đặt lại DB demo; ảnh chụp luồng thật trong `docs/screenshots/fix/`.
 
+## Gộp nhánh (merge/integration, 2026-12-22)
+- Gộp `frontend-fix` (đã có trong main) và `backend-fix-v2` (blog, hình thức nhận hàng, tìm ảnh bằng Vision, OCR điền form). Không xung đột, không mất thay đổi.
+- Migration 001 chạy lại được nhiều lần; đã chạy trên `is_backend` và `is_backend_test` sau khi sao lưu.
+- Nhận tại cửa hàng: trang đặt hàng báo giá lại khi đổi "Giao tận nơi / Nhận tại cửa hàng" (phí 0, hiện địa chỉ từng cửa hàng); chi tiết đơn của người mua hiện mã nhận hàng; người bán nhập mã để xác nhận khách đã nhận. Không tạo vận đơn cho đơn nhận tại cửa hàng.
+- Bảo mật: `/ocr/autofill` cần đăng nhập người bán; khóa Vision chỉ ở `.env`, gửi qua header.
+- Ảnh chụp kiểm tra: `docs/screenshots/merge/`.
+

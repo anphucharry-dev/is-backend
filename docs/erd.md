@@ -600,3 +600,11 @@ These points record what the group decided where the Google Doc, the Canva deck 
   - **Pack sizes.** Each pack size is a separate PRODUCT, because price, stock and label differ by size.
   - **Table names.** ORDER is a reserved word in SQL (ORDER BY). The logical model keeps the name ORDER; the physical table is created as ORDERS, and the foreign keys keep the name order_id.
   - **Not stored as entities. A separate cart header (one cart per buyer), saved filter preferences (UC03 applies filters per search), report tables (UC10 figures are queries), notifications (DFD output flows with no data store), and the cancellation policy and partner settings of D6 (fixed business rules in section 8 and application configuration; Shopee also applies fixed cancellation rules by order status).**
+
+### **10. Extensions after design (v3.4)**
+
+The 39 entities above are the design as handed in. Two additions came later with the backend-fix-v2 branch. The owner accepted them on 2026-12-22 as extensions, so they are listed here and §4–§8 stay as they were. `docs/schema.sql` creates them in its own "Extensions after design (v3.4)" section; existing databases get them from `db/migrations/001_backend_fix_fulfillment_and_blog.sql`.
+
+  - **ORDER.fulfillment_type** (DELIVERY | PICKUP, default DELIVERY). PICKUP means the buyer collects the goods at the shop's ship-from address (SELLER.pickup_address). There is no new status and no new table. The pickup code is the PICKUP quote's partner_ref (`PICKUP-…`, DELIVERY_QUOTE), shown only to the buyer. The seller enters it to move the shop order ACCEPTED → DELIVERED. A PICKUP shop order never has a SHIPMENT.
+  - **BLOG_POST** (post_id PK, slug UNIQUE, title, summary, content, category, cover_image_url, author_staff_id → STAFF, status DRAFT | PUBLISHED | ARCHIVED, published_at, created_at, updated_at). Vegetarian food articles and guides. The public sees PUBLISHED posts only. Writing needs the new permission BLOG_MANAGE (Moderator, Administrator). Relationship: STAFF 1 — 0..n BLOG_POST (author, optional).
+
