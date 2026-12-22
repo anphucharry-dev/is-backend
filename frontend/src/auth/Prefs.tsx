@@ -14,6 +14,10 @@ type Prefs = {
 
 const Ctx = createContext<Prefs | null>(null)
 
+function sameIds(a: number[], b: number[]): boolean {
+  return a.length === b.length && a.every((id) => b.includes(id))
+}
+
 function load(): { diet: Diet; avoid: number[] } {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}')
@@ -27,16 +31,17 @@ function load(): { diet: Diet; avoid: number[] } {
 export function PrefsProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(load)
   useEffect(() => localStorage.setItem(KEY, JSON.stringify(state)), [state])
-  const value = useMemo<Prefs>(
+  // The setters never change identity and leave the state untouched when nothing changes.
+  const actions = useMemo(
     () => ({
-      ...state,
-      setDiet: (diet) => setState((s) => ({ ...s, diet })),
-      setAvoid: (avoid) => setState((s) => ({ ...s, avoid })),
-      toggleAvoid: (id) => setState((s) => ({ ...s, avoid: s.avoid.includes(id) ? s.avoid.filter((x) => x !== id) : [...s.avoid, id] })),
-      clearAvoid: () => setState((s) => ({ ...s, avoid: [] })),
+      setDiet: (diet: Diet) => setState((s) => (s.diet === diet ? s : { ...s, diet })),
+      setAvoid: (avoid: number[]) => setState((s) => (sameIds(s.avoid, avoid) ? s : { ...s, avoid })),
+      toggleAvoid: (id: number) => setState((s) => ({ ...s, avoid: s.avoid.includes(id) ? s.avoid.filter((x) => x !== id) : [...s.avoid, id] })),
+      clearAvoid: () => setState((s) => (s.avoid.length === 0 ? s : { ...s, avoid: [] })),
     }),
-    [state],
+    [],
   )
+  const value = useMemo<Prefs>(() => ({ ...state, ...actions }), [state, actions])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
