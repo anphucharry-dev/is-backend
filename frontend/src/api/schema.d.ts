@@ -788,7 +788,8 @@ export interface paths {
         put?: never;
         /**
          * Request Quotes
-         * @description Lấy phí giao hàng cho từng shop trong giỏ tới địa chỉ đã chọn (hết hạn sau 30 phút).
+         * @description Lấy phí giao hàng cho từng shop trong giỏ tới địa chỉ đã chọn (hết hạn sau 30 phút); mỗi shop giao tận nơi
+         *     hoặc nhận tại cửa hàng theo `shops`.
          */
         post: operations["request_quotes_buyers_me_quotes_post"];
         delete?: never;
@@ -3422,11 +3423,18 @@ export interface components {
             payment_method: "ONLINE" | "COD";
             /**
              * Fulfillment Type
-             * @description DELIVERY: giao tận nơi (mặc định); PICKUP: nhận tại cửa hàng.
+             * @description Mặc định cho mọi cửa hàng. DELIVERY: giao tận nơi (mặc định); PICKUP: nhận tại cửa hàng.
              * @default DELIVERY
              * @enum {string}
              */
             fulfillment_type: "DELIVERY" | "PICKUP";
+            /**
+             * Shops
+             * @description Cách nhận hàng của từng cửa hàng: {seller_id: DELIVERY | PICKUP}. Cửa hàng không có trong danh sách dùng fulfillment_type. Phải khớp với báo giá mới nhất của cửa hàng.
+             */
+            shops?: {
+                [key: string]: "DELIVERY" | "PICKUP";
+            };
             /**
              * Request Key
              * @description Do frontend tạo một lần cho mỗi lần bấm Đặt hàng; gửi lại cùng mã sẽ nhận lại đơn đã tạo.
@@ -3458,9 +3466,11 @@ export interface components {
             payment_method: string;
             /**
              * Fulfillment Type
+             * @description Tóm tắt các đơn shop: DELIVERY, PICKUP hoặc MIXED
              * @default DELIVERY
+             * @enum {string}
              */
-            fulfillment_type: string;
+            fulfillment_type: "DELIVERY" | "PICKUP" | "MIXED";
             /**
              * Placed At
              * Format: date-time
@@ -3758,11 +3768,18 @@ export interface components {
             address_id: number;
             /**
              * Fulfillment Type
-             * @description DELIVERY: giao tận nơi; PICKUP: nhận tại cửa hàng (phí vận chuyển = 0).
+             * @description Mặc định cho mọi cửa hàng. DELIVERY: giao tận nơi; PICKUP: nhận tại cửa hàng (phí vận chuyển = 0).
              * @default DELIVERY
              * @enum {string}
              */
             fulfillment_type: "DELIVERY" | "PICKUP";
+            /**
+             * Shops
+             * @description Cách nhận hàng của từng cửa hàng: {seller_id: DELIVERY | PICKUP}. Cửa hàng không có trong danh sách dùng fulfillment_type.
+             */
+            shops?: {
+                [key: string]: "DELIVERY" | "PICKUP";
+            };
         };
         /** QuoteSetOut */
         QuoteSetOut: {
@@ -3770,10 +3787,11 @@ export interface components {
             address_id: number;
             /**
              * Fulfillment Type
+             * @description Tóm tắt: DELIVERY / PICKUP nếu mọi cửa hàng giống nhau, ngược lại MIXED
              * @default DELIVERY
              * @enum {string}
              */
-            fulfillment_type: "DELIVERY" | "PICKUP";
+            fulfillment_type: "DELIVERY" | "PICKUP" | "MIXED";
             /** Shops */
             shops: components["schemas"]["ShopQuoteOut"][];
             /** Goods Total */
@@ -4220,6 +4238,13 @@ export interface components {
             /** Reject Reason */
             reject_reason?: string | null;
             /**
+             * Fulfillment Type
+             * @description Cách nhận hàng của đơn shop này
+             * @default DELIVERY
+             * @enum {string}
+             */
+            fulfillment_type: "DELIVERY" | "PICKUP";
+            /**
              * Pickup Address
              * @description PICKUP: địa chỉ cửa hàng để người mua đến nhận (địa chỉ lấy hàng của shop)
              */
@@ -4245,11 +4270,6 @@ export interface components {
             order_id: number;
             /** Payment Method */
             payment_method: string;
-            /**
-             * Fulfillment Type
-             * @default DELIVERY
-             */
-            fulfillment_type: string;
             /**
              * Placed At
              * Format: date-time
@@ -4340,6 +4360,13 @@ export interface components {
             /** Reject Reason */
             reject_reason?: string | null;
             /**
+             * Fulfillment Type
+             * @description Cách nhận hàng của đơn shop này
+             * @default DELIVERY
+             * @enum {string}
+             */
+            fulfillment_type: "DELIVERY" | "PICKUP";
+            /**
              * Pickup Address
              * @description PICKUP: địa chỉ cửa hàng để người mua đến nhận (địa chỉ lấy hàng của shop)
              */
@@ -4384,6 +4411,12 @@ export interface components {
             expires_at: string | null;
             /** Goods Total */
             goods_total: number;
+            /**
+             * Fulfillment Type
+             * @default DELIVERY
+             * @enum {string}
+             */
+            fulfillment_type: "DELIVERY" | "PICKUP";
             /**
              * Pickup Address
              * @description PICKUP: địa chỉ cửa hàng nơi người mua đến nhận
@@ -8227,6 +8260,7 @@ export interface operations {
             /**
              * @description Dữ liệu không hợp lệ. Mã lỗi:
              *     - `CART_EMPTY`: Giỏ hàng đang trống.
+             *     - `SHOP_NOT_IN_CART`: Có cửa hàng được chọn cách nhận hàng nhưng không có trong giỏ.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -8373,6 +8407,7 @@ export interface operations {
             /**
              * @description Dữ liệu không hợp lệ. Mã lỗi:
              *     - `CART_EMPTY`: Giỏ hàng đang trống.
+             *     - `SHOP_NOT_IN_CART`: Có cửa hàng được chọn cách nhận hàng nhưng không có trong giỏ.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {

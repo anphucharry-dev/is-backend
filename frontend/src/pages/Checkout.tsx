@@ -9,7 +9,7 @@ import { useAddresses, useCart } from '../api/hooks'
 import type { CatalogDetail, OrderOut, QuoteSetOut } from '../api/types'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
-import { deleteConfirm, orderTotals, shopCards, type Fulfillment, type ShopCard, type ShopFee } from '../lib/checkoutView'
+import { deleteConfirm, fulfillmentBody, orderTotals, quoteMatches, shopCards, type Choices, type Fulfillment, type ShopCard, type ShopFee } from '../lib/checkoutView'
 import { vnd } from '../lib/format'
 import { paymentMethod } from '../lib/labels'
 import { AddressForm } from './Addresses'
@@ -132,7 +132,8 @@ export function Checkout() {
   const queries = useQueryClient()
   const navigate = useNavigate()
   const toast = useToast()
-  const [fulfillment, setFulfillment] = useState<Fulfillment>('DELIVERY')
+  // Each shop card's own tab (seller_id -> DELIVERY / PICKUP); the order stores the choice per shop.
+  const [choices, setChoices] = useState<Choices>({})
   const [chosen, setChosen] = useState<number | null>(null)
   const [method, setMethod] = useState<'COD' | 'ONLINE'>('COD')
   const [adding, setAdding] = useState(false)
@@ -144,17 +145,19 @@ export function Checkout() {
   const selectedAddr = list.find((a) => a.address_id === chosen) ?? list.find((a) => a.is_default) ?? list[0]
   const addressId = selectedAddr?.address_id ?? null
 
+  const body = cart.data ? fulfillmentBody(cart.data, choices) : null
+  const choiceKey = JSON.stringify(body?.shops ?? {})
   const quote = useQuery({
-    // A new quote on every change of delivery / pickup: a PICKUP quote (fee 0) only pays for a PICKUP order.
-    queryKey: ['quote', addressId, fulfillment, cart.data?.goods_total, cart.data?.item_count],
-    queryFn: () => call<QuoteSetOut>('/buyers/me/quotes', { method: 'POST', json: { address_id: addressId, fulfillment_type: fulfillment } }),
+    // A new quote whenever any shop's tab changes: a PICKUP quote (fee 0) only pays for that shop's PICKUP order.
+    queryKey: ['quote', addressId, choiceKey, cart.data?.goods_total, cart.data?.item_count],
+    queryFn: () => call<QuoteSetOut>('/buyers/me/quotes', { method: 'POST', json: { address_id: addressId, ...body } }),
     enabled: addressId !== null && !!cart.data && cart.data.item_count > 0,
     staleTime: 0,
     retry: false,
   })
   useEffect(() => {
     key.current = newKey()
-  }, [addressId, method, fulfillment])
+  }, [addressId, method, choiceKey])
 
   // Thumbnails: the same /products/{id} detail (and cache) the product page uses.
   const productIds = cart.data?.shops.flatMap((s) => s.lines.map((l) => l.product_id)) ?? []
@@ -172,19 +175,23 @@ export function Checkout() {
     onError: (e) => toast(messageOf(e), 'error'),
   })
 
-  const totals = cart.data ? orderTotals(cart.data, quote.data, fulfillment) : null
+  const totals = cart.data ? orderTotals(cart.data, quote.data, choices) : null
+  const kinds = Object.values(body?.shops ?? {})
+  const anyPickup = kinds.includes('PICKUP')
+  const allPickup = kinds.length > 0 && kinds.every((k) => k === 'PICKUP')
+  const summary = allPickup ? 'PICKUP' : anyPickup ? 'MIXED' : 'DELIVERY'
   const place = useMutation({
-    mutationFn: () => call<OrderOut>('/buyers/me/orders', { method: 'POST', json: { address_id: addressId, payment_method: method, fulfillment_type: fulfillment, request_key: key.current } }),
+    mutationFn: () => call<OrderOut>('/buyers/me/orders', { method: 'POST', json: { address_id: addressId, payment_method: method, ...body, request_key: key.current } }),
     onSuccess: (order) => {
       queries.invalidateQueries({ queryKey: ['cart'] })
       queries.invalidateQueries({ queryKey: ['orders'] })
       if (method === 'ONLINE')
         navigate(`/thanh-toan/${order.order_id}`, {
           replace: true,
-          state: { fulfillment, effectiveShippingFee: totals?.delivery ?? null, finalTotal: totals?.total ?? null },
+          state: { fulfillment: summary, effectiveShippingFee: totals?.delivery ?? null, finalTotal: totals?.total ?? null },
         })
       else {
-        toast(fulfillment === 'PICKUP' ? 'Đã đặt hàng. Mã nhận hàng có trong chi tiết đơn.' : 'Đã đặt hàng. Bạn trả tiền khi nhận hàng.')
+        toast(anyPickup ? 'Đã đặt hàng. Mã nhận hàng có trong chi tiết đơn.' : 'Đã đặt hàng. Bạn trả tiền khi nhận hàng.')
         navigate(`/don-hang/${order.order_id}`, { replace: true })
       }
     },
@@ -199,12 +206,12 @@ export function Checkout() {
       </Empty>
     )
 
-  const cards = shopCards(cart.data, quote.data, fulfillment)
+  const cards = shopCards(cart.data, quote.data, choices)
   const lines = cards.flatMap((c) => c.lines)
   const priceChanged = lines.some((l) => l.price_changed)
   const blocked = lines.some((l) => !l.purchasable || l.short)
-  const q = quote.data?.fulfillment_type === fulfillment ? quote.data : undefined
-  const canPlace = !!q?.ready && !priceChanged && !blocked && !place.isPending
+  const matches = quoteMatches(cart.data, quote.data, choices)
+  const canPlace = matches && !priceChanged && !blocked && !place.isPending
 
   function requestDelete(line: Line) {
     if (skipPref().shouldAsk()) setPendingDelete(line)
@@ -238,26 +245,6 @@ export function Checkout() {
 
       <div className="cart-grid">
         <div className="co-main-col">
-          <section className="panel" aria-labelledby="co-fulfill">
-            <h2 id="co-fulfill">Hình thức nhận hàng</h2>
-            <div role="radiogroup" aria-labelledby="co-fulfill" className="fulfill-tabs">
-              <label className={`fulfill-tab ${fulfillment === 'DELIVERY' ? 'on' : ''}`}>
-                <input type="radio" name="fulfillment" className="sr-only" checked={fulfillment === 'DELIVERY'} onChange={() => setFulfillment('DELIVERY')} />
-                Giao tận nơi
-              </label>
-              <label className={`fulfill-tab ${fulfillment === 'PICKUP' ? 'on' : ''}`}>
-                <input type="radio" name="fulfillment" className="sr-only" checked={fulfillment === 'PICKUP'} onChange={() => setFulfillment('PICKUP')} />
-                Nhận tại cửa hàng
-                <span className="fulfill-badge">Không phí giao</span>
-              </label>
-            </div>
-            <p className="muted pickup-note">
-              {fulfillment === 'PICKUP'
-                ? 'Áp dụng cho mọi cửa hàng trong đơn. Bạn đến địa chỉ của từng cửa hàng (ghi trên thẻ cửa hàng) để nhận hàng và đưa mã nhận hàng có trong chi tiết đơn. Cửa hàng giữ hàng 3 ngày sau khi nhận đơn.'
-                : 'Áp dụng cho mọi cửa hàng trong đơn. Mỗi cửa hàng giao riêng, phí giao theo báo giá của từng cửa hàng.'}
-            </p>
-          </section>
-
           {cards.map((card) => (
             <section key={card.sellerId} className="panel co-shop-card" aria-label={card.shopName}>
               <div className="co-shop-head">
@@ -267,9 +254,25 @@ export function Checkout() {
                 </div>
                 <span className="co-shop-count">{card.itemCount} sản phẩm</span>
               </div>
-              {fulfillment === 'PICKUP' && card.pickupAddress && (
+              <div role="radiogroup" aria-label={`Cách nhận hàng của ${card.shopName}`} className="fulfill-tabs">
+                {(['DELIVERY', 'PICKUP'] as const).map((kind) => (
+                  <label key={kind} className={`fulfill-tab ${card.fulfillment === kind ? 'on' : ''}`}>
+                    <input
+                      type="radio"
+                      name={`fulfillment-${card.sellerId}`}
+                      className="sr-only"
+                      checked={card.fulfillment === kind}
+                      onChange={() => setChoices((prev) => ({ ...prev, [card.sellerId]: kind }))}
+                    />
+                    {kind === 'DELIVERY' ? 'Giao hàng tận nhà' : 'Nhận tại cửa hàng'}
+                    {kind === 'PICKUP' && <span className="fulfill-badge">Không phí giao</span>}
+                  </label>
+                ))}
+              </div>
+              {card.fulfillment === 'PICKUP' && (
                 <div className="co-pickup-box">
-                  <MapPin size={16} aria-hidden /> <b>Nhận tại:</b> {card.pickupAddress}
+                  <MapPin size={16} aria-hidden /> <b>Nhận tại:</b> {card.pickupAddress ?? (quote.isFetching ? 'Đang lấy địa chỉ cửa hàng…' : '–')}
+                  <p className="muted pickup-note">Đưa mã nhận hàng (trong chi tiết đơn) cho cửa hàng khi đến nhận. Cửa hàng giữ hàng 3 ngày sau khi nhận đơn.</p>
                 </div>
               )}
               <ul className="co-prod-list">
@@ -283,9 +286,9 @@ export function Checkout() {
                   <b>{vnd(card.goodsTotal)}</b>
                 </div>
                 <div className="co-shop-foot-row">
-                  <span>{fulfillment === 'PICKUP' ? 'Phí nhận tại cửa hàng' : 'Phí giao hàng'}</span>
+                  <span>{card.fulfillment === 'PICKUP' ? 'Phí nhận tại cửa hàng' : 'Phí giao hàng'}</span>
                   <span>
-                    <FeeText fee={card.fee} fulfillment={fulfillment} hasAddress={addressId !== null} loading={quote.isFetching} />
+                    <FeeText fee={card.fee} fulfillment={card.fulfillment} hasAddress={addressId !== null} loading={quote.isFetching} />
                   </span>
                 </div>
               </div>
@@ -293,8 +296,8 @@ export function Checkout() {
           ))}
 
           <section className="panel" aria-labelledby="co-addr">
-            <h2 id="co-addr">{fulfillment === 'PICKUP' ? 'Thông tin người nhận' : 'Địa chỉ giao hàng'}</h2>
-            {fulfillment === 'PICKUP' && <p className="muted">Tên và số điện thoại lấy từ địa chỉ bạn chọn; cửa hàng dùng để liên hệ khi bạn đến nhận.</p>}
+            <h2 id="co-addr">{allPickup ? 'Thông tin người nhận' : 'Địa chỉ giao hàng'}</h2>
+            {allPickup && <p className="muted">Tên và số điện thoại lấy từ địa chỉ bạn chọn; cửa hàng dùng để liên hệ khi bạn đến nhận.</p>}
             {list.length === 0 || adding ? (
               <AddressForm
                 onDone={(saved) => {
@@ -337,9 +340,11 @@ export function Checkout() {
                     <br />
                     <span className="muted">
                       {m === 'COD'
-                        ? fulfillment === 'PICKUP'
+                        ? allPickup
                           ? 'Trả tiền mặt khi nhận hàng tại cửa hàng.'
-                          : 'Trả tiền mặt cho người giao hàng.'
+                          : anyPickup
+                            ? 'Trả tiền mặt cho người giao hàng, hoặc tại cửa hàng khi bạn đến nhận.'
+                            : 'Trả tiền mặt cho người giao hàng.'
                         : 'Thanh toán trên cổng mô phỏng trong 30 phút sau khi đặt.'}
                     </span>
                   </span>
@@ -365,7 +370,7 @@ export function Checkout() {
               {messageOf(place.error)}
             </p>
           )}
-          {q && !q.ready && <p className="flag flag-bad">Có cửa hàng chưa báo được phí giao. Đổi địa chỉ, chọn nhận tại cửa hàng hoặc quay lại giỏ hàng.</p>}
+          {quote.data && !quote.isFetching && !matches && <p className="flag flag-bad">Có cửa hàng chưa báo được phí giao. Đổi địa chỉ, chọn nhận tại cửa hàng hoặc quay lại giỏ hàng.</p>}
           {blocked && <p className="flag flag-bad">Có sản phẩm không còn bán hoặc vượt số lượng còn lại. Hãy điều chỉnh để tiếp tục.</p>}
           <button type="button" className="btn btn-primary btn-block co-submit-btn" disabled={!canPlace} onClick={() => place.mutate()}>
             {place.isPending ? 'Đang đặt hàng…' : `Đặt hàng${totals.total !== null ? ` · ${vnd(totals.total)}` : ''}`}

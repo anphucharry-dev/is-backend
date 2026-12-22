@@ -1,9 +1,11 @@
 import type { CartOut, QuoteSetOut } from '../api/types'
 
 export type Fulfillment = 'DELIVERY' | 'PICKUP'
+/** Each shop's tab: seller_id -> DELIVERY / PICKUP. A shop not in the map is DELIVERY. */
+export type Choices = Record<number, Fulfillment>
 type CartLine = CartOut['shops'][number]['lines'][number]
 
-/** What a shop card may say about its fee: only a value the backend quoted for the chosen kind is a number. */
+/** What a shop card may say about its fee: only a value the backend quoted for that shop's chosen kind is a number. */
 export type ShopFee = { kind: 'QUOTED'; amount: number } | { kind: 'FAILED' } | { kind: 'PENDING' }
 
 export type ShopCard = {
@@ -12,19 +14,33 @@ export type ShopCard = {
   goodsTotal: number
   itemCount: number
   lines: CartLine[]
+  fulfillment: Fulfillment
   fee: ShopFee
   /** PICKUP only: the shop's ship-from address, as the quote returns it. */
   pickupAddress: string | null
 }
 
-/** A quote counts only when it was made for the delivery / pickup choice now on screen. */
-const usable = (quote: QuoteSetOut | undefined, fulfillment: Fulfillment) => (quote && quote.fulfillment_type === fulfillment ? quote : undefined)
+export const kindOf = (choices: Choices, sellerId: number): Fulfillment => choices[sellerId] ?? 'DELIVERY'
 
-/** One card per shop of the cart, in cart order, with that shop's quoted fee and pickup address. */
-export function shopCards(cart: CartOut, quote: QuoteSetOut | undefined, fulfillment: Fulfillment): ShopCard[] {
-  const q = usable(quote, fulfillment)
+/** The body for POST /buyers/me/quotes and /orders: every cart shop's choice, spelled out. */
+export function fulfillmentBody(cart: CartOut, choices: Choices) {
+  return {
+    fulfillment_type: 'DELIVERY' as const,
+    shops: Object.fromEntries(cart.shops.map((s) => [String(s.seller_id), kindOf(choices, s.seller_id)])) as Record<string, Fulfillment>,
+  }
+}
+
+/** The quote of one shop, only when it was made for the kind now chosen on that shop's tab. */
+const shopQuote = (quote: QuoteSetOut | undefined, sellerId: number, kind: Fulfillment) => {
+  const sq = quote?.shops.find((s) => s.seller_id === sellerId)
+  return sq && sq.fulfillment_type === kind ? sq : undefined
+}
+
+/** One card per shop of the cart, in cart order, with that shop's choice, quoted fee and pickup address. */
+export function shopCards(cart: CartOut, quote: QuoteSetOut | undefined, choices: Choices): ShopCard[] {
   return cart.shops.map((shop) => {
-    const sq = q?.shops.find((s) => s.seller_id === shop.seller_id)
+    const kind = kindOf(choices, shop.seller_id)
+    const sq = shopQuote(quote, shop.seller_id, kind)
     const fee: ShopFee =
       sq?.status === 'QUOTED' && sq.fee !== null ? { kind: 'QUOTED', amount: sq.fee } : sq?.status === 'FAILED' ? { kind: 'FAILED' } : { kind: 'PENDING' }
     return {
@@ -33,20 +49,25 @@ export function shopCards(cart: CartOut, quote: QuoteSetOut | undefined, fulfill
       goodsTotal: shop.goods_total,
       itemCount: shop.lines.reduce((n, l) => n + l.quantity, 0),
       lines: shop.lines,
+      fulfillment: kind,
       fee,
-      pickupAddress: fulfillment === 'PICKUP' ? (sq?.pickup_address ?? null) : null,
+      pickupAddress: kind === 'PICKUP' ? (sq?.pickup_address ?? null) : null,
     }
   })
 }
 
-/** The summary: the backend's own delivery_total / grand_total, or null until a ready quote of the chosen kind exists. */
-export function orderTotals(cart: CartOut, quote: QuoteSetOut | undefined, fulfillment: Fulfillment) {
-  const q = usable(quote, fulfillment)
-  const ready = !!q?.ready
+/** True only when the backend's quote is ready and every cart shop's quote has the kind now chosen for it. */
+export function quoteMatches(cart: CartOut, quote: QuoteSetOut | undefined, choices: Choices): boolean {
+  return !!quote?.ready && cart.shops.every((s) => shopQuote(quote, s.seller_id, kindOf(choices, s.seller_id))?.status === 'QUOTED')
+}
+
+/** The summary: the backend's own delivery_total / grand_total, or null until a ready quote matching every tab exists. */
+export function orderTotals(cart: CartOut, quote: QuoteSetOut | undefined, choices: Choices) {
+  const ok = quoteMatches(cart, quote, choices)
   return {
-    goods: q?.goods_total ?? cart.goods_total,
-    delivery: ready ? q!.delivery_total : null,
-    total: ready ? q!.grand_total : null,
+    goods: quote?.goods_total ?? cart.goods_total,
+    delivery: ok ? quote!.delivery_total : null,
+    total: ok ? quote!.grand_total : null,
   }
 }
 
