@@ -177,11 +177,14 @@ def _item_fields(session: Session, product: Product, version: ProductVersion, ap
     front = session.scalars(select(VersionImage.image_id).where(VersionImage.version_id == version.version_id,
                                                                 VersionImage.face == "FRONT")
                             .order_by(VersionImage.image_id).limit(1)).first()
+    photo = session.scalars(select(VersionImage.image_id).where(VersionImage.version_id == version.version_id,
+                                                                VersionImage.face == "OTHER")
+                            .order_by(VersionImage.image_id).limit(1)).first()
     return {"product_id": product.product_id, "product_name": version.product_name, "brand": version.brand,
             "pack_size": version.pack_size, "diet_type": version.diet_type, "current_price": int(product.current_price),
             "category": {"category_id": category.category_id, "category_name": category.category_name},
             "shop": {"seller_id": seller.seller_id, "shop_name": seller.shop_name},
-            "may_contain": list(may), "front_image_id": front, "approved_at": approved_at,
+            "may_contain": list(may), "front_image_id": front, "display_image_id": photo or front, "approved_at": approved_at,
             "sold_count": int(session.scalar(_sold_query(product.product_id))),
             "is_new": approved_at is not None and approved_at >= clock.now() - timedelta(days=NEW_DAYS),
             "is_vegan": _is_vegan(session, version)}
@@ -220,8 +223,10 @@ def detail(session: Session, product_id: int) -> schemas.CatalogDetail:
         select(AvoidItem.avoid_item_id, AvoidItem.item_name, AvoidItem.is_animal_product, VersionAvoidStatus.status)
         .join(VersionAvoidStatus, VersionAvoidStatus.avoid_item_id == AvoidItem.avoid_item_id)
         .where(VersionAvoidStatus.version_id == version.version_id).order_by(AvoidItem.avoid_item_id)).all()
+    # Product photos (OTHER) first, then the labels in upload order.
     images = session.execute(select(VersionImage.image_id, VersionImage.face)
-                             .where(VersionImage.version_id == version.version_id).order_by(VersionImage.image_id)).all()
+                             .where(VersionImage.version_id == version.version_id)
+                             .order_by(case((VersionImage.face == "OTHER", 0), else_=1), VersionImage.image_id)).all()
     review_average, review_count = reviews.summary(session, product_id)
     return schemas.CatalogDetail(
         **_item_fields(session, product, version, approved_at),

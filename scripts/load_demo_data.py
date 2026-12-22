@@ -20,7 +20,18 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-DATA_DIR = Path(__file__).resolve().parents[1] / "docs" / "demo-data"
+ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = ROOT / "docs" / "demo-data"
+
+
+def product_photos(data_dir: Path) -> dict[str, Path]:
+    """Display photo per product key (docs/demo-data/product_photos.json, files under frontend/public/img/products).
+    Only photos that exist on disk: the ones left out (see CREDITS.md there) keep showing their FRONT label."""
+    manifest = data_dir / "product_photos.json"
+    if not manifest.exists():
+        return {}
+    rows = json.loads(manifest.read_text(encoding="utf-8"))
+    return {r["key"]: ROOT / r["file"] for r in rows if (ROOT / r["file"]).exists()}
 VN = timezone(timedelta(hours=7))
 PLACEHOLDER_PDF = "%PDF-1.4\n% DỮ LIỆU MÔ PHỎNG - tài liệu giả dùng cho demo, không có giá trị pháp lý\n".encode()
 SOURCE = "Dữ liệu mô phỏng (demo)"
@@ -62,6 +73,7 @@ class Loader:
         self.created, self.skipped = Counter(), Counter()
         self.summary = Summary()
         self.today = datetime.now(VN).date()
+        self.photos = product_photos(data_dir)
 
     # --- helpers -------------------------------------------------------------------------------
     def _login(self, kind: str, email: str, password: str) -> dict[str, str]:
@@ -155,6 +167,11 @@ class Loader:
             r = self.c.post(f"/sellers/me/versions/{version_id}/images", headers=h, data={"face": face},
                             files={"file": (path.name, path.read_bytes(), "image/png")})
             _ok(r, 201, f"ảnh {face} {key}")
+        photo = self.photos.get(key)
+        if photo is not None:  # a real product photo as an extra OTHER image; the labels above stay for search and review
+            r = self.c.post(f"/sellers/me/versions/{version_id}/images", headers=h, data={"face": "OTHER"},
+                            files={"file": (photo.name, photo.read_bytes(), "image/jpeg")})
+            _ok(r, 201, f"ảnh sản phẩm {key}")
         documents = [self._product_doc(h, name) for name in p["documents"]]
         self._link_and_submit(h, version_id, documents, key)
 

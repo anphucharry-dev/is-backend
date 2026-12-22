@@ -105,3 +105,25 @@ def test_sample_orders_make_a_best_sellers_row_and_a_second_run_adds_none(demo_c
 def test_without_buyer_variables_the_loader_notes_that_no_orders_were_made(client, seeded):
     summary, output = _run(client)
     assert "bỏ qua đơn mẫu" in output and "orders" not in summary.created
+
+
+def test_demo_products_show_their_real_photo_first_and_label_search_still_works(client, session, seeded):
+    """Product photos (docs/demo-data/product_photos.json) are extra OTHER images: cards and the product page
+    show them first, the FRONT / INGREDIENTS labels stay, and barcode image search still reads the labels."""
+    summary, output = _run(client)
+    assert summary.failures == [], output
+    q = lambda sql: session.execute(text(sql)).all()  # noqa: E731
+    with_photo = {b for (b,) in q("""SELECT DISTINCT v.barcode FROM version_image i JOIN product_version v USING (version_id)
+                                     WHERE i.face = 'OTHER' AND i.file_url LIKE '%.jpg'""")}
+    assert len(with_photo) == 38                              # 42 minus the 4 photos left out (CREDITS.md)
+    assert "2000000000015" in with_photo and "2000000000138" not in with_photo   # p01 has one, p13 does not
+    p01 = next(i for i in _search(client, q="Nước tương đậu nành")["items"])
+    detail = client.get(f"/products/{p01['product_id']}").json()
+    assert [im["face"] for im in detail["images"]] == ["OTHER", "FRONT", "INGREDIENTS"]   # photo, then the labels
+    assert p01["display_image_id"] == detail["images"][0]["image_id"] != p01["front_image_id"]
+    assert client.get(f"/product-images/{p01['display_image_id']}/file").headers["content-type"] == "image/jpeg"
+    p13 = next(i for i in _search(client, q="Cháo ăn liền rau củ")["items"])
+    assert p13["display_image_id"] == p13["front_image_id"] is not None                   # no photo: the FRONT label
+    label = loader.DATA_DIR / "labels" / "p01_front.png"
+    found = client.post("/search/by-image", files={"photo": (label.name, label.read_bytes(), "image/png")}).json()
+    assert found["matched_by"] == "BARCODE" and [i["product_id"] for i in found["items"]] == [p01["product_id"]]
