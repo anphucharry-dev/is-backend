@@ -76,6 +76,8 @@ def test_ocr_mistakes_and_missing_accents_still_match_but_noise_alone_does_not(c
 
 
 def test_nothing_found_is_an_empty_list_with_the_message(client, session, fake_ocr):
+    # The buyer reads this message, so it must be real Vietnamese text, not an empty or placeholder string.
+    assert isinstance(NOT_FOUND_MESSAGE, str) and NOT_FOUND_MESSAGE.strip() and "Không" in NOT_FOUND_MESSAGE
     shop(client, session, fake_ocr)
     body = by_image(client, FRONT_01).json()  # the fake OCR reads nothing from this photo
     assert body == {"matched_by": None, "message": NOT_FOUND_MESSAGE, "items": [], "total": 0,
