@@ -115,15 +115,19 @@ def test_demo_products_show_their_real_photo_first_and_label_search_still_works(
     q = lambda sql: session.execute(text(sql)).all()  # noqa: E731
     with_photo = {b for (b,) in q("""SELECT DISTINCT v.barcode FROM version_image i JOIN product_version v USING (version_id)
                                      WHERE i.face = 'OTHER' AND i.file_url LIKE '%.jpg'""")}
-    assert len(with_photo) == 38                              # 42 minus the 4 photos left out (CREDITS.md)
-    assert "2000000000015" in with_photo and "2000000000138" not in with_photo   # p01 has one, p13 does not
+    assert len(with_photo) == 41                              # 42 minus p20, left out (CREDITS.md)
+    assert "2000000000015" in with_photo and "2000000000206" not in with_photo   # p01 has one, p20 does not
+    # One photo per version. p42 (NEED_MORE -> version 2) has two photo rows because version 2 copies version 1's images.
+    assert q("SELECT version_id FROM version_image WHERE face = 'OTHER' GROUP BY version_id HAVING COUNT(*) > 1") == []
+    assert q("""SELECT v.version_no, COUNT(*) FROM version_image i JOIN product_version v USING (version_id)
+                WHERE v.barcode = '2000000000428' AND i.face = 'OTHER' GROUP BY v.version_no ORDER BY v.version_no""") == [(1, 1), (2, 1)]
     p01 = next(i for i in _search(client, q="Nước tương đậu nành")["items"])
     detail = client.get(f"/products/{p01['product_id']}").json()
     assert [im["face"] for im in detail["images"]] == ["OTHER", "FRONT", "INGREDIENTS"]   # photo, then the labels
     assert p01["display_image_id"] == detail["images"][0]["image_id"] != p01["front_image_id"]
     assert client.get(f"/product-images/{p01['display_image_id']}/file").headers["content-type"] == "image/jpeg"
-    p13 = next(i for i in _search(client, q="Cháo ăn liền rau củ")["items"])
-    assert p13["display_image_id"] == p13["front_image_id"] is not None                   # no photo: the FRONT label
+    p20 = next(i for i in _search(client, q="Cà ri chay nước cốt dừa")["items"])
+    assert p20["display_image_id"] == p20["front_image_id"] is not None                   # no photo: the FRONT label
     label = loader.DATA_DIR / "labels" / "p01_front.png"
     found = client.post("/search/by-image", files={"photo": (label.name, label.read_bytes(), "image/png")}).json()
     assert found["matched_by"] == "BARCODE" and [i["product_id"] for i in found["items"]] == [p01["product_id"]]
