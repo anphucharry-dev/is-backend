@@ -1,0 +1,312 @@
+/* Checkout page (/thanh-toan): shop cards, product rows, delete confirm.
+   Copied from origin/frontend-fix 70a9789 src/styles.css (the "Checkout (BHX-style...)" block), unchanged; every rule is
+   scoped to .co-* / .del-confirm-* / .del-btn-* classes, so nothing else on the site changes. */
+.co-head-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.co-main-col {
+  display: grid;
+  gap: 14px;
+}
+.co-shop-card {
+  border-radius: 14px;
+}
+.co-shop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.co-shop-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.co-shop-ico {
+  color: #008837;
+  flex: none;
+}
+.co-shop-title h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0;
+}
+.co-shop-count {
+  font-size: 12.5px;
+  color: #6b7280;
+  font-weight: 500;
+}
+.co-pickup-box {
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+.co-prod-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.co-prod-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #f1f5f9;
+}
+.co-prod-row:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+.co-prod-thumb-wrap {
+  position: relative;
+  flex: none;
+}
+.co-prod-thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  background: #f8fafc;
+  overflow: hidden;
+  display: block;
+  text-decoration: none;
+}
+.co-prod-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.co-prod-thumb-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #008837;
+  background: #e6f4ec;
+  text-align: center;
+  padding: 4px;
+}
+.co-prod-remove {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
+  background: #e5e7eb;
+  color: #4b5563;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  transition: background-color 150ms, color 150ms;
+}
+.co-prod-remove:hover:not(:disabled) {
+  background: #d1d5db;
+  color: #111827;
+}
+.co-prod-remove:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.co-prod-mid {
+  flex: 1;
+  min-width: 0;
+}
+.co-prod-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: #111827;
+  text-decoration: none;
+  line-height: 1.35;
+}
+.co-prod-name:hover {
+  color: #008837;
+  text-decoration: underline;
+}
+.co-prod-right {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.co-prod-price {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111827;
+  white-space: nowrap;
+}
+.co-qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f3f5f8;
+  overflow: hidden;
+  height: 32px;
+}
+.co-qty-stepper button {
+  width: 30px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: #374151;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+.co-qty-stepper button:hover:not(:disabled) {
+  background: #e2e8f0;
+}
+.co-qty-stepper button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.co-qty-stepper span {
+  min-width: 28px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: #111827;
+  background: #fff;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border-left: 1px solid #e5e7eb;
+  border-right: 1px solid #e5e7eb;
+}
+.co-shop-foot {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed #e2e8f0;
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+}
+.co-shop-foot-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #4b5563;
+}
+.co-submit-btn {
+  background: #008837;
+  border-color: #008837;
+  min-height: 46px;
+  font-size: 15px;
+}
+.co-submit-btn:hover:not(:disabled) {
+  background: #00702d;
+  border-color: #00702d;
+}
+
+/* Delete confirmation modal (BHX style) */
+.del-confirm-modal {
+  width: min(380px, 92vw);
+  border: 0;
+  border-radius: 16px;
+  padding: 24px 20px 20px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.18);
+  background: #fff;
+}
+.del-confirm-modal:not([open]) {
+  display: none;
+}
+.del-confirm-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.del-confirm-icon {
+  color: #008837;
+  margin-bottom: 10px;
+}
+.del-confirm-body h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 6px;
+}
+.del-confirm-name {
+  font-size: 13px;
+  color: #6b7280;
+  margin: 0 0 16px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.del-confirm-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #4b5563;
+  cursor: pointer;
+  margin-bottom: 18px;
+  align-self: flex-start;
+  user-select: none;
+}
+.del-confirm-check input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #008837;
+  cursor: pointer;
+}
+.del-confirm-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.del-btn-cancel {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 0;
+  background: #f3f4f6;
+  color: #111827;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+.del-btn-cancel:hover:not(:disabled) {
+  background: #e5e7eb;
+}
+.del-btn-ok {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 0;
+  background: #008837;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+.del-btn-ok:hover:not(:disabled) {
+  background: #00702d;
+}
+.del-btn-cancel:disabled,
+.del-btn-ok:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
