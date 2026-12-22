@@ -594,16 +594,25 @@ DELIMITER ;
 -- Extensions after design (v3.4)
 -- Not part of the 39-table ERD (docs/erd.md §4–§8). Added after the design with the
 -- backend-fix-v2 branch and accepted by the owner on 2026-12-22. Existing databases get them
--- from db/migrations/001_backend_fix_fulfillment_and_blog.sql (safe to run twice).
+-- from db/migrations/001_backend_fix_fulfillment_and_blog.sql and 002_shop_order_fulfillment.sql
+-- (each safe to run twice).
 -- =====================================================================
 
--- 1. ORDERS.fulfillment_type: DELIVERY (giao tận nơi) or PICKUP (nhận tại cửa hàng).
---    Default DELIVERY, so old requests and old rows keep their meaning. No new status:
+-- 1. SHOP_ORDER.fulfillment_type: DELIVERY (giao tận nơi) or PICKUP (nhận tại cửa hàng), chosen per
+--    shop at checkout (migration 002). This is the value every rule reads. No new status:
 --    a PICKUP shop order goes PLACED -> ACCEPTED -> DELIVERED (seller enters the pickup code)
 --    -> COMPLETED, and never has a SHIPMENT (business-rules.md, "Decisions 2026-12-22").
+--    ORDERS.fulfillment_type is a DERIVED summary of its shop orders: DELIVERY or PICKUP when
+--    all of them have that kind, else MIXED. Controlled redundancy kept for backward compatibility
+--    (old API clients and reports read it): it is written once, in the transaction that creates
+--    the shop orders, and never updated, so it cannot drift from them. Every other table stays in 3NF.
 ALTER TABLE orders
+  ADD COLUMN fulfillment_type ENUM('DELIVERY', 'PICKUP', 'MIXED') NOT NULL DEFAULT 'DELIVERY'
+  COMMENT 'Derived summary of shop_order.fulfillment_type (controlled redundancy kept for backward compatibility)'
+  AFTER payment_method;
+ALTER TABLE shop_order
   ADD COLUMN fulfillment_type ENUM('DELIVERY', 'PICKUP') NOT NULL DEFAULT 'DELIVERY'
-  COMMENT 'DELIVERY / PICKUP; default DELIVERY for backwards compatibility' AFTER payment_method;
+  COMMENT 'DELIVERY / PICKUP for this shop; default DELIVERY for backwards compatibility' AFTER quote_id;
 
 -- 2. BLOG_POST: vegetarian food articles and guides. The public reads PUBLISHED posts; staff with BLOG_MANAGE write them.
 CREATE TABLE IF NOT EXISTS blog_post (

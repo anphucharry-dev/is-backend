@@ -105,6 +105,7 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "PRODUCT_NOT_PURCHASABLE": (409, "Sản phẩm hiện không mua được."),
     "INSUFFICIENT_STOCK": (409, "Không đủ hàng cho số lượng yêu cầu."),
     "CART_EMPTY": (422, "Giỏ hàng đang trống."),
+    "SHOP_NOT_IN_CART": (422, "Có cửa hàng được chọn cách nhận hàng nhưng không có trong giỏ."),
     "CART_HAS_UNAVAILABLE_ITEMS": (409, "Có sản phẩm trong giỏ không còn mua được, vui lòng sửa giỏ hàng."),
     "PRICE_CHANGED": (409, "Giá đã thay đổi, vui lòng xác nhận lại giá."),
     "QUOTE_REQUIRED": (409, "Cần lấy lại phí giao hàng cho giỏ hàng và địa chỉ này."),

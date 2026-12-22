@@ -6,7 +6,8 @@ def test_schema_splits_into_40_tables_and_2_triggers():
     creates = [s for s in stmts if s.upper().startswith("CREATE TABLE")]
     triggers = [s for s in stmts if s.upper().startswith("CREATE TRIGGER")]
     assert len(creates) == 40  # 39 design tables + blog_post (Extensions after design, v3.4)
-    assert any(s.upper().startswith("ALTER TABLE ORDERS") for s in stmts)  # fulfillment_type, v3.4
+    assert any(s.upper().startswith("ALTER TABLE ORDERS") for s in stmts)  # fulfillment_type summary, v3.4
+    assert any(s.upper().startswith("ALTER TABLE SHOP_ORDER") for s in stmts)  # per-shop fulfillment_type, migration 002
     assert len(triggers) == 2
     assert all("$$" not in s for s in stmts)
 

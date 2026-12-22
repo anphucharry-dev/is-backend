@@ -43,6 +43,7 @@ class Order(Base):
     ship_phone: Mapped[str] = mapped_column(String(15))
     ship_address: Mapped[str] = mapped_column(String(255))
     payment_method: Mapped[str] = mapped_column(String(6))
+    # Derived summary of its shop orders (DELIVERY / PICKUP / MIXED), written once by place_order; never updated.
     fulfillment_type: Mapped[str] = mapped_column(String(8), default="DELIVERY")
     placed_at: Mapped[datetime] = mapped_column(DateTime)
 
@@ -53,6 +54,7 @@ class ShopOrder(Base):
     order_id: Mapped[int] = mapped_column(ForeignKey("orders.order_id"))
     seller_id: Mapped[int] = mapped_column(ForeignKey("seller.seller_id"))
     quote_id: Mapped[int] = mapped_column(ForeignKey("delivery_quote.quote_id"))
+    fulfillment_type: Mapped[str] = mapped_column(String(8), default="DELIVERY")  # DELIVERY / PICKUP, per shop (migration 002)
     status: Mapped[str] = mapped_column(String(14))
     reject_reason: Mapped[str | None] = mapped_column(String(255))
     cancelled_by: Mapped[str | None] = mapped_column(String(6))

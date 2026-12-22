@@ -238,6 +238,7 @@ export function OrderDetail() {
   if (order.isLoading) return <Loading />
   if (order.isError) return <ErrorState error={order.error} retry={() => order.refetch()} />
   const o = order.data!
+  // Each shop order has its own kind; the order's own value is only a summary (DELIVERY / PICKUP / MIXED).
   const pickup = o.fulfillment_type === 'PICKUP'
   const unpaid = o.payment_method === 'ONLINE' && ['UNPAID', 'PENDING'].includes(o.payment_status) && o.shop_orders.some((s) => s.status === 'PLACED')
   return (
@@ -253,7 +254,7 @@ export function OrderDetail() {
           <dt>Đặt lúc</dt>
           <dd>{when(o.placed_at)}</dd>
           <dt>Hình thức</dt>
-          <dd>{pickup ? 'Nhận tại cửa hàng' : 'Giao tận nơi'}</dd>
+          <dd>{pickup ? 'Nhận tại cửa hàng' : o.fulfillment_type === 'MIXED' ? 'Giao tận nơi và nhận tại cửa hàng (theo từng cửa hàng)' : 'Giao tận nơi'}</dd>
           <dt>Người nhận</dt>
           <dd>
             {o.ship_name} · {o.ship_phone}
@@ -287,7 +288,7 @@ export function OrderDetail() {
         )}
       </section>
       {o.shop_orders.map((s) => (
-        <ShopBlock key={s.shop_order_id} shop={s} orderId={o.order_id} pickup={pickup} />
+        <ShopBlock key={s.shop_order_id} shop={s} orderId={o.order_id} pickup={s.fulfillment_type === 'PICKUP'} />
       ))}
     </div>
   )

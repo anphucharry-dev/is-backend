@@ -100,6 +100,7 @@ export const errorMessages: Record<string, string> = {
   "SHIPMENT_EXISTS": "Đơn này đã có vận đơn đang hiệu lực.",
   "SHIPMENT_NOT_FOUND": "Không tìm thấy vận đơn.",
   "SHOP_NAME_TAKEN": "Tên shop đã có người dùng.",
+  "SHOP_NOT_IN_CART": "Có cửa hàng được chọn cách nhận hàng nhưng không có trong giỏ.",
   "SHOP_ORDER_NOT_COMPLETED": "Chỉ đánh giá được sản phẩm của đơn đã hoàn tất.",
   "SHOP_ORDER_NOT_FOUND": "Không tìm thấy đơn của shop.",
   "SHOP_ORDER_STATUS_CONFLICT": "Trạng thái hiện tại của đơn không cho phép thao tác này.",

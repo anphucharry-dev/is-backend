@@ -6837,7 +6837,7 @@
           "cart and orders (UC12, UC05) buyer"
         ],
         "summary": "Request Quotes",
-        "description": "Lấy phí giao hàng cho từng shop trong giỏ tới địa chỉ đã chọn (hết hạn sau 30 phút).",
+        "description": "Lấy phí giao hàng cho từng shop trong giỏ tới địa chỉ đã chọn (hết hạn sau 30 phút); mỗi shop giao tận nơi\nhoặc nhận tại cửa hàng theo `shops`.",
         "operationId": "request_quotes_buyers_me_quotes_post",
         "requestBody": {
           "content": {
@@ -6942,7 +6942,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `CART_EMPTY`: Giỏ hàng đang trống.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `CART_EMPTY`: Giỏ hàng đang trống.\n- `SHOP_NOT_IN_CART`: Có cửa hàng được chọn cách nhận hàng nhưng không có trong giỏ.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6955,6 +6955,15 @@
                       "error": {
                         "code": "CART_EMPTY",
                         "message": "Giỏ hàng đang trống."
+                      }
+                    }
+                  },
+                  "SHOP_NOT_IN_CART": {
+                    "summary": "Có cửa hàng được chọn cách nhận hàng nhưng không có trong giỏ.",
+                    "value": {
+                      "error": {
+                        "code": "SHOP_NOT_IN_CART",
+                        "message": "Có cửa hàng được chọn cách nhận hàng nhưng không có trong giỏ."
                       }
                     }
                   },
@@ -7251,7 +7260,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `CART_EMPTY`: Giỏ hàng đang trống.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `CART_EMPTY`: Giỏ hàng đang trống.\n- `SHOP_NOT_IN_CART`: Có cửa hàng được chọn cách nhận hàng nhưng không có trong giỏ.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7264,6 +7273,15 @@
                       "error": {
                         "code": "CART_EMPTY",
                         "message": "Giỏ hàng đang trống."
+                      }
+                    }
+                  },
+                  "SHOP_NOT_IN_CART": {
+                    "summary": "Có cửa hàng được chọn cách nhận hàng nhưng không có trong giỏ.",
+                    "value": {
+                      "error": {
+                        "code": "SHOP_NOT_IN_CART",
+                        "message": "Có cửa hàng được chọn cách nhận hàng nhưng không có trong giỏ."
                       }
                     }
                   },
@@ -23652,8 +23670,20 @@
               "PICKUP"
             ],
             "title": "Fulfillment Type",
-            "description": "DELIVERY: giao tận nơi (mặc định); PICKUP: nhận tại cửa hàng.",
+            "description": "Mặc định cho mọi cửa hàng. DELIVERY: giao tận nơi (mặc định); PICKUP: nhận tại cửa hàng.",
             "default": "DELIVERY"
+          },
+          "shops": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "DELIVERY",
+                "PICKUP"
+              ]
+            },
+            "type": "object",
+            "title": "Shops",
+            "description": "Cách nhận hàng của từng cửa hàng: {seller_id: DELIVERY | PICKUP}. Cửa hàng không có trong danh sách dùng fulfillment_type. Phải khớp với báo giá mới nhất của cửa hàng."
           },
           "request_key": {
             "type": "string",
@@ -23727,7 +23757,13 @@
           },
           "fulfillment_type": {
             "type": "string",
+            "enum": [
+              "DELIVERY",
+              "PICKUP",
+              "MIXED"
+            ],
             "title": "Fulfillment Type",
+            "description": "Tóm tắt các đơn shop: DELIVERY, PICKUP hoặc MIXED",
             "default": "DELIVERY"
           },
           "placed_at": {
@@ -24504,8 +24540,20 @@
               "PICKUP"
             ],
             "title": "Fulfillment Type",
-            "description": "DELIVERY: giao tận nơi; PICKUP: nhận tại cửa hàng (phí vận chuyển = 0).",
+            "description": "Mặc định cho mọi cửa hàng. DELIVERY: giao tận nơi; PICKUP: nhận tại cửa hàng (phí vận chuyển = 0).",
             "default": "DELIVERY"
+          },
+          "shops": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "DELIVERY",
+                "PICKUP"
+              ]
+            },
+            "type": "object",
+            "title": "Shops",
+            "description": "Cách nhận hàng của từng cửa hàng: {seller_id: DELIVERY | PICKUP}. Cửa hàng không có trong danh sách dùng fulfillment_type."
           }
         },
         "additionalProperties": false,
@@ -24525,9 +24573,11 @@
             "type": "string",
             "enum": [
               "DELIVERY",
-              "PICKUP"
+              "PICKUP",
+              "MIXED"
             ],
             "title": "Fulfillment Type",
+            "description": "Tóm tắt: DELIVERY / PICKUP nếu mọi cửa hàng giống nhau, ngược lại MIXED",
             "default": "DELIVERY"
           },
           "shops": {
@@ -25794,6 +25844,16 @@
             ],
             "title": "Reject Reason"
           },
+          "fulfillment_type": {
+            "type": "string",
+            "enum": [
+              "DELIVERY",
+              "PICKUP"
+            ],
+            "title": "Fulfillment Type",
+            "description": "Cách nhận hàng của đơn shop này",
+            "default": "DELIVERY"
+          },
           "pickup_address": {
             "anyOf": [
               {
@@ -25852,11 +25912,6 @@
           "payment_method": {
             "type": "string",
             "title": "Payment Method"
-          },
-          "fulfillment_type": {
-            "type": "string",
-            "title": "Fulfillment Type",
-            "default": "DELIVERY"
           },
           "placed_at": {
             "type": "string",
@@ -26097,6 +26152,16 @@
             ],
             "title": "Reject Reason"
           },
+          "fulfillment_type": {
+            "type": "string",
+            "enum": [
+              "DELIVERY",
+              "PICKUP"
+            ],
+            "title": "Fulfillment Type",
+            "description": "Cách nhận hàng của đơn shop này",
+            "default": "DELIVERY"
+          },
           "pickup_address": {
             "anyOf": [
               {
@@ -26215,6 +26280,15 @@
           "goods_total": {
             "type": "integer",
             "title": "Goods Total"
+          },
+          "fulfillment_type": {
+            "type": "string",
+            "enum": [
+              "DELIVERY",
+              "PICKUP"
+            ],
+            "title": "Fulfillment Type",
+            "default": "DELIVERY"
           },
           "pickup_address": {
             "anyOf": [
