@@ -2,11 +2,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { messageOf } from '../api/client'
-import { useShop, useShopProducts, useSellerApi } from '../api/seller'
+import { useAttachPhotos, useShop, useShopProducts, useSellerApi } from '../api/seller'
+import type { SellerProductDetail } from '../api/types'
 import { Field } from '../components/Field'
 import { Empty, ErrorState, Loading } from '../components/States'
+import { useToast } from '../components/Toast'
 import { vnd } from '../lib/format'
 import { purchaseBlock, reviewStatus } from '../lib/labels'
+import type { ScanPhotos } from './LabelScan'
 import { blankVersion, VersionForm, type VersionValues } from './VersionForm'
 
 export const cleanVersion = (v: VersionValues) => ({
@@ -55,8 +58,15 @@ export function NewProduct() {
   const navigate = useNavigate()
   const [category, setCategory] = useState('')
   const [price, setPrice] = useState('')
+  const attach = useAttachPhotos()
+  const toast = useToast()
   const create = useMutation({
-    mutationFn: (v: VersionValues) => call<{ product_id: number }>('/sellers/me/products', { method: 'POST', json: { category_id: Number(category), current_price: Number(price), version: cleanVersion(v) } }),
+    mutationFn: async ({ v, photos }: { v: VersionValues; photos: ScanPhotos }) => {
+      const p = await call<SellerProductDetail>('/sellers/me/products', { method: 'POST', json: { category_id: Number(category), current_price: Number(price), version: cleanVersion(v) } })
+      // The product exists now: a photo that fails must not make the seller create it again.
+      await attach(p.latest_version.version_id, photos).catch((e) => toast(`Đã tạo sản phẩm nhưng chưa gắn được ảnh nhãn: ${messageOf(e)}`, 'error'))
+      return p
+    },
     onSuccess: (p) => {
       queries.invalidateQueries({ queryKey: ['seller', 'products'] })
       navigate(`/ban-hang/san-pham/${p.product_id}`, { replace: true })
@@ -79,7 +89,7 @@ export function NewProduct() {
           </Field>
           <Field label="Giá bán (đồng)" htmlFor="np-price"><input id="np-price" type="number" min={1000} step={500} value={price} onChange={(e) => setPrice(e.target.value)} required /></Field>
           <VersionForm initial={blankVersion} submitLabel="Tạo sản phẩm (bản nháp)" pending={create.isPending} error={create.isError ? messageOf(create.error) : undefined}
-            onSubmit={(v) => category && price && create.mutate(v)} />
+            onSubmit={(v, photos) => category && price && create.mutate({ v, photos })} />
         </div>
       )}
     </div>

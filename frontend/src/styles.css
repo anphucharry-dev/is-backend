@@ -710,3 +710,10 @@ label.fulfill-tab { cursor: pointer; }
 .sim-img .pimg { width: 100%; aspect-ratio: 1; height: auto; border-radius: var(--r-sm); }
 .sim-score { position: absolute; top: 4px; right: 4px; font-weight: 700; font-size: .8rem; font-variant-numeric: tabular-nums; padding: 1px 7px; border-radius: 999px; background: #e6f2e8; color: var(--green); }
 @media (max-width: 640px) { .similar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Label scan in the product form */
+.scan-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.scan .check { display: inline-flex; gap: 8px; align-items: center; margin: 8px 0; }
+.scan-result { margin-top: 12px; }
+.scan-conflict { display: grid; gap: 6px; padding: 8px 0; overflow-wrap: anywhere; }
+.suggested { background: #fff9e0 !important; border-color: #c99a00 !important; }
+@media (max-width: 640px) { .scan-inputs { grid-template-columns: 1fr; } }

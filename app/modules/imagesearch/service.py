@@ -36,7 +36,7 @@ SPARSE_TEXT = 11  # Tesseract --psm 11: find as much text as possible, in no par
 SUFFIX = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
 
 
-def _open(file: IncomingFile) -> Image.Image:
+def open_photo(file: IncomingFile) -> Image.Image:
     try:
         image = Image.open(io.BytesIO(file.content))
         if image.width * image.height > MAX_PIXELS:
@@ -153,7 +153,7 @@ def _rank_items(items: list[schemas.CatalogItem], query_words: set[str], min_sha
 
 def search(session: Session, file: IncomingFile, *, diet: str | None, avoid: list[int]) -> schemas.ImageSearchOut:
     catalog.check_avoid_items(session, avoid)
-    image = _open(file)
+    image = open_photo(file)
     buyable: list[schemas.CatalogItem] | None = None
 
     def filtered(barcode: str | None = None) -> schemas.CatalogPage:

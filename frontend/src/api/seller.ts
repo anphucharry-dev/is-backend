@@ -12,6 +12,23 @@ export function useSellerApi() {
   return useCallback(<T,>(path: string, options: Options = {}) => api<T>(path, { ...options, token: sellerToken }), [sellerToken])
 }
 
+/** Attach scanned photos as label photos of a version: FRONT and INGREDIENTS, skipping a face that already has one. */
+export function useAttachPhotos() {
+  const call = useSellerApi()
+  return useCallback(async (versionId: number, photos: { front: File | null; ingredients: File | null }, existing: string[] = []) => {
+    let added = 0
+    for (const [face, file] of [['FRONT', photos.front], ['INGREDIENTS', photos.ingredients]] as const) {
+      if (!file || existing.includes(face)) continue
+      const form = new FormData()
+      form.set('face', face)
+      form.set('file', file)
+      await call(`/sellers/me/versions/${versionId}/images`, { method: 'POST', form })
+      added += 1
+    }
+    return added
+  }, [call])
+}
+
 export function useSellerQuery<T>(key: unknown[], path: string, enabled = true) {
   const { sellerToken } = useAuth()
   return useQuery({ queryKey: ['seller', ...key, sellerToken], queryFn: () => api<T>(path, { token: sellerToken }), enabled: !!sellerToken && enabled })

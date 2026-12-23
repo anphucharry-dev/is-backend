@@ -20494,6 +20494,157 @@
         ]
       }
     },
+    "/ocr/label-scan": {
+      "post": {
+        "tags": [
+          "ocr autofill (backend-fix)"
+        ],
+        "summary": "Label Scan",
+        "description": "Chỉ người bán đã đăng nhập. Đọc ảnh nhãn và gợi ý giá trị cho form khai báo sản phẩm; gộp kết quả của nhiều ảnh.\nKhông lưu ảnh, không lưu kết quả. ABSENT chỉ có khi nhãn ghi rõ \"không chứa ...\".",
+        "operationId": "label_scan_ocr_label_scan_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_label_scan_ocr_label_scan_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelScanOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.\n- `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "BAD_FILE_TYPE": {
+                    "summary": "Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.",
+                    "value": {
+                      "error": {
+                        "code": "BAD_FILE_TYPE",
+                        "message": "Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP."
+                      }
+                    }
+                  },
+                  "BAD_FILE_SIZE": {
+                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "value": {
+                      "error": {
+                        "code": "BAD_FILE_SIZE",
+                        "message": "Tệp rỗng hoặc quá lớn."
+                      }
+                    }
+                  },
+                  "BAD_IMAGE": {
+                    "summary": "Không đọc được ảnh, hãy thử ảnh khác.",
+                    "value": {
+                      "error": {
+                        "code": "BAD_IMAGE",
+                        "message": "Không đọc được ảnh, hãy thử ảnh khác."
+                      }
+                    }
+                  },
+                  "TOO_MANY_FILES": {
+                    "summary": "Mỗi lần gửi tối đa 5 tệp.",
+                    "value": {
+                      "error": {
+                        "code": "TOO_MANY_FILES",
+                        "message": "Mỗi lần gửi tối đa 5 tệp."
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -21362,6 +21513,44 @@
         ],
         "title": "AvoidStatusOut"
       },
+      "AvoidSuggestion": {
+        "properties": {
+          "avoid_item_id": {
+            "type": "integer",
+            "title": "Avoid Item Id"
+          },
+          "item_name": {
+            "type": "string",
+            "title": "Item Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PRESENT",
+              "MAY_CONTAIN",
+              "ABSENT",
+              "UNKNOWN"
+            ],
+            "title": "Status"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence",
+            "description": "Từ trên nhãn dẫn tới gợi ý; rỗng khi UNKNOWN"
+          }
+        },
+        "type": "object",
+        "required": [
+          "avoid_item_id",
+          "item_name",
+          "status",
+          "evidence"
+        ],
+        "title": "AvoidSuggestion"
+      },
       "BatchCreateIn": {
         "properties": {
           "batch_code": {
@@ -21875,6 +22064,24 @@
           "explanation"
         ],
         "title": "Body_explain_sellers_me_complaints__complaint_id__explanation_post"
+      },
+      "Body_label_scan_ocr_label_scan_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files",
+            "description": "1-5 ảnh của cùng một nhãn: mặt trước, mặt thành phần..."
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "Body_label_scan_ocr_label_scan_post"
       },
       "Body_ocr_autofill_ocr_autofill_post": {
         "properties": {
@@ -23323,6 +23530,53 @@
         ],
         "title": "LabelCheckOut",
         "description": "Cảnh báo cho moderator; không tự quyết định gì (Decisions 2026-12-15, #22)."
+      },
+      "LabelScanOut": {
+        "properties": {
+          "fields": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ScannedValue"
+            },
+            "type": "object",
+            "title": "Fields",
+            "description": "Gợi ý cho các ô của form khai báo sản phẩm, cùng tên trường với phiên bản sản phẩm"
+          },
+          "unread": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unread",
+            "description": "Các ô chưa đọc được (không có trên nhãn hoặc đọc không đủ chắc chắn)"
+          },
+          "avoid_items": {
+            "items": {
+              "$ref": "#/components/schemas/AvoidSuggestion"
+            },
+            "type": "array",
+            "title": "Avoid Items"
+          },
+          "engine_used": {
+            "type": "string",
+            "title": "Engine Used"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fields",
+          "unread",
+          "avoid_items",
+          "engine_used",
+          "notes"
+        ],
+        "title": "LabelScanOut"
       },
       "LoginIn": {
         "properties": {
@@ -25345,6 +25599,25 @@
           "grants"
         ],
         "title": "RoleOut"
+      },
+      "ScannedValue": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence",
+            "description": "0-1, độ tin cậy trung bình của các từ đọc được"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "confidence"
+        ],
+        "title": "ScannedValue"
       },
       "ScopeDecisionIn": {
         "properties": {

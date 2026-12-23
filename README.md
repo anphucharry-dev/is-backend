@@ -38,6 +38,25 @@ Cài trên Windows:
 
 Các test khác không gọi Tesseract; chúng dùng bộ OCR giả (`tests/fakes.py`).
 
+## Bộ dữ liệu demo và giấy tờ mô phỏng
+
+- 42/42 sản phẩm có ảnh; nguồn và giấy phép ở trang `/nguon-anh` và `frontend/public/img/products/CREDITS.md`.
+- Giấy tờ mô phỏng đủ 11 loại, giá trị để đăng ký bằng tay hai nhà bán mới và 19 ca kiểm thử: `docs/demo-data/documents/` (đọc `README.md`, `TEST_CASES.md` ở đó).
+- Đóng gói gửi giảng viên (không có tài khoản, mật khẩu, bản sao CSDL): `.venv\Scripts\python -m scripts.export_dataset` → `var/export/san-chay-dataset.zip`.
+- Kiểm thử bằng trình duyệt mà không đụng DB demo: `python -m scripts.qa_stack reset | start | load | stop` (DB `*_test`, cổng 8010 và 5180, thư mục tải lên riêng). Không chạy pytest khi các máy chủ này đang bật.
+
+## Quét nhãn để điền form sản phẩm
+
+Người bán mở "Thêm sản phẩm" (hoặc một bản nháp), chọn ảnh mặt trước và mặt thành phần rồi bấm **Quét nhãn**. `POST /ocr/label-scan` (chỉ tài
+khoản người bán) đọc mã vạch và chữ bằng Tesseract ngay trên máy chủ, không gửi ảnh ra ngoài, rồi gợi ý 10 ô của form và nguyên liệu cần tránh.
+
+- Mọi giá trị là gợi ý được đánh dấu để kiểm tra. Ô đọc không đủ chắc chắn được để trống và liệt kê ở "Chưa đọc được". Ô người bán đã nhập
+  không bị ghi đè: form hỏi giữ lại hay dùng theo nhãn. Ngành hàng và giá do người bán nhập.
+- Nguyên liệu cần tránh: "Có" khi bảng thành phần nêu tên; "Có thể chứa" khi cảnh báo "có thể chứa" nêu tên; "Không có" chỉ khi nhãn ghi "không chứa ..."; còn lại "Chưa rõ".
+- Khi lưu, ảnh vừa quét trở thành ảnh nhãn của phiên bản.
+- Độ chính xác trên nửa giữ lại (5 sản phẩm mới, nhãn do máy vẽ): 95,0% ô đúng với nhãn sạch, 92,0% với nhãn nghiêng, mờ, tối. Bảng từng ô: `docs/demo-data/ocr-labels/README.md`.
+- **Giấy tờ khi đăng ký bán hàng chưa quét được:** lúc đó người bán chưa có tài khoản, mà các endpoint OCR đều cần đăng nhập và không nên mở công khai.
+
 ## Tìm bằng ảnh (FR-018, #13)
 
 `POST /search/by-image` (nút camera trên web) trả hai danh sách:

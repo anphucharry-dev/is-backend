@@ -2,13 +2,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Fragment, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { messageOf } from '../api/client'
-import { useDocumentTypes, useSellerApi, useSellerQuery, useShopProduct, useShopVersion } from '../api/seller'
+import { useAttachPhotos, useDocumentTypes, useSellerApi, useSellerQuery, useShopProduct, useShopVersion } from '../api/seller'
 import type { BatchOut, SellerDocumentOut, SellerProductDetail, VersionOut } from '../api/types'
 import { Field } from '../components/Field'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
 import { day, vnd, when } from '../lib/format'
 import { checkStatus, decisionType, imageFace, purchaseBlock, reviewStatus } from '../lib/labels'
+import type { ScanPhotos } from './LabelScan'
 import { cleanVersion } from './Products'
 import { VersionForm, type VersionValues } from './VersionForm'
 
@@ -228,6 +229,7 @@ export function ProductEdit() {
   const version = useShopVersion(versionId)
   const call = useSellerApi()
   const toast = useToast()
+  const attach = useAttachPhotos()
   const refresh = useRefresh(id)
   const [price, setPrice] = useState('')
   const patchProduct = useMutation({
@@ -236,8 +238,12 @@ export function ProductEdit() {
     onError: (e) => toast(messageOf(e), 'error'),
   })
   const saveVersion = useMutation({
-    mutationFn: (v: VersionValues) => call(`/sellers/me/versions/${versionId}`, { method: 'PATCH', json: cleanVersion(v) }),
-    onSuccess: () => { refresh(); toast('Đã lưu bản khai báo.') },
+    mutationFn: async ({ v, photos }: { v: VersionValues; photos: ScanPhotos }) => {
+      await call(`/sellers/me/versions/${versionId}`, { method: 'PATCH', json: cleanVersion(v) })
+      return attach(versionId!, photos, (version.data?.images ?? []).map((i) => i.face))
+    },
+    onSuccess: (added) => toast(added ? `Đã lưu bản khai báo và gắn ${added} ảnh nhãn.` : 'Đã lưu bản khai báo.'),
+    onSettled: () => refresh(),
   })
   const open = useMutation({
     mutationFn: () => call(`/sellers/me/products/${id}/versions`, { method: 'POST' }),
@@ -285,7 +291,7 @@ export function ProductEdit() {
       <section className="panel">
         <h2>Bản khai báo (phiên bản {v.version_no})</h2>
         {editable ? (
-          <VersionForm key={v.version_id + v.review_status} initial={toValues(v)} submitLabel="Lưu bản khai báo" pending={saveVersion.isPending} error={saveVersion.isError ? messageOf(saveVersion.error) : undefined} onSubmit={(x) => saveVersion.mutate(x)} />
+          <VersionForm key={v.version_id + v.review_status} initial={toValues(v)} submitLabel="Lưu bản khai báo" pending={saveVersion.isPending} error={saveVersion.isError ? messageOf(saveVersion.error) : undefined} onSubmit={(v, photos) => saveVersion.mutate({ v, photos })} />
         ) : (
           <>
             <p className="muted">Bản này đã nộp hoặc đã được duyệt nên không sửa được. Muốn đổi nội dung, tạo phiên bản mới.</p>

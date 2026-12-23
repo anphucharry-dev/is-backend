@@ -2251,6 +2251,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ocr/label-scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Label Scan
+         * @description Chỉ người bán đã đăng nhập. Đọc ảnh nhãn và gợi ý giá trị cho form khai báo sản phẩm; gộp kết quả của nhiều ảnh.
+         *     Không lưu ảnh, không lưu kết quả. ABSENT chỉ có khi nhãn ghi rõ "không chứa ...".
+         */
+        post: operations["label_scan_ocr_label_scan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -2565,6 +2586,23 @@ export interface components {
             /** Label Conflict */
             label_conflict: boolean;
         };
+        /** AvoidSuggestion */
+        AvoidSuggestion: {
+            /** Avoid Item Id */
+            avoid_item_id: number;
+            /** Item Name */
+            item_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "PRESENT" | "MAY_CONTAIN" | "ABSENT" | "UNKNOWN";
+            /**
+             * Evidence
+             * @description Từ trên nhãn dẫn tới gợi ý; rỗng khi UNKNOWN
+             */
+            evidence: string[];
+        };
         /** BatchCreateIn */
         BatchCreateIn: {
             /** Batch Code */
@@ -2735,6 +2773,14 @@ export interface components {
              * @description Tệp bằng chứng (PDF, JPG, PNG, WEBP; tối đa 5 tệp mỗi lần).
              */
             files?: string[] | null;
+        };
+        /** Body_label_scan_ocr_label_scan_post */
+        Body_label_scan_ocr_label_scan_post: {
+            /**
+             * Files
+             * @description 1-5 ảnh của cùng một nhãn: mặt trước, mặt thành phần...
+             */
+            files: string[];
         };
         /** Body_ocr_autofill_ocr_autofill_post */
         Body_ocr_autofill_ocr_autofill_post: {
@@ -3311,6 +3357,27 @@ export interface components {
              * @description Tuyên bố chỉ-chay-thường trên nhãn của sản phẩm khai VEGAN
              */
             vegetarian_claims: string[];
+        };
+        /** LabelScanOut */
+        LabelScanOut: {
+            /**
+             * Fields
+             * @description Gợi ý cho các ô của form khai báo sản phẩm, cùng tên trường với phiên bản sản phẩm
+             */
+            fields: {
+                [key: string]: components["schemas"]["ScannedValue"];
+            };
+            /**
+             * Unread
+             * @description Các ô chưa đọc được (không có trên nhãn hoặc đọc không đủ chắc chắn)
+             */
+            unread: string[];
+            /** Avoid Items */
+            avoid_items: components["schemas"]["AvoidSuggestion"][];
+            /** Engine Used */
+            engine_used: string;
+            /** Notes */
+            notes: string[];
         };
         /** LoginIn */
         LoginIn: {
@@ -4072,6 +4139,16 @@ export interface components {
             description: string | null;
             /** Grants */
             grants: components["schemas"]["GrantOut"][];
+        };
+        /** ScannedValue */
+        ScannedValue: {
+            /** Value */
+            value: string;
+            /**
+             * Confidence
+             * @description 0-1, độ tin cậy trung bình của các từ đọc được
+             */
+            confidence: number;
         };
         /** ScopeDecisionIn */
         ScopeDecisionIn: {
@@ -14450,6 +14527,71 @@ export interface operations {
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
              *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
              *     - `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    label_scan_ocr_label_scan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_label_scan_ocr_label_scan_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelScanOut"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.
+             *     - `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
