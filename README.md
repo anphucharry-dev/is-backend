@@ -46,10 +46,11 @@ Các test khác không gọi Tesseract; chúng dùng bộ OCR giả (`tests/fake
 ```powershell
 .venv\Scripts\python -m pip install -e ".[dev]"
 ```
+Mặc định `IMAGE_SEARCH_ENGINE=basic` không cần mô hình: chỉ cần lệnh trên. **Chỉ khi muốn dùng `clip`**: đặt `IMAGE_SEARCH_ENGINE=clip` trong `.env`, rồi
 ```powershell
 .venv\Scripts\python -m app.cli download-image-model
 ```
-Sau đó **một trong hai**: nạp lại demo (xóa dữ liệu đang có)
+sau đó **một trong hai**: nạp lại demo (xóa dữ liệu đang có)
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\reset_demo.ps1
 ```
@@ -57,14 +58,14 @@ hoặc giữ dữ liệu và chỉ tính vector cho mọi ảnh đã duyệt:
 ```powershell
 .venv\Scripts\python -m app.cli rebuild-image-vectors --all
 ```
-`pip install` thêm numpy; `download-image-model` tải ~350 MB (chỉ phần xử lý ảnh, từ trang Hugging Face của tác giả, phiên bản cố định, có kiểm tra vector tham chiếu) vào `var/models/`. Bỏ qua bước này thì tìm bằng ảnh vẫn chạy nhưng chỉ ở mức `basic`.
+`pip install` thêm numpy; `download-image-model` tải ~350 MB (chỉ phần xử lý ảnh, từ trang Hugging Face của tác giả, phiên bản cố định, có kiểm tra vector tham chiếu) vào `var/models/`. Với `basic`, `rebuild-image-vectors` chỉ báo chưa có mô hình và không làm gì.
 
 **Chạy offline:** sau khi đã tải mô hình, khởi động backend và tìm bằng ảnh không gọi mạng: mô hình đọc từ `var/models/`, OCR (Tesseract) và mã vạch chạy tại máy, vector nằm trong MySQL. Chỉ `download-image-model` dùng mạng, và bước dự phòng Vision API chỉ chạy khi đã đặt `VISION_PROVIDER` + `VISION_API_KEY` trong `.env` (mặc định tắt). Test `test_with_the_model_downloaded_the_search_never_opens_a_network_connection` chặn mọi kết nối ngoài loopback để kiểm tra điều này.
 - File mô hình nằm ở `var/models/` (đổi bằng `IMAGE_MODEL_DIR`), không bao giờ commit (đã có trong `.gitignore`). RAM đo được: tiến trình backend tăng ~380 MB (private bytes; working set +357 MB) sau lượt tìm bằng ảnh đầu tiên với `clip`, so với ~11 MB với `basic` (Windows, 2026-12-23); ~0,1 s/ảnh trên CPU; cả lượt tìm (kể cả OCR khi cần) trung vị ~1,2 s.
 - Vector (`VERSION_IMAGE.image_vector`, 512 số float32 = 2048 byte) được tính khi moderator duyệt một phiên bản; `rebuild-image-vectors` tính các vector còn thiếu (thêm `--all` để tính lại tất cả), `scripts/reset_demo.py` tự chạy lệnh này sau khi nạp demo.
-- `IMAGE_SEARCH_ENGINE=clip` (mặc định) hoặc `basic` (chỉ mã vạch + OCR, như trước). Chưa tải mô hình hay file hỏng thì `clip` tự chạy như `basic`; backend vẫn khởi động bình thường. Mô hình được nạp một lần, lúc tìm bằng ảnh lần đầu.
+- `IMAGE_SEARCH_ENGINE=basic` (mặc định từ 2026-12-23: chỉ mã vạch + OCR; trong phép đo không rò rỉ nó tốt hơn `clip`) hoặc `clip` (tùy chọn, cần tải mô hình). Chưa tải mô hình hay file hỏng thì `clip` tự chạy như `basic`; backend vẫn khởi động bình thường. Mô hình được nạp một lần, lúc tìm bằng ảnh lần đầu.
 - Đo chất lượng: `.venv\Scripts\python scripts\eval_image_search.py` (bộ ảnh giả lập webcam ở `tests/fixtures/image_search_eval/`, tạo lại bằng `scripts/make_image_search_eval.py`; cần dữ liệu demo đã nạp). Thêm `--engine basic` để so sánh, `--details` để xem từng ảnh, `--holdout` cho phép đo không rò rỉ (bỏ vector của chính ảnh truy vấn), `--sweep` để thử ngưỡng ±0,05.
-- **Kết quả (2026-12-23).** Bộ ảnh giả lập (*synthetic, same-source*: ảnh truy vấn là bản sao đã làm mờ của ảnh đang được lập chỉ mục): `clip` 94,3% top-1, 1/5 nhận nhầm. Đo không rò rỉ (`--holdout`, 234 truy vấn + 80 sản phẩm không có trên sàn): `clip` 17,1% top-1, 85% nhận nhầm; `basic` 36,3% top-1, 35% nhận nhầm. Lý do: mọi nhãn demo dùng chung một mẫu thiết kế, nên khi ảnh mặt trước của chính sản phẩm không có trong chỉ mục, một nhãn trông giống sẽ thắng. Chi tiết và bảng ngưỡng ở `docs/business-rules.md`; đo bằng webcam thật ở `docs/image-search-manual-test.md`.
+- **Kết quả (2026-12-23).** Bộ ảnh giả lập (*synthetic, same-source*: ảnh truy vấn là bản sao đã làm mờ của ảnh đang được lập chỉ mục): `clip` 94,3% top-1, 1/5 nhận nhầm. Đo không rò rỉ (`--holdout`, 234 truy vấn + 80 sản phẩm không có trên sàn): `clip` 17,1% top-1, 85% nhận nhầm; `basic` 36,3% top-1, 35% nhận nhầm. Lý do: mọi nhãn demo dùng chung một mẫu thiết kế, nên khi ảnh mặt trước của chính sản phẩm không có trong chỉ mục, một nhãn trông giống sẽ thắng. Vì vậy mặc định là `basic`; thử nghiệm xếp lại hợp của ứng viên OCR và 5 ứng viên hình ảnh chỉ đạt 29,1% nên đã bỏ. Chi tiết và bảng ngưỡng ở `docs/business-rules.md`; đo bằng webcam thật ở `docs/image-search-manual-test.md`.
 
 ## Chạy
 

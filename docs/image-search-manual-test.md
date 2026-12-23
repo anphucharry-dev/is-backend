@@ -5,7 +5,7 @@ Mục đích: đo tìm bằng ảnh với **camera thật**, bổ sung cho hai p
 
 ## Chuẩn bị
 
-- Backend `http://localhost:8000` (`DEMO_MODE=true`, `IMAGE_SEARCH_ENGINE=clip`), web `http://localhost:5173`, dữ liệu demo đã có vector ảnh (`python -m app.cli rebuild-image-vectors --all`).
+- Backend `http://localhost:8000` (`DEMO_MODE=true`, `IMAGE_SEARCH_ENGINE=basic`, mặc định), web `http://localhost:5173`. Muốn so với `clip`: khởi động lại backend với `IMAGE_SEARCH_ENGINE=clip` (cần mô hình và vector ảnh: `python -m app.cli rebuild-image-vectors --all`) và ghi kết quả vào cột riêng.
 - Mở từng file dưới đây trên điện thoại (độ sáng màn hình tối đa), hoặc in ra.
 - Trên web: bấm biểu tượng camera trong ô tìm kiếm → **Dùng webcam** → đưa ảnh vào khung, cách ~20–30 cm → **Chụp**. Sau mỗi lần: **Chụp lại**.
 - Ghi kết quả: **top-1** (ứng viên đầu tiên đúng), **in top-3** (đúng nhưng ở vị trí 2–3), **wrong** (có ứng viên nhưng không có sản phẩm đúng), **not found** (thông báo "Không tìm thấy…"). Ghi % độ giống của ứng viên đầu tiên (nếu có).
