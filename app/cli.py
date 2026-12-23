@@ -7,7 +7,13 @@ The password is typed at the prompt (not shown, not stored in shell history).
 writes the API description to docs/openapi.json.
 
     .venv\\Scripts\\python -m app.cli run-jobs
-runs the scheduled jobs once (they also run every minute inside the app when SCHEDULER_ENABLED=true)."""
+runs the scheduled jobs once (they also run every minute inside the app when SCHEDULER_ENABLED=true).
+
+    .venv\\Scripts\\python -m app.cli download-image-model
+fetches the image-search model (OpenCLIP ViT-B/32, image tower only, ~350 MB) into IMAGE_MODEL_DIR (default var/models).
+
+    .venv\\Scripts\\python -m app.cli rebuild-image-vectors [--all]
+computes VERSION_IMAGE.image_vector for the photos of approved versions (only the missing ones unless --all)."""
 
 import argparse
 import getpass
@@ -60,6 +66,33 @@ def export_openapi(path: Path = OPENAPI_PATH) -> Path:
     return path
 
 
+def download_image_model() -> None:
+    from app.integrations import image_embedding
+
+    print(f"Tải {image_embedding.MODEL_NAME} (MIT) từ {image_embedding.SOURCE_URL}")
+
+    def progress(done: int, total: int) -> None:
+        print(f"\r  {done / 2**20:6.0f} / {total / 2**20:.0f} MB", end="", flush=True)
+
+    try:
+        path = image_embedding.download_model(progress=progress)
+    except Exception as exc:  # network, disk or checksum problem: say so, the app keeps working at the basic level
+        sys.exit(f"\nKhông tải được mô hình: {exc}")
+    print(f"\nĐã lưu {path} (đã kiểm tra vector tham chiếu). Chạy tiếp: python -m app.cli rebuild-image-vectors")
+
+
+def rebuild_image_vectors(everything: bool) -> None:
+    from app.modules.imagesearch import vectors
+
+    with new_session() as s:
+        try:
+            done, failed = vectors.rebuild(s, everything)
+        except RuntimeError as exc:
+            sys.exit(str(exc))
+        s.commit()
+    print(f"Đã tính {done} vector ảnh" + (f", {failed} ảnh không đọc được (thiếu tệp?)" if failed else ""))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -70,7 +103,16 @@ def main() -> None:
     eo = sub.add_parser("export-openapi", help="Ghi mô tả API ra docs/openapi.json")
     eo.add_argument("--out", type=Path, default=OPENAPI_PATH)
     sub.add_parser("run-jobs", help="Chạy các job định kỳ một lần (hủy đơn ONLINE chưa thanh toán sau 30 phút)")
+    sub.add_parser("download-image-model", help="Tải mô hình tìm kiếm bằng ảnh (OpenCLIP ViT-B/32, ~350 MB) vào IMAGE_MODEL_DIR")
+    rv = sub.add_parser("rebuild-image-vectors", help="Tính lại image_vector cho ảnh của các phiên bản đã duyệt")
+    rv.add_argument("--all", action="store_true", help="tính lại cả những ảnh đã có vector")
     args = parser.parse_args()
+    if args.cmd == "download-image-model":
+        download_image_model()
+        return
+    if args.cmd == "rebuild-image-vectors":
+        rebuild_image_vectors(args.all)
+        return
     if args.cmd == "export-openapi":
         print(f"Đã ghi {export_openapi(args.out)}")
     elif args.cmd == "run-jobs":

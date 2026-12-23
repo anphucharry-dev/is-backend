@@ -313,7 +313,7 @@ def open_draft(session: Session, seller: Seller, product_id: int) -> schemas.Ver
                                        label_conflict=False))
     for img in session.scalars(select(VersionImage).where(VersionImage.version_id == latest.version_id)).all():
         copy = VersionImage(version_id=draft.version_id, face=img.face, file_url=img.file_url, ocr_text=img.ocr_text,
-                            image_vector=None, uploaded_at=img.uploaded_at)
+                            image_vector=img.image_vector, uploaded_at=img.uploaded_at)
         session.add(copy)
         session.flush()
         for f in session.scalars(select(OcrField).where(OcrField.image_id == img.image_id)).all():

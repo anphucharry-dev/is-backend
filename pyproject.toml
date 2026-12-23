@@ -19,6 +19,7 @@ dependencies = [
   "apscheduler>=3.10,<4",
   "pillow>=10",
   "zxing-cpp>=2.2",
+  "numpy>=1.26",  # image search: the image model runs in numpy (no torch)
 ]
 
 [project.optional-dependencies]

@@ -23208,6 +23208,7 @@
                 "type": "string",
                 "enum": [
                   "BARCODE",
+                  "VISUAL",
                   "TEXT",
                   "VISION"
                 ]
@@ -23240,6 +23241,14 @@
             "type": "integer",
             "title": "Total"
           },
+          "scores": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Scores",
+            "description": "VISUAL: độ giống của từng ứng viên (cosine + điểm chữ đọc được), cùng thứ tự với items; rỗng với các cách khớp khác."
+          },
           "detected_text": {
             "anyOf": [
               {
@@ -23270,7 +23279,7 @@
               }
             ],
             "title": "Engine Used",
-            "description": "Công cụ đã dùng: barcode, tesseract, vision hoặc none."
+            "description": "Công cụ đã dùng: barcode, clip+tesseract, tesseract, gemini hoặc none."
           }
         },
         "type": "object",

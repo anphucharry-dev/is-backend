@@ -13,6 +13,7 @@ from app.core import clock
 from app.core.errors import Conflict, NotFound
 from app.models import Category, Product, ProductVersion, Seller, VersionDecision
 from app.models.enums import ReviewStatus, SellingStatus, VersionDecisionType
+from app.modules.imagesearch import vectors
 from app.modules.products import rules, schemas
 from app.modules.products.service import lock_product, version_out
 from app.modules.sellers.schemas import CategoryRef
@@ -118,6 +119,8 @@ def decide(session: Session, actor: Actor, version_id: int, data: schemas.Versio
                    new={"review_status": "SUPERSEDED"}, reason=f"version {version.version_no} approved")
 
     version.review_status = _RESULT[data.decision].value
+    if data.decision == "APPROVE":
+        vectors.fill_version(session, version_id)  # image search vectors of its photos (no model: stay NULL)
     session.add(VersionDecision(version_id=version_id, staff_id=actor.id, decision_type=VersionDecisionType(data.decision).value,
                                 reason=data.reason, decided_at=clock.now()))
     session.flush()

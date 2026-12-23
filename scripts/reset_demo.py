@@ -4,7 +4,9 @@
 
 Steps: (1) drop and recreate the database named in DATABASE_URL, run docs/schema.sql and db/seed 01-03 and empty the
 upload folder; (2) create a moderator with `python -m app.cli create-staff` (the password is typed at that program's
-own prompt, never stored); (3) after you start the backend with DEMO_MODE=true, run scripts/load_demo_data.py.
+own prompt, never stored); (3) after you start the backend with DEMO_MODE=true, run scripts/load_demo_data.py;
+(4) compute the image-search vectors of the approved photos (`python -m app.cli rebuild-image-vectors`; skipped with
+a message when the image model is not downloaded).
 Passwords for the loader are taken from DEMO_* environment variables or typed at a prompt; they are passed to the
 loader's environment only and are never written anywhere. This deletes ALL data in the database: it asks you to type
 the database name first. The test database (name ending _test) is refused."""
@@ -79,7 +81,10 @@ def main() -> int:
         env["DEMO_BUYER_EMAIL"] = ask("Email người mua demo")
         env["DEMO_BUYER_PASSWORD"] = os.environ.get("DEMO_BUYER_PASSWORD") or getpass.getpass("Mật khẩu người mua demo (đặt mới): ")
     base = ask("Địa chỉ backend", "http://localhost:8000")
-    return subprocess.call([PYTHON, "-m", "scripts.load_demo_data", "--base-url", base], cwd=ROOT_DIR, env=env)
+    code = subprocess.call([PYTHON, "-m", "scripts.load_demo_data", "--base-url", base], cwd=ROOT_DIR, env=env)
+    # The backend already computes vectors when the moderator approves; this fills any it could not (no model then).
+    subprocess.call([PYTHON, "-m", "app.cli", "rebuild-image-vectors"], cwd=ROOT_DIR)
+    return code
 
 
 if __name__ == "__main__":

@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     vision_model: str = "gemini-2.5-flash"
     vision_timeout_seconds: float = Field(20.0, gt=0, le=120)
 
+    # Image search (app/integrations/image_embedding.py): "clip" = barcode -> visual similarity -> OCR re-rank,
+    # "basic" = barcode + OCR only. Without the model weights in image_model_dir, "clip" behaves like "basic".
+    image_search_engine: Literal["clip", "basic"] = "clip"
+    image_model_dir: Path = ROOT_DIR / "var" / "models"
+
     # Simulated payment gateway (app/integrations/payment.py): callbacks are signed with this secret.
     gateway_secret: str = "dev-only-gateway-secret"
     # /demo/* routes (simulated gateway result, shipment milestones) exist only when true.

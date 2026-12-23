@@ -20,6 +20,9 @@ htmlcov/
 
 # Uploaded documents and other runtime data
 var/
+# Image-search model weights (python -m app.cli download-image-model); never commit them
+var/models/
+*.safetensors
 
 # Editors / OS
 .vscode/

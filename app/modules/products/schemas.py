@@ -303,13 +303,15 @@ class CatalogPage(BaseModel):
 
 
 class ImageSearchOut(BaseModel):
-    matched_by: Literal["BARCODE", "TEXT", "VISION"] | None
+    matched_by: Literal["BARCODE", "VISUAL", "TEXT", "VISION"] | None
     message: str | None
     items: list[CatalogItem]
     total: int
+    scores: list[float] = Field(default_factory=list, description="VISUAL: độ giống của từng ứng viên (cosine + điểm chữ đọc được), "
+                                                                  "cùng thứ tự với items; rỗng với các cách khớp khác.")
     detected_text: str | None = Field(None, description="Chữ đọc được từ ảnh (tùy chọn, tương thích ngược).")
     detected_keywords: list[str] = Field(default_factory=list, description="Từ khóa nhận diện được từ bao bì/rau củ (tùy chọn).")
-    engine_used: str | None = Field(None, description="Công cụ đã dùng: barcode, tesseract, vision hoặc none.")
+    engine_used: str | None = Field(None, description="Công cụ đã dùng: barcode, clip+tesseract, tesseract, gemini hoặc none.")
 
 
 class VerifiedDocumentOut(BaseModel):

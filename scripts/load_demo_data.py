@@ -346,6 +346,8 @@ class Loader:
         self.out("  bỏ qua (đã có): " + (", ".join(f"{k} {v}" for k, v in s.skipped.items()) or "không có"))
         for note in s.notes:
             self.out(f"  ghi chú: {note}")
+        self.out("  tìm bằng ảnh: vector ảnh được backend tính khi duyệt phiên bản (cần mô hình, README 'Tìm bằng ảnh'); "
+                 "thiếu thì chạy: python -m app.cli rebuild-image-vectors")
         self.out(f"  lỗi: {len(s.failures)}")
         for f in s.failures:
             self.out(f"    - {f}")
