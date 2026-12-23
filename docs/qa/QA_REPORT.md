@@ -61,5 +61,5 @@ The API has these; the site has no page for them, so staff still use Swagger:
 - **Wrong kind of paper (TC09) and a declaration that differs from the label (TC18)** are not detected: the moderator has to read the file.
 - **`UNKNOWN` avoid items** can be submitted and approved. The filters stay safe: a product with an unknown item never passes a filter on that item, nor Vegan mode for eggs, milk and honey. That is the current rule.
 - **Label scan mistakes are sometimes confident**, for example "Ơặng Ty" for "Công ty" in capitals; the form asks the seller to check each suggestion.
-- **The buyer does not see the shop's answer to a complaint**: the buyer's API leaves it out. Whether they should is a decision for the owner.
+- **The buyer does not see the shop's answer to a complaint**: deliberate, the explanation is for Support (owner's decision, `docs/open-issues.md` #95).
 - A test case of mine was wrong, not the site: five cases shared one tax code, and a tax code belongs to one approved shop. They now have their own papers.

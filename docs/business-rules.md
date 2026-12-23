@@ -107,7 +107,7 @@ Each line is `FROM → TO : trigger (source)`. A change that is not listed here 
 - OCR never approves anything and never infers "vegan" from a photo; unreadable fields stay UNREADABLE/unknown (OCR_FIELD, Tab 9).
 
 ### DOCUMENT.check_status (§8, UC01)
-- UNCHECKED → VALID / INVALID : moderator check, source written in verify_source. VALID → EXPIRED : expiry_date passes (triggers AUTO_SUSPEND if it is a mandatory seller document).
+- UNCHECKED → VALID / INVALID : moderator check, source written in verify_source. A reason is required when a paper is marked INVALID ("Không hợp lệ"); it is kept in the audit log (AUDIT_LOG.reason) and shown to the seller (owner's decision 2026-12-24). VALID → EXPIRED : expiry_date passes (triggers AUTO_SUSPEND if it is a mandatory seller document).
 
 ### DELIVERY_QUOTE.status (UC12, §8)
 - AWAITING → QUOTED (fee set) / FAILED. QUOTED → EXPIRED after expires_at. A shop order needs a QUOTED, unexpired quote with the same buyer, address, seller and cart_signature.
