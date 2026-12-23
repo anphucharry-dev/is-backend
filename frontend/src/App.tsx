@@ -16,6 +16,7 @@ import { Account, NotFound } from './pages/Misc'
 import { OrderDetail } from './pages/OrderDetail'
 import { Orders } from './pages/Orders'
 import { Pay } from './pages/Pay'
+import { PhotoCredits } from './pages/PhotoCredits'
 import { ProductPage } from './pages/Product'
 import { Register } from './pages/Register'
 import { Search } from './pages/Search'
@@ -37,6 +38,7 @@ export function App() {
         <Route path="san-pham/:id" element={<ProductPage />} />
         <Route path="blog" element={<BlogList />} />
         <Route path="blog/:slug" element={<BlogDetail />} />
+        <Route path="nguon-anh" element={<PhotoCredits />} />
         <Route path="dang-nhap" element={<Login />} />
         <Route path="dang-ky" element={<Register />} />
         <Route element={<RequireBuyer />}>

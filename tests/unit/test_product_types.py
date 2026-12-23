@@ -45,7 +45,7 @@ def test_every_type_has_english_descriptions_and_the_eval_labels_use_known_types
 def test_the_eval_photos_are_not_catalogue_photos():
     import json
 
-    catalogue = {p["pexels_id"] for p in json.loads((ROOT / "docs" / "demo-data" / "product_photos.json").read_text("utf-8"))}
+    catalogue = {p.get("pexels_id") for p in json.loads((ROOT / "docs" / "demo-data" / "product_photos.json").read_text("utf-8"))}
     with (ROOT / "tests" / "fixtures" / "image_search_external" / "photos.csv").open(encoding="utf-8") as f:
         assert not {int(r["pexels_id"]) for r in csv.DictReader(f)} & catalogue
 

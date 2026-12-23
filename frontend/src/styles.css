@@ -259,6 +259,7 @@ button, input, select { font: inherit; color: inherit; }
 .footer { background: var(--green-dark); color: #cfe3d2; margin-top: 32px; }
 .footer-in { max-width: 1280px; margin: 0 auto; padding: 16px; display: flex; gap: 4px 24px; flex-wrap: wrap; }
 .footer-in strong { color: #fff; }
+.footer-in a { color: #fff; text-decoration: underline; }
 
 /* tablet */
 @media (max-width: 1100px) {

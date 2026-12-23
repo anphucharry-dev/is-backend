@@ -179,6 +179,7 @@ export function Layout() {
         <div className="footer-in">
           <strong>Sàn Chay</strong>
           <span>Dữ liệu mô phỏng: sản phẩm, cửa hàng và giấy tờ chỉ dùng để trình diễn, không phải hàng thật.</span>
+          <Link to="/nguon-anh">Nguồn ảnh</Link>
         </div>
       </footer>
       {camera && <ImageSearchDialog onClose={() => setCamera(false)} />}
