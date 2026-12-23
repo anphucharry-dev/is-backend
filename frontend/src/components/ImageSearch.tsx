@@ -1,16 +1,19 @@
 import { X } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api, messageOf } from '../api/client'
 import type { ImageSearchOut } from '../api/types'
 import { usePrefs } from '../auth/Prefs'
-import { ProductCard } from './ProductCard'
+import { vnd } from '../lib/format'
+import { CAMERA_CONSTRAINTS, candidatesOf } from '../lib/imageSearchView'
+import { ProductCard, ProductImage } from './ProductCard'
 
 /** Opens the photo-search dialog from anywhere under Layout. */
 export const ImageSearchCtx = createContext<() => void>(() => {})
 export const useImageSearch = () => useContext(ImageSearchCtx)
 
-const TAGS = { BARCODE: 'Khớp mã vạch', TEXT: 'Khớp chữ trên bao bì', VISION: 'Nhận diện từ ảnh' } as const
+const TAGS = { BARCODE: 'Khớp mã vạch', VISUAL: 'Giống ảnh sản phẩm', TEXT: 'Khớp chữ trên bao bì', VISION: 'Nhận diện từ ảnh' } as const
 
 /** A Vietnamese reason for a getUserMedia failure (DOMException name). */
 function cameraError(e: unknown): string {
@@ -22,7 +25,9 @@ function cameraError(e: unknown): string {
   return 'Không mở được camera. Hãy thử lại hoặc chọn ảnh có sẵn.'
 }
 
-/** FR-018: take or upload a photo of a pack; the backend reads its barcode, then its printed words. */
+/** FR-018: take or upload a photo of a pack. The backend reads its barcode, else compares its look with the approved
+ *  product photos and re-ranks the closest ones with the words it reads; look-alike results are offered as up to three
+ *  candidates ("Có phải sản phẩm này?") instead of jumping to one product. */
 export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
   const { diet, avoid } = usePrefs()
   const [preview, setPreview] = useState<string | null>(null)
@@ -33,6 +38,7 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
   const closed = useRef(false)
   const [camera, setCamera] = useState<'off' | 'starting' | 'on'>('off')
   const [cameraMsg, setCameraMsg] = useState<string | null>(null)
+  const [fromCamera, setFromCamera] = useState(false)
 
   function stopCamera() {
     stream.current?.getTracks().forEach((t) => t.stop())
@@ -75,7 +81,7 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
     }
     setCamera('starting')
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+      const s = await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS)
       if (closed.current) {
         s.getTracks().forEach((t) => t.stop()) // the dialog closed while the browser was asking
         return
@@ -102,7 +108,7 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
           return
         }
         stopCamera()
-        pick(new File([blob], 'webcam.jpg', { type: 'image/jpeg' }))
+        pick(new File([blob], 'webcam.jpg', { type: 'image/jpeg' }), true)
       },
       'image/jpeg',
       0.9,
@@ -115,11 +121,20 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
     onClose()
   }
 
-  function pick(file: File | undefined) {
+  function pick(file: File | undefined, camera = false) {
     if (!file) return
+    setFromCamera(camera)
     setPreview(URL.createObjectURL(file))
     search.mutate(file)
   }
+
+  function retake() {
+    search.reset()
+    setPreview(null)
+    startCamera()
+  }
+
+  const candidates = candidatesOf(search.data)
 
   return (
     <dialog ref={dialog} className="dialog" onClose={close} aria-labelledby="img-title">
@@ -136,8 +151,8 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
           {preview ? 'Chọn ảnh khác' : 'Chụp hoặc chọn ảnh'}
         </button>
         {camera === 'off' ? (
-          <button type="button" className="btn btn-ghost" onClick={startCamera} disabled={search.isPending}>
-            Dùng webcam
+          <button type="button" className="btn btn-ghost" onClick={preview && fromCamera ? retake : startCamera} disabled={search.isPending}>
+            {preview && fromCamera ? 'Chụp lại' : 'Dùng webcam'}
           </button>
         ) : (
           <button type="button" className="btn btn-ghost" onClick={stopCamera}>
@@ -182,7 +197,28 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
           <span className="muted">Thử chụp gần hơn, đủ sáng, hoặc tìm bằng tên sản phẩm.</span>
         </div>
       )}
-      {search.data && search.data.items.length > 0 && (
+      {candidates.length > 0 && (
+        <section className="candidates" aria-labelledby="cand-title">
+          <h3 id="cand-title">Có phải sản phẩm này?</h3>
+          <p className="muted">Các sản phẩm trông giống ảnh của bạn nhất. Không đúng? Bấm “{fromCamera ? 'Chụp lại' : 'Chọn ảnh khác'}” và chụp rõ nhãn hơn.</p>
+          <ol className="candidate-list">
+            {candidates.map(({ item, percent }) => (
+              <li key={item.product_id}>
+                <Link to={`/san-pham/${item.product_id}`} className="candidate" onClick={() => dialog.current?.close()}>
+                  <ProductImage item={item} />
+                  <span className="candidate-text">
+                    <b>{item.product_name}</b>
+                    <span className="muted">{item.shop.shop_name} · {item.pack_size}</span>
+                    <span className="price">{vnd(item.current_price)}</span>
+                  </span>
+                  {percent !== null && <span className="candidate-score" title="Độ giống với ảnh bạn chụp">{percent}%</span>}
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      {search.data && search.data.items.length > 0 && candidates.length === 0 && (
         <div className="grid grid-dialog" onClick={() => dialog.current?.close()}>
           {search.data.items.map((item) => (
             <ProductCard key={item.product_id} item={item} tag={search.data.matched_by ? TAGS[search.data.matched_by] : undefined} />

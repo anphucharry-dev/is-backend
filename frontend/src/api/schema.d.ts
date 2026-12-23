@@ -3260,13 +3260,18 @@ export interface components {
         /** ImageSearchOut */
         ImageSearchOut: {
             /** Matched By */
-            matched_by: ("BARCODE" | "TEXT" | "VISION") | null;
+            matched_by: ("BARCODE" | "VISUAL" | "TEXT" | "VISION") | null;
             /** Message */
             message: string | null;
             /** Items */
             items: components["schemas"]["CatalogItem"][];
             /** Total */
             total: number;
+            /**
+             * Scores
+             * @description VISUAL: độ giống của từng ứng viên (cosine + điểm chữ đọc được), cùng thứ tự với items; rỗng với các cách khớp khác.
+             */
+            scores?: number[];
             /**
              * Detected Text
              * @description Chữ đọc được từ ảnh (tùy chọn, tương thích ngược).
@@ -3279,7 +3284,7 @@ export interface components {
             detected_keywords?: string[];
             /**
              * Engine Used
-             * @description Công cụ đã dùng: barcode, tesseract, vision hoặc none.
+             * @description Công cụ đã dùng: barcode, clip+tesseract, tesseract, gemini hoặc none.
              */
             engine_used?: string | null;
         };
