@@ -302,7 +302,28 @@ Decided by Phuc on 2026-12-15; they close open-issues #5, #57, #58, #59.
 - **Switch.** `IMAGE_SEARCH_ENGINE=clip` (default) or `basic`. Missing or broken weights never stop the app: the model loads lazily on the first image search and, if it cannot, the search runs at the basic level (logged once).
 - **OCR for search photos.** The photo is levelled first (tilt found by a projection profile, ±16°), contrast-stretched and upscaled up to 2x, and read with Tesseract `--psm 11` (sparse text); the photo as sent is read too when that finds fewer than 3 words. The label OCR of UC02 (moderator hints) is unchanged.
 - **Webcam.** The web page asks the camera for 1280x720 (`ideal`, so a smaller camera still opens); at 640x480 a printed EAN-13 has ~1.5 px per bar and cannot be decoded.
-- **Measured** on `tests/fixtures/image_search_eval` (88 webcam-like shots of 30 demo products + 5 not on the marketplace): before 26.1% top-1, after the OCR fixes 64.8%, with visual similarity 94.3% (top-3 the same: every miss is "not found", never a wrong first answer); false matches 1 of 5 (an invented label in the demo design with a near-identical name). See README "Tìm bằng ảnh".
+- **Measured (synthetic, same-source)** on `tests/fixtures/image_search_eval` (88 webcam-like shots of 30 demo products + 5 not on the marketplace; every shot is a degraded copy of an image that is itself indexed, so this over-states accuracy): before 26.1% top-1, after the OCR fixes 64.8%, with visual similarity 94.3% (top-3 the same); false matches 1 of 5.
+- **Measured (leakage-free hold-out, 2026-12-23)** with `scripts/eval_image_search.py --holdout`: for each of the 40 buyable demo products (all have 2-3 approved photos: FRONT label, INGREDIENTS label, product photo) each photo in turn has its vector removed and is the query, as it is and as a webcam-like shot (234 queries); false matches = the FRONT label of a product removed from the catalogue (80 queries).
+
+  | engine | top-1 | top-3 | false matches | median latency |
+  |---|---|---|---|---|
+  | `clip` | 17.1% (40/234) | 17.1% | 85.0% (68/80) | 1241 ms |
+  | `basic` | 36.3% (85/234) | 43.6% (102/234) | 35.0% (28/80) | 1489 ms |
+
+  By photo: clean FRONT labels are found by their barcode in both engines (40/40). Webcam FRONT shots: `clip` 0/40, `basic` 37/40. INGREDIENTS and product photos: `clip` 0/154, `basic` 8/154. The cause is the demo labels: all 40 share one design, so a FRONT label is ~0.66 similar to every other product's FRONT label. With its own FRONT vector gone, the right product drops out of the visual top 5, which the OCR re-rank never sees, and a look-alike label is offered. The same design is why a removed product's label is "found" as another product. So with this catalogue the visual step only helps when the product's own FRONT photo is indexed: the realistic case (seller uploads the FRONT, buyer photographs the same FRONT) is between the two tables, and only the manual webcam test (`docs/image-search-manual-test.md`) measures it.
+- **Thresholds ±0.05** (`--sweep`; VISUAL_ACCEPT 0.62, VISUAL_FLOOR 0.50, both set on the synthetic set):
+
+  | ACCEPT | FLOOR | synthetic top-1 | synthetic false | hold-out top-1 | hold-out false |
+  |---|---|---|---|---|---|
+  | 0.62 | 0.50 | 94.3% | 1/5 | 17.1% | 85.0% |
+  | 0.57 | 0.50 | 96.6% | 3/5 | 17.1% | 95.0% |
+  | 0.67 | 0.50 | 90.9% | 1/5 | 18.4% | 72.5% |
+  | 0.62 | 0.45 | 94.3% | 1/5 | 17.9% | 87.5% |
+  | 0.62 | 0.55 | 93.2% | 1/5 | 17.1% | 82.5% |
+
+  Top-3 equals top-1 in every row. FLOOR barely matters. ACCEPT trades accuracy against false matches, and no setting in this range fixes the hold-out result.
+- **RAM (measured).** Backend process memory before vs after the first image search (Windows, `Get-Process`): `clip` +380 MB private (+357 MB working set), `basic` +11 MB. Weights are 351 MB float32; the encoder keeps only its own copies, so the file buffer is freed after loading (before that fix: +715 MB).
+- **Offline.** Once `download-image-model` has run, start-up and search open no network connection (model from `var/models/`, Tesseract and barcode reader local, vectors in MySQL). The optional Vision API step runs only with `VISION_PROVIDER` + `VISION_API_KEY` set. Checked by `test_with_the_model_downloaded_the_search_never_opens_a_network_connection`.
 
 ## Decisions 2026-12-22 (v3.4 extensions: PICKUP, blog, image search, OCR autofill)
 
