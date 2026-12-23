@@ -23208,7 +23208,6 @@
                 "type": "string",
                 "enum": [
                   "BARCODE",
-                  "VISUAL",
                   "TEXT",
                   "VISION"
                 ]
@@ -23217,7 +23216,8 @@
                 "type": "null"
               }
             ],
-            "title": "Matched By"
+            "title": "Matched By",
+            "description": "Cách tìm ra sản phẩm đúng (items); null nếu không có"
           },
           "message": {
             "anyOf": [
@@ -23228,26 +23228,28 @@
                 "type": "null"
               }
             ],
-            "title": "Message"
+            "title": "Message",
+            "description": "Chỉ có khi cả items và similar đều rỗng"
           },
           "items": {
             "items": {
               "$ref": "#/components/schemas/CatalogItem"
             },
             "type": "array",
-            "title": "Items"
+            "title": "Items",
+            "description": "Đúng sản phẩm này: khớp mã vạch hoặc chữ trên bao bì"
           },
           "total": {
             "type": "integer",
             "title": "Total"
           },
-          "scores": {
+          "similar": {
             "items": {
-              "type": "number"
+              "$ref": "#/components/schemas/SimilarItem"
             },
             "type": "array",
-            "title": "Scores",
-            "description": "VISUAL: độ giống của từng ứng viên (cosine + điểm chữ đọc được), cùng thứ tự với items; rỗng với các cách khớp khác."
+            "title": "Similar",
+            "description": "Sản phẩm tương tự (tối đa 8, giống nhất trước), không gồm sản phẩm đã có trong items"
           },
           "detected_text": {
             "anyOf": [
@@ -26408,6 +26410,24 @@
           "verified_complaints"
         ],
         "title": "ShopReport"
+      },
+      "SimilarItem": {
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/CatalogItem"
+          },
+          "similarity": {
+            "type": "number",
+            "title": "Similarity",
+            "description": "Độ giống 0-1 (ảnh sản phẩm + loại sản phẩm), đã vượt ngưỡng liên quan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item",
+          "similarity"
+        ],
+        "title": "SimilarItem"
       },
       "StaffComplaintOut": {
         "properties": {

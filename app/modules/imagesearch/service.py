@@ -1,49 +1,38 @@
-"""FR-018 image search (open issue #13): barcode -> visual similarity -> OCR re-rank.
+"""FR-018 image search (open issue #13): exact product + similar products (Shopee-style).
 
+Exact ("Đúng sản phẩm này", items / matched_by):
 1. A barcode readable in the photo is an exact match on the product barcode (matched_by BARCODE).
-2. IMAGE_SEARCH_ENGINE=clip with the model installed: the photo's vector (app/integrations/image_embedding.py) is
-   compared with VERSION_IMAGE.image_vector of every buyable product (cosine similarity, best photo per product)
-   and the 5 closest products are the candidates.
-3. The OCR text of the photo (levelled, sparse-text mode) re-ranks those candidates: a candidate whose name is read
-   in the photo moves up. Candidates are returned when the best one is visually close enough, or close enough and
-   confirmed by its name in the photo (matched_by VISUAL, best first, with their scores).
-4. Otherwise the OCR words are matched against every product name (matched_by TEXT), as at the basic level.
-5. Optional Vision API (VISION_PROVIDER=gemini, off by default; it sends the photo to Google), then "not found".
-Every step goes through catalog.search, so purchasability and the diet / avoid filters are those of the text search.
-IMAGE_SEARCH_ENGINE=basic, or no model weights, skips steps 2-3.
+2. Otherwise the OCR words of the photo (levelled, sparse-text mode) are matched against every product name
+   (matched_by TEXT).
+3. Optional Vision API (VISION_PROVIDER=gemini, off by default; it sends the photo to Google).
+Similar ("Sản phẩm tương tự", similar): IMAGE_SEARCH_ENGINE=clip with the model downloaded, up to 8 products whose
+product photos and type look like the photo, above a relevance floor, exact matches left out
+(app/modules/imagesearch/similar.py). Both lists can be filled at once; "not found" only when both are empty.
+Everything goes through catalog.search, so purchasability and the diet / avoid filters are those of the text search.
 """
 
 import difflib
 import io
 import re
 import unicodedata
-from dataclasses import dataclass
 
 import numpy as np
 import zxingcpp
 from PIL import Image, ImageOps, UnidentifiedImageError
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import Invalid
 from app.integrations import image_embedding, ocr, vision
-from app.models import ProductVersion, VersionImage
-from app.models.enums import ReviewStatus
+from app.modules.imagesearch.similar import similar_products
 from app.modules.products import catalog, schemas
 from app.shared.storage import IncomingFile
 
-NOT_FOUND_MESSAGE = "Không tìm thấy sản phẩm phù hợp với ảnh. Hãy thử chụp rõ nhãn hoặc mã vạch hơn."
+NOT_FOUND_MESSAGE = "Không tìm thấy sản phẩm tương tự. Hãy thử chụp rõ sản phẩm, nhãn hoặc mã vạch hơn."
 MAX_PIXELS = 30_000_000
 MATCH_SHARE = 0.6
 VISION_MATCH_SHARE = 0.4
 FUZZY_CUTOFF = 0.8
 SPARSE_TEXT = 11  # Tesseract --psm 11: find as much text as possible, in no particular order
-VISUAL_TOP = 5  # candidates kept from the visual step
-VISUAL_ACCEPT = 0.62  # cosine similarity at which the closest product is accepted on its look alone
-VISUAL_SURE = 0.72  # this close and SURE_MARGIN ahead: no OCR needed (saves ~1 s)
-SURE_MARGIN = 0.05
-VISUAL_FLOOR = 0.50  # below this nothing is offered, even with its name read in the photo
-TEXT_WEIGHT = 0.10  # how much a name read in the photo adds to a candidate's score
 SUFFIX = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
 
 
@@ -162,83 +151,6 @@ def _rank_items(items: list[schemas.CatalogItem], query_words: set[str], min_sha
     return [row[3] for row in sorted(scored, key=lambda r: r[:3])]
 
 
-@dataclass
-class Candidate:
-    item: schemas.CatalogItem
-    visual: float
-    text_share: float = 0.0
-    text_ok: bool = False
-
-    @property
-    def score(self) -> float:
-        return self.visual + (TEXT_WEIGHT * self.text_share if self.text_ok else 0.0)
-
-
-def visual_similarity(session: Session, embedder: image_embedding.Embedder, image: Image.Image,
-                      product_ids: list[int]) -> dict[int, float]:
-    """Cosine similarity between the photo and each product's closest approved photo. Products with no vector
-    yet are left out."""
-    if not product_ids:
-        return {}
-    rows = session.execute(
-        select(ProductVersion.product_id, VersionImage.image_vector)
-        .join(VersionImage, VersionImage.version_id == ProductVersion.version_id)
-        .where(ProductVersion.review_status == ReviewStatus.APPROVED.value, ProductVersion.product_id.in_(product_ids),
-               VersionImage.image_vector.is_not(None))).all()
-    stored = [(pid, image_embedding.from_bytes(blob)) for pid, blob in rows]
-    stored = [(pid, vec) for pid, vec in stored if vec is not None]
-    if not stored:
-        return {}
-    sims = np.stack([vec for _, vec in stored]) @ embedder.embed(image)
-    best: dict[int, float] = {}
-    for (pid, _), sim in zip(stored, sims.tolist(), strict=True):
-        best[pid] = max(best.get(pid, -1.0), sim)
-    return best
-
-
-def top_candidates(items: list[schemas.CatalogItem], similarity: dict[int, float]) -> list[Candidate]:
-    """The VISUAL_TOP closest products, best first."""
-    by_id = {item.product_id: item for item in items}
-    ranked = sorted(similarity, key=lambda pid: (-similarity[pid], pid))[:VISUAL_TOP]
-    return [Candidate(item=by_id[pid], visual=similarity[pid]) for pid in ranked]
-
-
-def rerank(candidates: list[Candidate], photo_words: set[str]) -> list[Candidate]:
-    """Candidates whose name is read in the photo (same rule as the TEXT step) move up."""
-    for c in candidates:
-        share, hits = name_score(c.item.product_name, photo_words) if photo_words else (0.0, 0)
-        c.text_share = share
-        c.text_ok = share >= MATCH_SHARE and hits >= min(2, max(1, len(_words(c.item.product_name))))
-    return sorted(candidates, key=lambda c: (-c.score, c.item.product_id))
-
-
-def lead(candidates: list[Candidate], top: Candidate) -> float:
-    """How much closer top is than the visually closest other candidate."""
-    others = [c.visual for c in candidates if c is not top]
-    return top.visual - max(others) if others else top.visual
-
-
-def sure(candidates: list[Candidate]) -> bool:
-    """The closest product is unmistakable: OCR could not change the answer."""
-    return bool(candidates) and candidates[0].visual >= VISUAL_SURE and lead(candidates, candidates[0]) >= SURE_MARGIN
-
-
-def confident(candidates: list[Candidate]) -> list[Candidate]:
-    """What to offer the buyer: nothing unless the best candidate is close enough and its name is read in the photo,
-    or visually close enough on its own. Then every candidate above VISUAL_FLOOR, best first."""
-    if not candidates:
-        return []
-    top = candidates[0]
-    if (top.text_ok and top.visual >= VISUAL_FLOOR) or top.visual >= VISUAL_ACCEPT:
-        return [c for c in candidates if c.visual >= VISUAL_FLOOR or c.text_ok]
-    return []
-
-
-def warm_up(session: Session) -> None:
-    """Load the image model now instead of on the first search (scripts, benchmarks)."""
-    image_embedding.get_embedder()
-
-
 def search(session: Session, file: IncomingFile, *, diet: str | None, avoid: list[int]) -> schemas.ImageSearchOut:
     catalog.check_avoid_items(session, avoid)
     image = _open(file)
@@ -254,82 +166,48 @@ def search(session: Session, file: IncomingFile, *, diet: str | None, avoid: lis
             buyable = filtered().items
         return buyable
 
-    # 1. Exact barcode match
+    exact, matched_by, detected_text, keywords, engine = _exact(file, image, filtered, all_buyable)
+    similar: list[schemas.SimilarItem] = []
+    embedder = image_embedding.get_embedder()
+    if embedder is not None:
+        similar = similar_products(session, embedder, image, all_buyable(), {i.product_id for i in exact})
+        engine = f"{embedder.name}+{engine}"
+    return schemas.ImageSearchOut(
+        matched_by=matched_by, message=None if exact or similar else NOT_FOUND_MESSAGE,
+        items=exact, total=len(exact), similar=similar,
+        detected_text=(detected_text or "")[:500] or None, detected_keywords=keywords, engine_used=engine,
+    )
+
+
+def _exact(file: IncomingFile, image: Image.Image, filtered, all_buyable):
+    """(items, matched_by, detected_text, keywords, engine) of the exact steps: barcode, OCR text, Vision API."""
     for code in barcodes(image):
         page = filtered(barcode=code)
         if page.items:
-            return schemas.ImageSearchOut(
-                matched_by="BARCODE", message=None, items=page.items, total=page.total,
-                detected_keywords=[code], engine_used="barcode",
-            )
+            return page.items, "BARCODE", None, [code], "barcode"
 
-    # 2. Visual similarity -> 3. OCR re-rank
-    embedder = image_embedding.get_embedder()
-    similarity = (visual_similarity(session, embedder, image, [i.product_id for i in all_buyable()])
-                  if embedder is not None else {})
-    candidates = top_candidates(all_buyable(), similarity)
-    if sure(candidates):
-        detected_text, ocr_engine = "", "skipped"
-    else:
-        detected_text, ocr_engine = _text_of(file, image)
+    detected_text, ocr_engine = _text_of(file, image)
     photo_words = set(_words(detected_text))
-    offered = confident(rerank(candidates, photo_words))
-    if offered:
-        return schemas.ImageSearchOut(
-            matched_by="VISUAL", message=None, items=[c.item for c in offered], total=len(offered),
-            scores=[round(c.score, 3) for c in offered],
-            detected_text=detected_text[:500] or None, detected_keywords=sorted(photo_words)[:12],
-            engine_used=embedder.name if ocr_engine == "skipped" else f"{embedder.name}+{ocr_engine}",
-        )
-
-    # 4. OCR text match over the whole catalogue (the basic level). A product the visual step could judge must
-    #    also look somewhat alike: a label in the shared design with a similar name is not enough.
+    keywords = sorted(photo_words)[:12]
     if photo_words:
-        pool = [i for i in all_buyable() if similarity.get(i.product_id, VISUAL_FLOOR) >= VISUAL_FLOOR]
-        items = _rank_items(pool, photo_words, MATCH_SHARE, 2)
+        items = _rank_items(all_buyable(), photo_words, MATCH_SHARE, 2)
         if items:
-            return schemas.ImageSearchOut(
-                matched_by="TEXT", message=None, items=items, total=len(items),
-                detected_text=detected_text[:500],
-                detected_keywords=sorted(photo_words)[:12],
-                engine_used=ocr_engine,
-            )
-    # 5. Optional Vision API fallback (packaged goods & fresh produce)
-    vis = vision.get_provider()
-    vis_result = vis.analyze(file.content, file.content_type)
+            return items, "TEXT", detected_text, keywords, ocr_engine
+
+    vis_result = vision.get_provider().analyze(file.content, file.content_type)
     if vis_result is not None:
+        text = vis_result.raw_text or vis_result.product_name or ""
         if vis_result.barcode:
             digits = re.sub(r"\D", "", vis_result.barcode)
             if 6 <= len(digits) <= 14:
                 page = filtered(barcode=digits)
                 if page.items:
-                    return schemas.ImageSearchOut(
-                        matched_by="BARCODE", message=None, items=page.items, total=page.total,
-                        detected_text=vis_result.raw_text[:500] or None,
-                        detected_keywords=vis_result.keywords,
-                        engine_used=vis_result.engine,
-                    )
+                    return page.items, "BARCODE", vis_result.raw_text, vis_result.keywords, vis_result.engine
         combined = " ".join(filter(None, [vis_result.product_name, *vis_result.keywords, vis_result.raw_text]))
         vis_words = set(_words(combined))
         if vis_words:
             items = _rank_items(all_buyable(), vis_words, VISION_MATCH_SHARE, 1)
             if items:
-                return schemas.ImageSearchOut(
-                    matched_by="VISION", message=None, items=items, total=len(items),
-                    detected_text=(vis_result.raw_text or vis_result.product_name or "")[:500] or None,
-                    detected_keywords=vis_result.keywords,
-                    engine_used=vis_result.engine,
-                )
-        return schemas.ImageSearchOut(
-            matched_by=None, message=NOT_FOUND_MESSAGE, items=[], total=0,
-            detected_text=(vis_result.raw_text or vis_result.product_name or "")[:500] or None,
-            detected_keywords=vis_result.keywords,
-            engine_used=vis_result.engine,
-        )
-
-    return schemas.ImageSearchOut(
-        matched_by=None, message=NOT_FOUND_MESSAGE, items=[], total=0,
-        detected_text=detected_text[:500] if detected_text else None,
-        detected_keywords=sorted(photo_words)[:12] if photo_words else [],
-        engine_used=ocr_engine,
-    )
+                return items, "VISION", text, vis_result.keywords, vis_result.engine
+        return [], None, text, vis_result.keywords, vis_result.engine
+    return [], None, detected_text, keywords, ocr_engine

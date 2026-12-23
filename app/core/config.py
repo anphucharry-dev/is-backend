@@ -40,10 +40,10 @@ class Settings(BaseSettings):
     vision_model: str = "gemini-2.5-flash"
     vision_timeout_seconds: float = Field(20.0, gt=0, le=120)
 
-    # Image search (app/integrations/image_embedding.py): "clip" = barcode -> visual similarity -> OCR re-rank,
-    # "basic" = barcode + OCR only. Without the model weights in image_model_dir, "clip" behaves like "basic".
-    # Default basic: on the leakage-free evaluation it beats clip (docs/business-rules.md, "Decisions 2026-12-23").
-    image_search_engine: Literal["clip", "basic"] = "basic"
+    # Image search (app/modules/imagesearch): "clip" = exact product (barcode / OCR) + similar products (CLIP, product
+    # photos and product types), "basic" = exact product only. Without the model in image_model_dir, "clip" acts as
+    # "basic". Evaluation: docs/business-rules.md, "Decisions 2026-12-23".
+    image_search_engine: Literal["clip", "basic"] = "clip"
     image_model_dir: Path = ROOT_DIR / "var" / "models"
 
     # Simulated payment gateway (app/integrations/payment.py): callbacks are signed with this secret.

@@ -302,13 +302,18 @@ class CatalogPage(BaseModel):
     page_size: int
 
 
+class SimilarItem(BaseModel):
+    item: CatalogItem
+    similarity: float = Field(description="Độ giống 0-1 (ảnh sản phẩm + loại sản phẩm), đã vượt ngưỡng liên quan")
+
+
 class ImageSearchOut(BaseModel):
-    matched_by: Literal["BARCODE", "VISUAL", "TEXT", "VISION"] | None
-    message: str | None
-    items: list[CatalogItem]
+    matched_by: Literal["BARCODE", "TEXT", "VISION"] | None = Field(description="Cách tìm ra sản phẩm đúng (items); null nếu không có")
+    message: str | None = Field(description="Chỉ có khi cả items và similar đều rỗng")
+    items: list[CatalogItem] = Field(description="Đúng sản phẩm này: khớp mã vạch hoặc chữ trên bao bì")
     total: int
-    scores: list[float] = Field(default_factory=list, description="VISUAL: độ giống của từng ứng viên (cosine + điểm chữ đọc được), "
-                                                                  "cùng thứ tự với items; rỗng với các cách khớp khác.")
+    similar: list[SimilarItem] = Field(default_factory=list, description="Sản phẩm tương tự (tối đa 8, giống nhất trước), "
+                                                                       "không gồm sản phẩm đã có trong items")
     detected_text: str | None = Field(None, description="Chữ đọc được từ ảnh (tùy chọn, tương thích ngược).")
     detected_keywords: list[str] = Field(default_factory=list, description="Từ khóa nhận diện được từ bao bì/rau củ (tùy chọn).")
     engine_used: str | None = Field(None, description="Công cụ đã dùng: barcode, clip+tesseract, tesseract, gemini hoặc none.")

@@ -78,20 +78,19 @@ def load_tensors(path: Path) -> dict[str, np.ndarray]:
     for name, meta in header.items():
         if name == "__metadata__":
             continue
-        if meta["dtype"] != "F32":
+        np_dtype = {"F32": "<f4", "F16": "<f2"}.get(meta["dtype"])
+        if np_dtype is None:
             raise ValueError(f"{name}: dtype {meta['dtype']} not supported")
         a, b = meta["data_offsets"]
-        tensors[name] = np.frombuffer(data, dtype="<f4", count=(b - a) // 4, offset=start + a).reshape(meta["shape"])
+        count = (b - a) // np.dtype(np_dtype).itemsize
+        tensor = np.frombuffer(data, dtype=np_dtype, count=count, offset=start + a).reshape(meta["shape"])
+        tensors[name] = tensor if np_dtype == "<f4" else tensor.astype(np.float32)
     return tensors
 
 
-def download_model(dest_dir: Path | None = None, progress: Callable[[int, int], None] | None = None) -> Path:
-    """Fetch only the image-tower tensors of the pinned file (HTTP range requests), write them as a small
-    safetensors file, then check the reference vector. Returns the path. Raises on any failure (nothing is kept)."""
-    dest_dir = Path(dest_dir or get_settings().image_model_dir)
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    target = dest_dir / MODEL_FILE
-
+def fetch_tensors(prefixes: tuple[str, ...], progress: Callable[[int, int], None] | None = None) -> dict[str, np.ndarray]:
+    """The F32 tensors whose names start with prefixes, read from the pinned file with HTTP range requests
+    (only those bytes are downloaded)."""
     def read(a: int, b: int) -> bytes:
         req = urllib.request.Request(SOURCE_URL, headers={"Range": f"bytes={a}-{b - 1}", "User-Agent": "is-backend-image-search"})
         with urllib.request.urlopen(req, timeout=60) as resp:
@@ -101,7 +100,7 @@ def download_model(dest_dir: Path | None = None, progress: Callable[[int, int], 
         return body
 
     header, data_start = _read_header(read)
-    wanted = {k: v for k, v in header.items() if k.startswith(_TENSOR_PREFIXES) and v.get("dtype") == "F32"}  # skips position_ids
+    wanted = {k: v for k, v in header.items() if k.startswith(prefixes) and v.get("dtype") == "F32"}  # skips position_ids
     lo = min(v["data_offsets"][0] for v in wanted.values())
     hi = max(v["data_offsets"][1] for v in wanted.values())
     chunks, step = [], 16 * 1024 * 1024
@@ -110,20 +109,37 @@ def download_model(dest_dir: Path | None = None, progress: Callable[[int, int], 
         if progress:
             progress(min(a + step, hi) - lo, hi - lo)
     blob = b"".join(chunks)
+    return {name: np.frombuffer(blob, dtype="<f4", count=(meta["data_offsets"][1] - meta["data_offsets"][0]) // 4,
+                                offset=meta["data_offsets"][0] - lo).reshape(meta["shape"])
+            for name, meta in wanted.items()}
+
+
+def write_safetensors(path: Path, tensors: dict[str, np.ndarray], dtype: str = "F32") -> None:
+    """A safetensors file of the tensors, stored as F32 or F16."""
+    np_dtype = {"F32": "<f4", "F16": "<f2"}[dtype]
     out_header, parts, offset = {"__metadata__": {"source": SOURCE_URL}}, [], 0
-    for name in sorted(wanted):
-        a, b = wanted[name]["data_offsets"]
-        parts.append(blob[a - lo:b - lo])
-        out_header[name] = {"dtype": wanted[name]["dtype"], "shape": wanted[name]["shape"], "data_offsets": [offset, offset + b - a]}
-        offset += b - a
+    for name in sorted(tensors):
+        data = np.ascontiguousarray(tensors[name], dtype=np_dtype).tobytes()
+        out_header[name] = {"dtype": dtype, "shape": list(tensors[name].shape), "data_offsets": [offset, offset + len(data)]}
+        parts.append(data)
+        offset += len(data)
     header_bytes = json.dumps(out_header).encode()
     header_bytes += b" " * (-len(header_bytes) % 8)
-    tmp = target.with_suffix(".part")
-    with tmp.open("wb") as f:
+    with path.open("wb") as f:
         f.write(struct.pack("<Q", len(header_bytes)))
         f.write(header_bytes)
-        for p in parts:
-            f.write(p)
+        for part in parts:
+            f.write(part)
+
+
+def download_model(dest_dir: Path | None = None, progress: Callable[[int, int], None] | None = None) -> Path:
+    """Fetch only the image-tower tensors of the pinned file, write them as a small safetensors file, then check the
+    reference vector. Returns the path. Raises on any failure (nothing is kept)."""
+    dest_dir = Path(dest_dir or get_settings().image_model_dir)
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    target = dest_dir / MODEL_FILE
+    tmp = target.with_suffix(".part")
+    write_safetensors(tmp, fetch_tensors(_TENSOR_PREFIXES, progress))
     try:
         check_reference(ClipImageEncoder(tmp))
     except Exception:

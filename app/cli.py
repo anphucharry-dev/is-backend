@@ -10,7 +10,8 @@ writes the API description to docs/openapi.json.
 runs the scheduled jobs once (they also run every minute inside the app when SCHEDULER_ENABLED=true).
 
     .venv\\Scripts\\python -m app.cli download-image-model
-fetches the image-search model (OpenCLIP ViT-B/32, image tower only, ~350 MB) into IMAGE_MODEL_DIR (default var/models).
+fetches the image-search model (OpenCLIP ViT-B/32: image tower ~350 MB, text tower ~127 MB + tokenizer) into
+IMAGE_MODEL_DIR (default var/models) and computes the product-type text vectors.
 
     .venv\\Scripts\\python -m app.cli rebuild-image-vectors [--all]
 computes VERSION_IMAGE.image_vector for the photos of approved versions (only the missing ones unless --all)."""
@@ -67,7 +68,8 @@ def export_openapi(path: Path = OPENAPI_PATH) -> Path:
 
 
 def download_image_model() -> None:
-    from app.integrations import image_embedding
+    from app.integrations import clip_text, image_embedding
+    from app.modules.imagesearch import similar
 
     print(f"Tải {image_embedding.MODEL_NAME} (MIT) từ {image_embedding.SOURCE_URL}")
 
@@ -76,9 +78,14 @@ def download_image_model() -> None:
 
     try:
         path = image_embedding.download_model(progress=progress)
+        print(f"\nĐã lưu {path} (đã kiểm tra vector tham chiếu).")
+        print("Tải phần văn bản (text tower + tokenizer) để so ảnh với loại sản phẩm")
+        text_path = clip_text.download(progress=progress)
+        print(f"\nĐã lưu {text_path} (đã kiểm tra vector tham chiếu).")
+        similar.type_vectors()  # computed once, cached next to the model
     except Exception as exc:  # network, disk or checksum problem: say so, the app keeps working at the basic level
         sys.exit(f"\nKhông tải được mô hình: {exc}")
-    print(f"\nĐã lưu {path} (đã kiểm tra vector tham chiếu). Chạy tiếp: python -m app.cli rebuild-image-vectors")
+    print("Chạy tiếp: python -m app.cli rebuild-image-vectors")
 
 
 def rebuild_image_vectors(everything: bool) -> None:

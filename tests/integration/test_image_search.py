@@ -81,7 +81,7 @@ def test_nothing_found_is_an_empty_list_with_the_message(client, session, fake_o
     assert isinstance(NOT_FOUND_MESSAGE, str) and NOT_FOUND_MESSAGE.strip() and "Không" in NOT_FOUND_MESSAGE
     shop(client, session, fake_ocr)
     body = by_image(client, FRONT_01).json()  # the fake OCR reads nothing from this photo
-    assert body == {"matched_by": None, "message": NOT_FOUND_MESSAGE, "items": [], "total": 0, "scores": [],
+    assert body == {"matched_by": None, "message": NOT_FOUND_MESSAGE, "items": [], "total": 0, "similar": [],
                     "detected_text": None, "detected_keywords": [], "engine_used": "fake"}
     photo, _ = barcode_png("200000000987")  # a code no product has, and no readable text
     assert by_image(client, photo).json()["message"] == NOT_FOUND_MESSAGE
