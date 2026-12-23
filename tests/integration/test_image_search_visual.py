@@ -194,3 +194,42 @@ def test_the_real_model_recognises_a_webcam_shot_of_a_demo_label():
     stored = {key: encoder.embed(Image.open(LABELS / f"{key}_front.png")) for key in ("p01", "p02", "p03", "p04")}
     q = encoder.embed(shot)
     assert max(stored, key=lambda k: float(stored[k] @ q)) == "p03"
+
+
+def test_with_the_model_downloaded_the_search_never_opens_a_network_connection(client, fake_ocr, monkeypatch):
+    """Offline: loading the model and searching read only var/models and the database (loopback). Any other
+    connection, e.g. to huggingface.co, fails the test."""
+    import socket
+
+    from app.core.config import get_settings
+    from tests.integration.test_image_search import LABELS
+
+    _real_model()
+    real_connect = socket.socket.connect
+    outside: list[object] = []
+
+    def loopback_only(sock, address):
+        host = address[0] if isinstance(address, tuple) else address
+        if host not in ("127.0.0.1", "::1", "localhost"):
+            outside.append(address)
+            raise OSError(f"network blocked in this test: {address}")
+        return real_connect(sock, address)
+
+    def no_dns(host, *args, **kwargs):
+        if host not in ("127.0.0.1", "::1", "localhost"):
+            outside.append(host)
+            raise OSError(f"DNS blocked in this test: {host}")
+        return real_getaddrinfo(host, *args, **kwargs)
+
+    real_getaddrinfo = socket.getaddrinfo
+    monkeypatch.setattr(socket.socket, "connect", loopback_only)
+    monkeypatch.setattr(socket, "getaddrinfo", no_dns)
+    monkeypatch.setattr(get_settings(), "image_search_engine", "clip")
+    monkeypatch.setattr(image_embedding, "_loaded", None)
+    monkeypatch.setattr(image_embedding, "_failed_for", None)
+
+    assert isinstance(image_embedding.get_embedder(), image_embedding.ClipImageEncoder)
+    shot = (LABELS.parents[2] / "tests" / "fixtures" / "image_search_eval" / "p03_cam_label.jpg").read_bytes()
+    r = by_image(client, shot, "image/jpeg")
+    assert r.status_code == 200, r.text
+    assert outside == []

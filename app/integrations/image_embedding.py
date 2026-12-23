@@ -160,13 +160,22 @@ def pixels(image: Image.Image) -> np.ndarray:
     return (np.asarray(rgb, dtype=np.float32) / 255.0 - _MEAN) / _STD
 
 
+class _Copies(dict):
+    """tensors[name] as a copy that owns its memory (see ClipImageEncoder.__init__)."""
+    def __getitem__(self, name: str) -> np.ndarray:
+        return np.array(super().__getitem__(name), copy=True)
+
+
 class ClipImageEncoder:
     name = "clip"
 
     def __init__(self, path: Path):
-        t = load_tensors(path)
+        # Every kept array is a copy, so the file buffer (351 MB) is freed when __init__ ends: a view into it
+        # would keep the whole buffer alive next to the transposed copies (measured: ~700 MB instead of ~350 MB).
+        loaded = load_tensors(path)
+        t = _Copies(loaded)
         p = "vision_model."
-        self.patch = t[p + "embeddings.patch_embedding.weight"].reshape(_WIDTH, -1).T.copy()  # (3*32*32, 768)
+        self.patch = loaded[p + "embeddings.patch_embedding.weight"].reshape(_WIDTH, -1).T.copy()  # (3*32*32, 768)
         self.cls = t[p + "embeddings.class_embedding"]
         self.pos = t[p + "embeddings.position_embedding.weight"]
         self.pre = (t[p + "pre_layrnorm.weight"], t[p + "pre_layrnorm.bias"])
