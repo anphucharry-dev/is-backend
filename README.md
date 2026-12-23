@@ -38,6 +38,21 @@ Cài trên Windows:
 
 Các test khác không gọi Tesseract; chúng dùng bộ OCR giả (`tests/fakes.py`).
 
+## Tìm bằng ảnh (FR-018, #13)
+
+`POST /search/by-image` (nút camera trên web): (1) mã vạch trong ảnh khớp chính xác; (2) ảnh được so với ảnh của các sản phẩm đã duyệt bằng mô hình ảnh **OpenCLIP ViT-B/32** (LAION-2B, giấy phép MIT), lấy 5 sản phẩm giống nhất; (3) chữ đọc được bằng OCR xếp lại các ứng viên đó; (4) không đủ chắc chắn thì trả "Không tìm thấy… chụp rõ nhãn hơn". Web hiện tối đa 3 ứng viên "Có phải sản phẩm này?". Ảnh người dùng chụp không được lưu và không gửi đi đâu; mô hình chạy trên CPU bằng numpy (không cần torch).
+
+Cài mô hình (một lần, ~350 MB, chỉ phần xử lý ảnh, tải từ trang Hugging Face của tác giả, phiên bản cố định, có kiểm tra vector tham chiếu):
+```powershell
+.venv\Scripts\python -m pip install -e .
+.venv\Scripts\python -m app.cli download-image-model
+.venv\Scripts\python -m app.cli rebuild-image-vectors
+```
+- File mô hình nằm ở `var/models/` (đổi bằng `IMAGE_MODEL_DIR`), không bao giờ commit (đã có trong `.gitignore`). RAM thêm khoảng 400 MB khi đã nạp; ~0,1 s/ảnh trên CPU; cả lượt tìm (kể cả OCR khi cần) trung vị ~1,2 s.
+- Vector (`VERSION_IMAGE.image_vector`, 512 số float32 = 2048 byte) được tính khi moderator duyệt một phiên bản; `rebuild-image-vectors` tính các vector còn thiếu (thêm `--all` để tính lại tất cả), `scripts/reset_demo.py` tự chạy lệnh này sau khi nạp demo.
+- `IMAGE_SEARCH_ENGINE=clip` (mặc định) hoặc `basic` (chỉ mã vạch + OCR, như trước). Chưa tải mô hình hay file hỏng thì `clip` tự chạy như `basic`; backend vẫn khởi động bình thường. Mô hình được nạp một lần, lúc tìm bằng ảnh lần đầu.
+- Đo chất lượng: `.venv\Scripts\python scripts\eval_image_search.py` (bộ ảnh giả lập webcam ở `tests/fixtures/image_search_eval/`, tạo lại bằng `scripts/make_image_search_eval.py`; cần dữ liệu demo đã nạp). Thêm `--engine basic` để so sánh, `--details` để xem từng ảnh.
+
 ## Chạy
 
 ```powershell
@@ -122,3 +137,4 @@ Lộ trình 7 milestone (ghi trong `docs/business-rules.md`, mục "Decisions 20
 | M7 | UC17 Quản lý quyền và tiêu chí duyệt · UC18 Tạm ngừng/khôi phục quyền bán · UC10 Quản trị và báo cáo | job giấy tờ hết hạn | xong, 511 test pass + 2 skip (Tesseract chưa cài) (2026-12-15). Database cũ: chạy một lần `db/seed/03_m7_permissions.sql` (idempotent) |
 | FR-018 | Tìm sản phẩm bằng ảnh (mức cơ bản, #13) | `POST /search/by-image`: mã vạch trong ảnh khớp chính xác, nếu không thì OCR chữ trên bao bì so với tên sản phẩm; cùng bộ lọc với tìm bằng chữ | xong, 522 test pass, 0 skip (Tesseract có `vie`; nhãn demo mang mã vạch EAN-13 quét được) (2026-12-15) |
 | F1 | Giao diện duyệt hàng + nhãn "Đã bán", "Mới lên sàn", "Thuần chay" | `sold_count`, `is_new`, `is_vegan`, `sort=best_selling`; bộ nạp demo tạo đơn mẫu | xong, 550 test pass, 0 skip (2026-12-15) |
+| FR-018 v2 | Tìm bằng ảnh: mã vạch → độ giống hình ảnh → OCR xếp lại (#13) | OpenCLIP ViT-B/32 (MIT) chạy numpy trên CPU, vector lưu ở `VERSION_IMAGE.image_vector`, `IMAGE_SEARCH_ENGINE=clip\|basic`, 3 ứng viên "Có phải sản phẩm này?"; bộ ảnh đánh giá `tests/fixtures/image_search_eval`: top-1 26,1% → 94,3% | xong, 594 test pass, 0 skip (2026-12-23) |
