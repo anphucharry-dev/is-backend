@@ -40,13 +40,18 @@ Các test khác không gọi Tesseract; chúng dùng bộ OCR giả (`tests/fake
 
 ## Tìm bằng ảnh (FR-018, #13)
 
-`POST /search/by-image` (nút camera trên web): (1) mã vạch trong ảnh khớp chính xác; (2) ảnh được so với ảnh của các sản phẩm đã duyệt bằng mô hình ảnh **OpenCLIP ViT-B/32** (LAION-2B, giấy phép MIT), lấy 5 sản phẩm giống nhất; (3) chữ đọc được bằng OCR xếp lại các ứng viên đó; (4) không đủ chắc chắn thì trả "Không tìm thấy… chụp rõ nhãn hơn". Web hiện tối đa 3 ứng viên "Có phải sản phẩm này?". Ảnh người dùng chụp không được lưu và không gửi đi đâu; mô hình chạy trên CPU bằng numpy (không cần torch).
+`POST /search/by-image` (nút camera trên web) trả hai danh sách:
+- **"Đúng sản phẩm này"** (`items`, `matched_by`): mã vạch trong ảnh, hoặc chữ trên bao bì đọc bằng OCR (Tesseract), hoặc Vision API nếu đã bật.
+- **"Sản phẩm tương tự"** (`similar`, tối đa 8, kiểu Shopee): các sản phẩm trên sàn trông giống ảnh. Ảnh có thể là ảnh sản phẩm trên mạng, một món ăn hay một gói hàng.
+
+Cách tính độ giống: so ảnh với **ảnh sản phẩm** (mặt OTHER, không so với nhãn vì mọi nhãn demo cùng một mẫu thiết kế) và với mô tả tiếng Anh của **loại sản phẩm** ("a photo of soy sauce"…), bằng mô hình **OpenCLIP ViT-B/32** (LAION-2B, giấy phép MIT). Dưới ngưỡng 0,63 thì bỏ, nên ảnh xe hơi hay khuôn mặt không ra gì. Hai danh sách đều rỗng thì hiện "Không tìm thấy sản phẩm tương tự". Ảnh người dùng chụp không được lưu và không gửi đi đâu; mô hình chạy trên CPU bằng numpy (không cần torch).
+
+![Ảnh bánh quy: sản phẩm tương tự](docs/screenshots/image-search/tuong-tu-banh-quy-1440.png)
 
 **Ghi chú cho đồng đội — sau khi pull nhánh này** (một lần trên mỗi máy):
 ```powershell
 .venv\Scripts\python -m pip install -e ".[dev]"
 ```
-Mặc định `IMAGE_SEARCH_ENGINE=basic` không cần mô hình: chỉ cần lệnh trên. **Chỉ khi muốn dùng `clip`**: đặt `IMAGE_SEARCH_ENGINE=clip` trong `.env`, rồi
 ```powershell
 .venv\Scripts\python -m app.cli download-image-model
 ```
@@ -58,14 +63,13 @@ hoặc giữ dữ liệu và chỉ tính vector cho mọi ảnh đã duyệt:
 ```powershell
 .venv\Scripts\python -m app.cli rebuild-image-vectors --all
 ```
-`pip install` thêm numpy; `download-image-model` tải ~350 MB (chỉ phần xử lý ảnh, từ trang Hugging Face của tác giả, phiên bản cố định, có kiểm tra vector tham chiếu) vào `var/models/`. Với `basic`, `rebuild-image-vectors` chỉ báo chưa có mô hình và không làm gì.
+`download-image-model` tải vào `var/models/` (từ trang Hugging Face của tác giả, phiên bản cố định, có kiểm tra vector tham chiếu): phần xử lý ảnh ~350 MB, phần xử lý chữ ~127 MB (lưu float16) và bộ tách từ, rồi tính sẵn vector của các mô tả loại sản phẩm. Chưa tải mô hình thì tìm bằng ảnh vẫn chạy, chỉ có "Đúng sản phẩm này" (như `IMAGE_SEARCH_ENGINE=basic`).
 
 **Chạy offline:** sau khi đã tải mô hình, khởi động backend và tìm bằng ảnh không gọi mạng: mô hình đọc từ `var/models/`, OCR (Tesseract) và mã vạch chạy tại máy, vector nằm trong MySQL. Chỉ `download-image-model` dùng mạng, và bước dự phòng Vision API chỉ chạy khi đã đặt `VISION_PROVIDER` + `VISION_API_KEY` trong `.env` (mặc định tắt). Test `test_with_the_model_downloaded_the_search_never_opens_a_network_connection` chặn mọi kết nối ngoài loopback để kiểm tra điều này.
-- File mô hình nằm ở `var/models/` (đổi bằng `IMAGE_MODEL_DIR`), không bao giờ commit (đã có trong `.gitignore`). RAM đo được: tiến trình backend tăng ~380 MB (private bytes; working set +357 MB) sau lượt tìm bằng ảnh đầu tiên với `clip`, so với ~11 MB với `basic` (Windows, 2026-12-23); ~0,1 s/ảnh trên CPU; cả lượt tìm (kể cả OCR khi cần) trung vị ~1,2 s.
-- Vector (`VERSION_IMAGE.image_vector`, 512 số float32 = 2048 byte) được tính khi moderator duyệt một phiên bản; `rebuild-image-vectors` tính các vector còn thiếu (thêm `--all` để tính lại tất cả), `scripts/reset_demo.py` tự chạy lệnh này sau khi nạp demo.
-- `IMAGE_SEARCH_ENGINE=basic` (mặc định từ 2026-12-23: chỉ mã vạch + OCR; trong phép đo không rò rỉ nó tốt hơn `clip`) hoặc `clip` (tùy chọn, cần tải mô hình). Chưa tải mô hình hay file hỏng thì `clip` tự chạy như `basic`; backend vẫn khởi động bình thường. Mô hình được nạp một lần, lúc tìm bằng ảnh lần đầu.
-- Đo chất lượng: `.venv\Scripts\python scripts\eval_image_search.py` (bộ ảnh giả lập webcam ở `tests/fixtures/image_search_eval/`, tạo lại bằng `scripts/make_image_search_eval.py`; cần dữ liệu demo đã nạp). Thêm `--engine basic` để so sánh, `--details` để xem từng ảnh, `--holdout` cho phép đo không rò rỉ (bỏ vector của chính ảnh truy vấn), `--sweep` để thử ngưỡng ±0,05.
-- **Kết quả (2026-12-23).** Bộ ảnh giả lập (*synthetic, same-source*: ảnh truy vấn là bản sao đã làm mờ của ảnh đang được lập chỉ mục): `clip` 94,3% top-1, 1/5 nhận nhầm. Đo không rò rỉ (`--holdout`, 234 truy vấn + 80 sản phẩm không có trên sàn): `clip` 17,1% top-1, 85% nhận nhầm; `basic` 36,3% top-1, 35% nhận nhầm. Lý do: mọi nhãn demo dùng chung một mẫu thiết kế, nên khi ảnh mặt trước của chính sản phẩm không có trong chỉ mục, một nhãn trông giống sẽ thắng. Vì vậy mặc định là `basic`; thử nghiệm xếp lại hợp của ứng viên OCR và 5 ứng viên hình ảnh chỉ đạt 29,1% nên đã bỏ. Chi tiết và bảng ngưỡng ở `docs/business-rules.md`; đo bằng webcam thật ở `docs/image-search-manual-test.md`.
+- File mô hình nằm ở `var/models/` (đổi bằng `IMAGE_MODEL_DIR`), không bao giờ commit. RAM đo được: tiến trình backend tăng ~380 MB (private bytes) sau lượt tìm bằng ảnh đầu tiên; phần xử lý chữ chỉ nạp một lần để tính vector mô tả rồi giải phóng (Windows, 2026-12-23). Một lượt tìm (kể cả OCR) trung vị ~1,9 s.
+- Vector ảnh (`VERSION_IMAGE.image_vector`, 512 số float32 = 2048 byte) được tính khi moderator duyệt một phiên bản; `rebuild-image-vectors` tính các vector còn thiếu (thêm `--all` để tính lại tất cả), `scripts/reset_demo.py` tự chạy lệnh này sau khi nạp demo.
+- `IMAGE_SEARCH_ENGINE=clip` (mặc định: đúng sản phẩm + sản phẩm tương tự) hoặc `basic` (chỉ đúng sản phẩm). Loại sản phẩm lấy từ tên theo luật từ khóa trong `app/modules/imagesearch/product_types.py`.
+- **Đo chất lượng, không rò rỉ** (2026-12-23): 49 ảnh Pexels không thuộc danh mục (39 ảnh đồ ăn cùng loại với sản phẩm trên sàn + 10 ảnh không liên quan), danh sách và nhãn ở `tests/fixtures/image_search_external/photos.csv`, tải ảnh bằng `.venv\Scripts\python scripts\fetch_image_search_external.py` (ảnh không commit). Ngưỡng chọn trên nửa "tune", báo cáo trên nửa "test" (17 ảnh đồ ăn + 5 ảnh không liên quan): **hit@3 theo loại 100% (17/17)** (chỉ so ảnh: 64,7%), precision@3 60,8%, ảnh không liên quan không ra gì 5/5. Chạy lại: `.venv\Scripts\python scripts\eval_image_search.py --external` (thêm `--details` để xem từng ảnh). "Đúng sản phẩm này" đo riêng, chỉ khi thấy được bao bì: bộ ảnh giả lập nhãn (`tests/fixtures/image_search_eval/`, chạy script không tham số) 64,8% top-1. Chi tiết, bảng từng bước và giới hạn ở `docs/business-rules.md` ("FR-018 similar products").
 
 ## Chạy
 
@@ -152,3 +156,4 @@ Lộ trình 7 milestone (ghi trong `docs/business-rules.md`, mục "Decisions 20
 | FR-018 | Tìm sản phẩm bằng ảnh (mức cơ bản, #13) | `POST /search/by-image`: mã vạch trong ảnh khớp chính xác, nếu không thì OCR chữ trên bao bì so với tên sản phẩm; cùng bộ lọc với tìm bằng chữ | xong, 522 test pass, 0 skip (Tesseract có `vie`; nhãn demo mang mã vạch EAN-13 quét được) (2026-12-15) |
 | F1 | Giao diện duyệt hàng + nhãn "Đã bán", "Mới lên sàn", "Thuần chay" | `sold_count`, `is_new`, `is_vegan`, `sort=best_selling`; bộ nạp demo tạo đơn mẫu | xong, 550 test pass, 0 skip (2026-12-15) |
 | FR-018 v2 | Tìm bằng ảnh: mã vạch → độ giống hình ảnh → OCR xếp lại (#13) | OpenCLIP ViT-B/32 (MIT) chạy numpy trên CPU, vector lưu ở `VERSION_IMAGE.image_vector`, `IMAGE_SEARCH_ENGINE=clip\|basic`, 3 ứng viên "Có phải sản phẩm này?"; bộ ảnh giả lập (synthetic, same-source) top-1 26,1% → 94,3%; đo không rò rỉ (`--holdout`) `clip` 17,1%, `basic` 36,3% | xong, 595 test pass, 0 skip (2026-12-23) |
+| FR-018 tương tự | Tìm bằng ảnh kiểu Shopee: "Đúng sản phẩm này" (mã vạch / OCR) + tối đa 8 "Sản phẩm tương tự" (#13) | so với ảnh sản phẩm (không so nhãn) và mô tả loại sản phẩm bằng phần chữ của OpenCLIP (numpy), ngưỡng 0,63; 49 ảnh Pexels ngoài danh mục: hit@3 theo loại 64,7% → 100% (17/17), ảnh không liên quan 5/5 không ra gì; mặc định `IMAGE_SEARCH_ENGINE=clip` | xong, 616 test pass, 0 skip (2026-12-23) |
