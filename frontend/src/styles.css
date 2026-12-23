@@ -685,7 +685,7 @@ label.fulfill-tab { cursor: pointer; }
 .dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .webcam { display: grid; gap: 8px; justify-items: start; margin: 8px 0; }
 .webcam-video { width: 100%; max-height: 320px; background: #000; border-radius: var(--r-sm); object-fit: contain; }
-/* Image search v2: look-alike candidates ("CÃ³ pháº£i sáº£n pháº©m nÃ y?") */
+/* Image search: exact product ("Đúng sản phẩm này") and similar products ("Sản phẩm tương tự") */
 .candidates { margin-top: 12px; }
 .candidates h3 { margin: 0 0 4px; font-size: 1.05rem; }
 .candidate-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
@@ -697,3 +697,15 @@ label.fulfill-tab { cursor: pointer; }
 .candidate-text b { overflow-wrap: anywhere; }
 .candidate-text .price { font-weight: 700; }
 .candidate-score { font-weight: 700; font-variant-numeric: tabular-nums; padding: 2px 8px; border-radius: 999px; background: #e6f2e8; color: var(--green); }
+.similar { margin-top: 16px; }
+.similar h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.similar-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.sim-card { display: grid; gap: 2px; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-sm); color: inherit; text-decoration: none; background: #fff; height: 100%; align-content: start; }
+.sim-card:hover, .sim-card:focus-visible { border-color: currentColor; }
+.sim-card b { font-size: .9rem; line-height: 1.25; overflow-wrap: anywhere; }
+.sim-card .muted { font-size: .8rem; }
+.sim-card .price { font-weight: 700; }
+.sim-img { position: relative; display: block; margin-bottom: 4px; }
+.sim-img .pimg { width: 100%; aspect-ratio: 1; height: auto; border-radius: var(--r-sm); }
+.sim-score { position: absolute; top: 4px; right: 4px; font-weight: 700; font-size: .8rem; font-variant-numeric: tabular-nums; padding: 1px 7px; border-radius: 999px; background: #e6f2e8; color: var(--green); }
+@media (max-width: 640px) { .similar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

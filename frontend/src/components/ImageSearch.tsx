@@ -6,14 +6,14 @@ import { api, messageOf } from '../api/client'
 import type { ImageSearchOut } from '../api/types'
 import { usePrefs } from '../auth/Prefs'
 import { vnd } from '../lib/format'
-import { CAMERA_CONSTRAINTS, candidatesOf } from '../lib/imageSearchView'
-import { ProductCard, ProductImage } from './ProductCard'
+import { CAMERA_CONSTRAINTS, NOTHING_FOUND, viewOf } from '../lib/imageSearchView'
+import { ProductImage } from './ProductCard'
 
 /** Opens the photo-search dialog from anywhere under Layout. */
 export const ImageSearchCtx = createContext<() => void>(() => {})
 export const useImageSearch = () => useContext(ImageSearchCtx)
 
-const TAGS = { BARCODE: 'Khớp mã vạch', VISUAL: 'Giống ảnh sản phẩm', TEXT: 'Khớp chữ trên bao bì', VISION: 'Nhận diện từ ảnh' } as const
+const TAGS = { BARCODE: 'Khớp mã vạch', TEXT: 'Khớp chữ trên bao bì', VISION: 'Nhận diện từ ảnh' } as const
 
 /** A Vietnamese reason for a getUserMedia failure (DOMException name). */
 function cameraError(e: unknown): string {
@@ -25,9 +25,9 @@ function cameraError(e: unknown): string {
   return 'Không mở được camera. Hãy thử lại hoặc chọn ảnh có sẵn.'
 }
 
-/** FR-018: take or upload a photo of a pack. The backend reads its barcode, else compares its look with the approved
- *  product photos and re-ranks the closest ones with the words it reads; look-alike results are offered as up to three
- *  candidates ("Có phải sản phẩm này?") instead of jumping to one product. */
+/** FR-018: take or upload a photo (a pack, a dish, a product photo from the internet). The backend gives the exact
+ *  product when it can read the barcode or the label ("Đúng sản phẩm này"), and up to 8 products that look like the
+ *  photo ("Sản phẩm tương tự", Shopee-style), each with its similarity in %. */
 export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
   const { diet, avoid } = usePrefs()
   const [preview, setPreview] = useState<string | null>(null)
@@ -134,7 +134,7 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
     startCamera()
   }
 
-  const candidates = candidatesOf(search.data)
+  const view = viewOf(search.data)
 
   return (
     <dialog ref={dialog} className="dialog" onClose={close} aria-labelledby="img-title">
@@ -144,7 +144,7 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
           <X size={20} aria-hidden />
         </button>
       </div>
-      <p className="muted">Chụp mặt trước bao bì có mã vạch hoặc tên sản phẩm. Kết quả theo chế độ ăn và nguyên liệu bạn đang chọn.</p>
+      <p className="muted">Chụp hoặc chọn ảnh một sản phẩm, món ăn hay bao bì để xem sản phẩm tương tự trên sàn; thấy rõ mã vạch hoặc tên trên bao bì thì có thêm “Đúng sản phẩm này”. Kết quả theo chế độ ăn và nguyên liệu bạn đang chọn.</p>
       <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
       <div className="dialog-actions">
         <button type="button" className="btn btn-primary" onClick={() => { stopCamera(); input.current?.click() }} disabled={search.isPending}>
@@ -191,18 +191,17 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
           {messageOf(search.error)}
         </div>
       )}
-      {search.data && search.data.items.length === 0 && (
+      {search.data && view.empty && (
         <div className="state" role="status">
-          <strong>{search.data.message ?? 'Không tìm thấy'}</strong>
+          <strong>{NOTHING_FOUND}</strong>
           <span className="muted">Thử chụp gần hơn, đủ sáng, hoặc tìm bằng tên sản phẩm.</span>
         </div>
       )}
-      {candidates.length > 0 && (
-        <section className="candidates" aria-labelledby="cand-title">
-          <h3 id="cand-title">Có phải sản phẩm này?</h3>
-          <p className="muted">Các sản phẩm trông giống ảnh của bạn nhất. Không đúng? Bấm “{fromCamera ? 'Chụp lại' : 'Chọn ảnh khác'}” và chụp rõ nhãn hơn.</p>
+      {view.exact.length > 0 && (
+        <section className="candidates" aria-labelledby="exact-title">
+          <h3 id="exact-title">Đúng sản phẩm này</h3>
           <ol className="candidate-list">
-            {candidates.map(({ item, percent }) => (
+            {view.exact.map((item) => (
               <li key={item.product_id}>
                 <Link to={`/san-pham/${item.product_id}`} className="candidate" onClick={() => dialog.current?.close()}>
                   <ProductImage item={item} />
@@ -211,19 +210,32 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
                     <span className="muted">{item.shop.shop_name} · {item.pack_size}</span>
                     <span className="price">{vnd(item.current_price)}</span>
                   </span>
-                  {percent !== null && <span className="candidate-score" title="Độ giống với ảnh bạn chụp">{percent}%</span>}
+                  {search.data?.matched_by && <span className="candidate-score">{TAGS[search.data.matched_by]}</span>}
                 </Link>
               </li>
             ))}
           </ol>
         </section>
       )}
-      {search.data && search.data.items.length > 0 && candidates.length === 0 && (
-        <div className="grid grid-dialog" onClick={() => dialog.current?.close()}>
-          {search.data.items.map((item) => (
-            <ProductCard key={item.product_id} item={item} tag={search.data.matched_by ? TAGS[search.data.matched_by] : undefined} />
-          ))}
-        </div>
+      {view.similar.length > 0 && (
+        <section className="similar" aria-labelledby="similar-title">
+          <h3 id="similar-title">Sản phẩm tương tự</h3>
+          <ul className="similar-grid">
+            {view.similar.map(({ item, percent }) => (
+              <li key={item.product_id}>
+                <Link to={`/san-pham/${item.product_id}`} className="sim-card" onClick={() => dialog.current?.close()}>
+                  <span className="sim-img">
+                    <ProductImage item={item} />
+                    <span className="sim-score" title="Độ giống với ảnh của bạn">{percent}%</span>
+                  </span>
+                  <b>{item.product_name}</b>
+                  <span className="muted">{item.shop.shop_name}</span>
+                  <span className="price">{vnd(item.current_price)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </dialog>
   )

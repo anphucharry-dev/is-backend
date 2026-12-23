@@ -7,17 +7,20 @@ export const CAMERA_CONSTRAINTS: MediaStreamConstraints = {
   audio: false,
 }
 
-export const MAX_CANDIDATES = 3
+export const MAX_SIMILAR = 8
+export const NOTHING_FOUND = 'Không tìm thấy sản phẩm tương tự'
 
-export type Candidate = { item: CatalogItem; percent: number | null }
+export type Similar = { item: CatalogItem; percent: number }
+export type ImageSearchView = { exact: CatalogItem[]; similar: Similar[]; empty: boolean }
 
-/** VISUAL results are guesses: the closest products (at most 3), each with how alike it looks in %.
- *  Other kinds of match (barcode, label text) are exact and are shown as ordinary cards. */
-export function candidatesOf(data: ImageSearchOut | undefined): Candidate[] {
-  if (!data || data.matched_by !== 'VISUAL') return []
-  const scores = data.scores ?? []
-  return data.items.slice(0, MAX_CANDIDATES).map((item, i) => ({
-    item,
-    percent: typeof scores[i] === 'number' ? Math.round(Math.min(1, Math.max(0, scores[i])) * 100) : null,
-  }))
+/** What the photo search shows: the exact product(s) first ("Đúng sản phẩm này", barcode or label text), then up to
+ *  8 look-alike products ("Sản phẩm tương tự") with their similarity in %, never repeating an exact one. */
+export function viewOf(data: ImageSearchOut | undefined): ImageSearchView {
+  const exact = data?.items ?? []
+  const shown = new Set(exact.map((i) => i.product_id))
+  const similar = (data?.similar ?? [])
+    .filter((s) => !shown.has(s.item.product_id))
+    .slice(0, MAX_SIMILAR)
+    .map((s) => ({ item: s.item, percent: Math.round(Math.min(1, Math.max(0, s.similarity)) * 100) }))
+  return { exact, similar, empty: exact.length === 0 && similar.length === 0 }
 }

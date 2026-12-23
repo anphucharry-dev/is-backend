@@ -3259,19 +3259,28 @@ export interface components {
         };
         /** ImageSearchOut */
         ImageSearchOut: {
-            /** Matched By */
-            matched_by: ("BARCODE" | "VISUAL" | "TEXT" | "VISION") | null;
-            /** Message */
+            /**
+             * Matched By
+             * @description Cách tìm ra sản phẩm đúng (items); null nếu không có
+             */
+            matched_by: ("BARCODE" | "TEXT" | "VISION") | null;
+            /**
+             * Message
+             * @description Chỉ có khi cả items và similar đều rỗng
+             */
             message: string | null;
-            /** Items */
+            /**
+             * Items
+             * @description Đúng sản phẩm này: khớp mã vạch hoặc chữ trên bao bì
+             */
             items: components["schemas"]["CatalogItem"][];
             /** Total */
             total: number;
             /**
-             * Scores
-             * @description VISUAL: độ giống của từng ứng viên (cosine + điểm chữ đọc được), cùng thứ tự với items; rỗng với các cách khớp khác.
+             * Similar
+             * @description Sản phẩm tương tự (tối đa 8, giống nhất trước), không gồm sản phẩm đã có trong items
              */
-            scores?: number[];
+            similar?: components["schemas"]["SimilarItem"][];
             /**
              * Detected Text
              * @description Chữ đọc được từ ảnh (tùy chọn, tương thích ngược).
@@ -4455,6 +4464,15 @@ export interface components {
             seller_cancellation_rate: number | null;
             /** Verified Complaints */
             verified_complaints: number;
+        };
+        /** SimilarItem */
+        SimilarItem: {
+            item: components["schemas"]["CatalogItem"];
+            /**
+             * Similarity
+             * @description Độ giống 0-1 (ảnh sản phẩm + loại sản phẩm), đã vượt ngưỡng liên quan
+             */
+            similarity: number;
         };
         /** StaffComplaintOut */
         StaffComplaintOut: {

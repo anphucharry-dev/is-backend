@@ -1,26 +1,33 @@
 import { describe, expect, it } from 'vitest'
 import type { CatalogItem, ImageSearchOut } from '../api/types'
-import { CAMERA_CONSTRAINTS, candidatesOf } from './imageSearchView'
+import { CAMERA_CONSTRAINTS, viewOf } from './imageSearchView'
 
 const item = (id: number) => ({ product_id: id, product_name: `SP ${id}` }) as unknown as CatalogItem
-const result = (matched_by: ImageSearchOut['matched_by'], ids: number[], scores: number[] = []) =>
-  ({ matched_by, message: null, items: ids.map(item), total: ids.length, scores, detected_keywords: [] }) as ImageSearchOut
+const result = (matched_by: ImageSearchOut['matched_by'], exact: number[], similar: [number, number][] = []) =>
+  ({
+    matched_by, message: null, items: exact.map(item), total: exact.length,
+    similar: similar.map(([id, similarity]) => ({ item: item(id), similarity })), detected_keywords: [],
+  }) as ImageSearchOut
 
-describe('candidatesOf', () => {
-  it('keeps the three closest visual candidates with their similarity in percent', () => {
-    const c = candidatesOf(result('VISUAL', [4, 9, 2, 7], [0.812, 0.655, 0.51, 0.5]))
-    expect(c.map((x) => [x.item.product_id, x.percent])).toEqual([[4, 81], [9, 66], [2, 51]])
+describe('viewOf', () => {
+  it('shows the exact product first and the similar ones with their similarity in percent', () => {
+    const v = viewOf(result('TEXT', [4], [[9, 0.812], [2, 0.655]]))
+    expect(v.exact.map((i) => i.product_id)).toEqual([4])
+    expect(v.similar.map((s) => [s.item.product_id, s.percent])).toEqual([[9, 81], [2, 66]])
+    expect(v.empty).toBe(false)
   })
 
-  it('is empty for exact matches and for no result', () => {
-    expect(candidatesOf(result('BARCODE', [4]))).toEqual([])
-    expect(candidatesOf(result('TEXT', [4, 5]))).toEqual([])
-    expect(candidatesOf(result(null, []))).toEqual([])
-    expect(candidatesOf(undefined)).toEqual([])
+  it('never repeats an exact product among the similar ones, keeps at most 8 and clamps a score above 1', () => {
+    const many: [number, number][] = [[4, 0.9], ...Array.from({ length: 10 }, (_, i): [number, number] => [10 + i, 1.08 - i / 100])]
+    const v = viewOf(result('BARCODE', [4], many))
+    expect(v.similar.map((s) => s.item.product_id)).toEqual([10, 11, 12, 13, 14, 15, 16, 17])
+    expect(v.similar[0].percent).toBe(100)
   })
 
-  it('shows no percent when the backend sent no score, and clamps a score above 1', () => {
-    expect(candidatesOf(result('VISUAL', [4, 5], [1.08])).map((x) => x.percent)).toEqual([100, null])
+  it('similar products alone are a result; nothing at all is empty', () => {
+    expect(viewOf(result(null, [], [[3, 0.7]])).empty).toBe(false)
+    expect(viewOf(result(null, [])).empty).toBe(true)
+    expect(viewOf(undefined)).toEqual({ exact: [], similar: [], empty: true })
   })
 })
 
