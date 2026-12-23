@@ -20,6 +20,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from scripts import demo_documents
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "docs" / "demo-data"
 
@@ -33,7 +35,6 @@ def product_photos(data_dir: Path) -> dict[str, Path]:
     rows = json.loads(manifest.read_text(encoding="utf-8"))
     return {r["key"]: ROOT / r["file"] for r in rows if (ROOT / r["file"]).exists()}
 VN = timezone(timedelta(hours=7))
-PLACEHOLDER_PDF = "%PDF-1.4\n% DỮ LIỆU MÔ PHỎNG - tài liệu giả dùng cho demo, không có giá trị pháp lý\n".encode()
 SOURCE = "Dữ liệu mô phỏng (demo)"
 def recipe_markdown(post: dict) -> str:
     """Body of a demo recipe post (docs/demo-data/blog_posts.json). blog_post has no columns for time, tags or
@@ -107,16 +108,19 @@ class Loader:
         self.doc_types = {t["type_name"]: t for t in _ok(self.c.get("/document-types"), 200, "loại giấy tờ")}
         self.avoid = {a["item_name"]: a["avoid_item_id"] for a in _ok(self.c.get("/avoid-items"), 200, "nguyên liệu cần tránh")}
 
-    def _doc_fields(self, type_name: str, expiry_in_days: int | None = None) -> dict:
+    def _paper(self, type_name: str, key: str, expiry_in_days: int | None = None) -> tuple[dict, bytes]:
+        """The simulated paper of this seller or product (scripts/demo_documents.py) with dates counted from today,
+        and the form fields that say the same as the page."""
         t = self.doc_types[type_name]
         expiry = None
         if expiry_in_days is not None:
             expiry = self.today + timedelta(days=expiry_in_days)
         elif t["has_expiry"]:
             expiry = self.today + timedelta(days=365)
-        return {"doc_type_id": t["doc_type_id"], "document_no": "MP-DEMO", "issuer": "Cơ quan cấp (mô phỏng)",
-                "issue_date": (self.today - timedelta(days=60)).isoformat(),
-                "expiry_date": expiry.isoformat() if expiry else None, "review_due_date": None}
+        paper, pdf = demo_documents.pdf_for(type_name, key, self.today - timedelta(days=60), expiry)
+        return {"doc_type_id": t["doc_type_id"], "document_no": paper.number, "issuer": paper.issuer,
+                "issue_date": paper.issue_date.isoformat(),
+                "expiry_date": expiry.isoformat() if expiry else None, "review_due_date": None}, pdf
 
     def _check_valid(self, document_id: int) -> None:
         _ok(self.c.post(f"/staff/documents/{document_id}/check", headers=self.mod,
@@ -129,7 +133,8 @@ class Loader:
     # --- sellers (UC01) ------------------------------------------------------------------------
     def seller(self, s: dict) -> bool:
         """Register and review one seller. Returns True when the seller is ACTIVE."""
-        documents = [{**self._doc_fields(name, days), "file_index": i} for i, (name, days) in enumerate(s["documents"])]
+        papers = [self._paper(name, s["key"], days) for name, days in s["documents"]]
+        documents = [{**fields, "file_index": i} for i, (fields, _) in enumerate(papers)]
         data = {"account": {"shop_name": s["shop_name"], "email": s["email"], "password": self.seller_password,
                             "phone": s["phone"], "pickup_address": s["address"]},
                 "application": {"legal_name": s["legal_name"], "tax_code": s["tax_code"], "business_type": s["business_type"],
@@ -137,7 +142,7 @@ class Loader:
                                 "representative_id_no": s["representative_id_no"], "attp_exempt_basis": s["attp_exempt_basis"],
                                 "category_ids": [self.categories[n] for n in s["scopes"]]},
                 "documents": documents}
-        files = [("files", (f"{s['key']}-{i}.pdf", PLACEHOLDER_PDF, "application/pdf")) for i in range(len(documents))]
+        files = [("files", (f"{s['key']}-{i}.pdf", pdf, "application/pdf")) for i, (_, pdf) in enumerate(papers)]
         r = self.c.post("/sellers/register", data={"data": json.dumps(data)}, files=files or None)
         if r.status_code == 409:
             self.skipped["sellers"] += 1
@@ -159,9 +164,10 @@ class Loader:
         return s["target_status"] == "ACTIVE"
 
     # --- products (UC02, UC04) -----------------------------------------------------------------
-    def _product_doc(self, h, type_name: str) -> int:
-        r = self.c.post("/sellers/me/product-documents", headers=h, data={"data": json.dumps(self._doc_fields(type_name))},
-                        files={"file": ("giay-to-mo-phong.pdf", PLACEHOLDER_PDF, "application/pdf")})
+    def _product_doc(self, h, type_name: str, key: str) -> int:
+        fields, pdf = self._paper(type_name, key)
+        r = self.c.post("/sellers/me/product-documents", headers=h, data={"data": json.dumps(fields)},
+                        files={"file": (f"{key}-{demo_documents.SLUG[type_name]}.pdf", pdf, "application/pdf")})
         document_id = _ok(r, 201, f"tải giấy tờ {type_name}")["document_id"]
         self._check_valid(document_id)
         return document_id
@@ -194,7 +200,7 @@ class Loader:
             r = self.c.post(f"/sellers/me/versions/{version_id}/images", headers=h, data={"face": "OTHER"},
                             files={"file": (photo.name, photo.read_bytes(), "image/jpeg")})
             _ok(r, 201, f"ảnh sản phẩm {key}")
-        documents = [self._product_doc(h, name) for name in p["documents"]]
+        documents = [self._product_doc(h, name, key) for name in p["documents"]]
         self._link_and_submit(h, version_id, documents, key)
 
         expected = p["expected_review"]
@@ -204,7 +210,7 @@ class Loader:
         elif expected == "NEED_MORE":
             self._decide_version(version_id, "REQUEST_MORE", "Thiếu phiếu kết quả kiểm nghiệm")
             v2 = _ok(self.c.post(f"/sellers/me/products/{product_id}/versions", headers=h), 201, f"mở phiên bản 2 {key}")["version_id"]
-            documents.append(self._product_doc(h, "Phiếu kết quả kiểm nghiệm"))
+            documents.append(self._product_doc(h, "Phiếu kết quả kiểm nghiệm", key))
             self._link_and_submit(h, v2, documents, f"{key} v2")
             self._decide_version(v2, "APPROVE", "Đã bổ sung phiếu kiểm nghiệm")
             self.created["approved"] += 1
