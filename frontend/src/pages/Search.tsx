@@ -14,7 +14,7 @@ const PAGE_SIZE = 30
 
 export function Search() {
   const [params, setParams] = useSearchParams()
-  const q = params.get('q') ?? ''
+  const q = (params.get('q') ?? '').slice(0, 100)
   const category = params.get('danh-muc')
   const sort = params.get('sap-xep') ?? 'relevance'
   const page = Number(params.get('trang') ?? '1') || 1

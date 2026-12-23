@@ -33,6 +33,32 @@ export interface ParsedValidationErrors {
   unmappedMessages: string[]
 }
 
+/** The server checks fields with English sentences; this gives the usual ones in Vietnamese and leaves the others as they are. */
+export function vietnamese(message: string): string {
+  const rules: [RegExp, (n: string) => string][] = [
+    [/^String should have at most (\d+) characters?$/, (n) => `Tối đa ${n} ký tự.`],
+    [/^String should have at least 1 character$/, () => 'Không được để trống.'],
+    [/^String should have at least (\d+) characters?$/, (n) => `Ít nhất ${n} ký tự.`],
+    [/^String should match pattern .*\\d\{8,14\}/, () => 'Mã vạch gồm 8 đến 14 chữ số.'],
+    [/^String should match pattern .*\\d\{10\}/, () => 'Mã số thuế gồm 10 số, hoặc 10 số-3 số.'],
+    [/^String should match pattern .*\\d\{9\}\(/, () => 'Số CCCD/CMND gồm 9 hoặc 12 số.'],
+    [/^String should match pattern .*\+84/, () => 'Số điện thoại bắt đầu bằng 0 hoặc +84, sau đó 9 đến 10 số.'],
+    [/^String should match pattern/, () => 'Chưa đúng định dạng.'],
+    [/^value is not a valid email address/, () => 'Email chưa đúng định dạng.'],
+    [/^Field required$/, () => 'Bắt buộc nhập.'],
+    [/^Input should be a valid date/, () => 'Ngày chưa hợp lệ.'],
+    [/^Input should be a valid (?:integer|number)/, () => 'Cần nhập số.'],
+    [/^Input should be greater than or equal to (\d+)/, (n) => `Nhỏ nhất là ${n}.`],
+    [/^Input should be greater than (\d+)/, (n) => `Phải lớn hơn ${n}.`],
+    [/^List should have at least 1 item/, () => 'Chọn ít nhất một mục.'],
+  ]
+  for (const [pattern, text] of rules) {
+    const m = message.match(pattern)
+    if (m) return text(m[1] ?? '')
+  }
+  return message
+}
+
 /**
  * Extracts `{ field, message }` items from a 422 / VALIDATION_ERROR `ApiError`
  * into a `field -> message` map, supporting dot-prefixed paths and field aliases.
@@ -52,7 +78,7 @@ export function extractValidationErrors(
   for (const raw of error.details) {
     if (!raw || typeof raw !== 'object') continue
     const item = raw as ValidationDetail
-    const message = typeof item.message === 'string' ? item.message.trim() : ''
+    const message = vietnamese(typeof item.message === 'string' ? item.message.trim() : '')
     if (!message) continue
 
     const rawField = typeof item.field === 'string' ? item.field.trim() : ''

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { extractValidationErrors, messageOf } from '../api/client'
 import { useAvoidItems } from '../api/hooks'
 import type { LabelScanOut } from '../api/types'
 import { Field } from '../components/Field'
@@ -19,7 +20,7 @@ const STATES = ['PRESENT', 'MAY_CONTAIN', 'ABSENT', 'UNKNOWN']
 
 /** The declaration of one product version: label facts and, for every avoid item, whether the product has it.
  *  The label scan fills the empty fields with suggestions; the scanned photos are handed over with the saved values. */
-export function VersionForm({ initial, submitLabel, pending, error, onSubmit }: { initial: VersionValues; submitLabel: string; pending: boolean; error?: string; onSubmit: (v: VersionValues, photos: ScanPhotos) => void }) {
+export function VersionForm({ initial, submitLabel, pending, error, before, onSubmit }: { initial: VersionValues; submitLabel: string; pending: boolean; error?: unknown; before?: ReactNode; onSubmit: (v: VersionValues, photos: ScanPhotos) => void }) {
   const items = useAvoidItems()
   const [v, setV] = useState(initial)
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set())
@@ -50,6 +51,8 @@ export function VersionForm({ initial, submitLabel, pending, error, onSubmit }: 
     own(c.key)
     if (take) setV((s) => takeScanned(s, c))
   }
+  // A refused save names the field; a message about something outside this form is listed under it.
+  const { fieldErrors, unmappedMessages } = extractValidationErrors(error, { knownFields: Object.keys(blankVersion) })
   const hintOf = (key: string, usual?: string) => (suggested.has(key) ? 'Gợi ý từ nhãn, hãy kiểm tra.' : usual)
   const mark = (key: string) => (suggested.has(key) ? 'suggested' : undefined)
   return (
@@ -62,21 +65,22 @@ export function VersionForm({ initial, submitLabel, pending, error, onSubmit }: 
         onSubmit({ ...v, avoid_statuses: (items.data ?? []).map((i) => ({ avoid_item_id: i.avoid_item_id, status: stateOf(i.avoid_item_id) })) }, photos)
       }}
     >
-      <Field label="Tên sản phẩm" htmlFor="vf-name" hint={hintOf('product_name')}><input id="vf-name" className={mark('product_name')} value={v.product_name} onChange={set('product_name')} required maxLength={150} /></Field>
-      <Field label="Thương hiệu" htmlFor="vf-brand" hint={hintOf('brand')}><input id="vf-brand" className={mark('brand')} value={v.brand} onChange={set('brand')} maxLength={100} /></Field>
-      <Field label="Nhà sản xuất" htmlFor="vf-man" hint={hintOf('manufacturer')}><input id="vf-man" className={mark('manufacturer')} value={v.manufacturer} onChange={set('manufacturer')} required maxLength={150} /></Field>
-      <Field label="Xuất xứ" htmlFor="vf-origin" hint={hintOf('origin')}><input id="vf-origin" className={mark('origin')} value={v.origin} onChange={set('origin')} required maxLength={100} /></Field>
-      <Field label="Quy cách đóng gói" htmlFor="vf-pack" hint={hintOf('pack_size', 'Ví dụ: Chai 250 ml')}><input id="vf-pack" className={mark('pack_size')} value={v.pack_size} onChange={set('pack_size')} required maxLength={100} /></Field>
-      <Field label="Mã vạch (EAN)" htmlFor="vf-bar" hint={hintOf('barcode')}><input id="vf-bar" className={mark('barcode')} value={v.barcode} onChange={set('barcode')} inputMode="numeric" maxLength={14} /></Field>
-      <Field label="Loại chay" htmlFor="vf-diet" hint={hintOf('diet_type')}>
+      {before}
+      <Field label="Tên sản phẩm" htmlFor="vf-name" hint={hintOf('product_name')} error={fieldErrors.product_name}><input id="vf-name" className={mark('product_name')} value={v.product_name} onChange={set('product_name')} required maxLength={150} /></Field>
+      <Field label="Thương hiệu" htmlFor="vf-brand" hint={hintOf('brand')} error={fieldErrors.brand}><input id="vf-brand" className={mark('brand')} value={v.brand} onChange={set('brand')} maxLength={100} /></Field>
+      <Field label="Nhà sản xuất" htmlFor="vf-man" hint={hintOf('manufacturer')} error={fieldErrors.manufacturer}><input id="vf-man" className={mark('manufacturer')} value={v.manufacturer} onChange={set('manufacturer')} required maxLength={150} /></Field>
+      <Field label="Xuất xứ" htmlFor="vf-origin" hint={hintOf('origin')} error={fieldErrors.origin}><input id="vf-origin" className={mark('origin')} value={v.origin} onChange={set('origin')} required maxLength={100} /></Field>
+      <Field label="Quy cách đóng gói" htmlFor="vf-pack" hint={hintOf('pack_size', 'Ví dụ: Chai 250 ml')} error={fieldErrors.pack_size}><input id="vf-pack" className={mark('pack_size')} value={v.pack_size} onChange={set('pack_size')} required maxLength={50} /></Field>
+      <Field label="Mã vạch (EAN)" htmlFor="vf-bar" hint={hintOf('barcode')} error={fieldErrors.barcode}><input id="vf-bar" className={mark('barcode')} value={v.barcode} onChange={set('barcode')} inputMode="numeric" maxLength={14} /></Field>
+      <Field label="Loại chay" htmlFor="vf-diet" hint={hintOf('diet_type')} error={fieldErrors.diet_type}>
         <select id="vf-diet" className={mark('diet_type')} value={v.diet_type} onChange={set('diet_type')}>
           <option value="VEGETARIAN">Chay</option>
           <option value="VEGAN">Thuần chay (Vegan)</option>
         </select>
       </Field>
-      <Field label="Thành phần" htmlFor="vf-ing" hint={hintOf('ingredients_text', 'Chép đúng như trên nhãn.')}><textarea id="vf-ing" className={mark('ingredients_text')} value={v.ingredients_text} onChange={set('ingredients_text')} required rows={4} /></Field>
-      <Field label="Cảnh báo (nếu có)" htmlFor="vf-warn" hint={hintOf('warnings_text')}><textarea id="vf-warn" className={mark('warnings_text')} value={v.warnings_text} onChange={set('warnings_text')} rows={2} /></Field>
-      <Field label="Hướng dẫn bảo quản" htmlFor="vf-store" hint={hintOf('storage_instructions')}><textarea id="vf-store" className={mark('storage_instructions')} value={v.storage_instructions} onChange={set('storage_instructions')} required rows={2} /></Field>
+      <Field label="Thành phần" htmlFor="vf-ing" hint={hintOf('ingredients_text', 'Chép đúng như trên nhãn.')} error={fieldErrors.ingredients_text}><textarea id="vf-ing" className={mark('ingredients_text')} value={v.ingredients_text} onChange={set('ingredients_text')} required rows={4} /></Field>
+      <Field label="Cảnh báo (nếu có)" htmlFor="vf-warn" hint={hintOf('warnings_text')} error={fieldErrors.warnings_text}><textarea id="vf-warn" className={mark('warnings_text')} value={v.warnings_text} onChange={set('warnings_text')} maxLength={500} rows={2} /></Field>
+      <Field label="Hướng dẫn bảo quản" htmlFor="vf-store" hint={hintOf('storage_instructions')} error={fieldErrors.storage_instructions}><textarea id="vf-store" className={mark('storage_instructions')} value={v.storage_instructions} onChange={set('storage_instructions')} required maxLength={255} rows={2} /></Field>
       <fieldset className="panel">
         <legend>Khai báo thành phần cần tránh</legend>
         <p className="muted">Với mỗi mục, chọn sản phẩm có hay không. Chọn “Chưa rõ” nếu bạn chưa xác định được.</p>
@@ -92,7 +96,12 @@ export function VersionForm({ initial, submitLabel, pending, error, onSubmit }: 
           ))}
         </div>
       </fieldset>
-      {error && <p className="err" role="alert">{error}</p>}
+      {!!error && (
+        <div className="err" role="alert">
+          <p>{Object.keys(fieldErrors).length > 0 ? 'Chưa lưu được. Hãy sửa các ô được đánh dấu.' : messageOf(error)}</p>
+          {unmappedMessages.map((m) => <p key={m}>{m}</p>)}
+        </div>
+      )}
       <button type="submit" className="btn btn-primary" disabled={pending}>{pending ? 'Đang lưu…' : submitLabel}</button>
     </form>
     </>

@@ -66,6 +66,14 @@ class DocTypeRef(BaseModel):
     type_name: str
 
 
+class DocumentNeed(BaseModel):
+    """A mandatory paper that still blocks approval, and why."""
+    doc_type_id: int
+    type_name: str
+    state: Literal["NOT_SUBMITTED", "UNCHECKED", "INVALID", "EXPIRED"] = Field(
+        description="NOT_SUBMITTED chưa nộp, UNCHECKED chưa kiểm tra, INVALID không hợp lệ, EXPIRED hết hạn")
+
+
 class SubmissionOut(BaseModel):
     seller_id: int
     application_id: int
@@ -139,6 +147,7 @@ class DocumentOut(BaseModel):
     check_status: str
     checked_at: ApiDateTime | None
     verify_source: str | None
+    check_reason: str | None = Field(None, description="Lý do khi INVALID")
 
 
 # --- moderator side ---------------------------------------------------------------
@@ -157,9 +166,12 @@ class DecisionIn(BaseModel):
 class DocumentCheckIn(BaseModel):
     result: Literal["VALID", "INVALID"]
     verify_source: text(255) | None = None
+    reason: text(500) | None = Field(None, description="Bắt buộc khi INVALID; ghi vào nhật ký, người bán cũng thấy")
 
     @model_validator(mode="after")
     def _source_for_valid(self):
         if self.result == "VALID" and not self.verify_source:
             raise ValueError("verify_source is required when result is VALID (public register looked up)")
+        if self.result == "INVALID" and not self.reason:
+            raise ValueError("reason is required when result is INVALID")
         return self

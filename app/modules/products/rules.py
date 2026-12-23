@@ -130,6 +130,14 @@ def missing_docs_for_approval(session: Session, version_id: int, category_id: in
     return _missing_docs(session, version_id, category_id, today, [CheckStatus.VALID.value])
 
 
+def document_needs(session: Session, version_id: int, category_id: int, today: date) -> list[tuple[DocumentType, str]]:
+    """Mandatory papers of a version that block APPROVE, each with its state (seller_rules.need_state)."""
+    return [(t, seller_rules.need_state(list(session.scalars(
+        select(Document).join(VersionDocument, VersionDocument.document_id == Document.document_id)
+        .where(VersionDocument.version_id == version_id, Document.doc_type_id == t.doc_type_id))), today))
+        for t in missing_docs_for_approval(session, version_id, category_id, today)]
+
+
 def missing_avoid_items(session: Session, version_id: int) -> list[AvoidItem]:
     """Active mandatory AVOID_ITEMs the version has not declared (blocks submission, §8)."""
     declared = set(session.scalars(select(VersionAvoidStatus.avoid_item_id).where(VersionAvoidStatus.version_id == version_id)))

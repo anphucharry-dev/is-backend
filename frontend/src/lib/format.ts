@@ -18,6 +18,9 @@ export const when = (iso: string) => {
 /** dd/MM/yyyy; a bare date (no time) is read as a Vietnam calendar day. */
 export const day = (iso: string) => pick(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T00:00:00+07:00`) : new Date(iso)).d
 
+/** A bare date before today in Vietnam (a paper that has expired). */
+export const isPast = (iso: string | null | undefined) => !!iso && Date.parse(`${iso}T23:59:59+07:00`) < Date.now()
+
 /** Text with accents and case removed, to match item names such as "Hành" whatever the keyboard produced. */
 export const fold = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd').trim()
 

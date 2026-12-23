@@ -94,6 +94,7 @@ class OrderLineOut(BaseModel):
     product_name: str
     quantity: int
     unit_price: int
+    reviewed: bool = Field(False, description="Người mua đã đánh giá dòng hàng này")
 
 
 class PaymentOut(BaseModel):

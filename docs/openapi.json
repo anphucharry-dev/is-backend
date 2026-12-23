@@ -1286,7 +1286,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_DOCUMENT_TYPE`: Loại giấy tờ không tồn tại.\n- `WRONG_DOCUMENT_KIND`: Loại giấy tờ không đúng chỗ: giấy nhà bán nộp trong hồ sơ, giấy sản phẩm gắn vào phiên bản.\n- `EXPIRY_REQUIRED`: Loại giấy này cần ngày hết hạn.\n- `EXPIRY_BEFORE_ISSUE`: Ngày hết hạn trước ngày cấp.\n- `BAD_FILE_INDEX`: Không có tệp tương ứng với giấy tờ.\n- `UNKNOWN_CATEGORY`: Danh mục không tồn tại.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_DOCUMENT_TYPE`: Loại giấy tờ không tồn tại.\n- `WRONG_DOCUMENT_KIND`: Loại giấy tờ không đúng chỗ: giấy nhà bán nộp trong hồ sơ, giấy sản phẩm gắn vào phiên bản.\n- `EXPIRY_REQUIRED`: Loại giấy này cần ngày hết hạn.\n- `EXPIRY_BEFORE_ISSUE`: Ngày hết hạn trước ngày cấp.\n- `BAD_FILE_INDEX`: Không có tệp tương ứng với giấy tờ.\n- `UNKNOWN_CATEGORY`: Danh mục không tồn tại.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1357,11 +1357,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -1623,7 +1623,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_DOCUMENT_TYPE`: Loại giấy tờ không tồn tại.\n- `WRONG_DOCUMENT_KIND`: Loại giấy tờ không đúng chỗ: giấy nhà bán nộp trong hồ sơ, giấy sản phẩm gắn vào phiên bản.\n- `EXPIRY_REQUIRED`: Loại giấy này cần ngày hết hạn.\n- `EXPIRY_BEFORE_ISSUE`: Ngày hết hạn trước ngày cấp.\n- `BAD_FILE_INDEX`: Không có tệp tương ứng với giấy tờ.\n- `UNKNOWN_CATEGORY`: Danh mục không tồn tại.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_DOCUMENT_TYPE`: Loại giấy tờ không tồn tại.\n- `WRONG_DOCUMENT_KIND`: Loại giấy tờ không đúng chỗ: giấy nhà bán nộp trong hồ sơ, giấy sản phẩm gắn vào phiên bản.\n- `EXPIRY_REQUIRED`: Loại giấy này cần ngày hết hạn.\n- `EXPIRY_BEFORE_ISSUE`: Ngày hết hạn trước ngày cấp.\n- `BAD_FILE_INDEX`: Không có tệp tương ứng với giấy tờ.\n- `UNKNOWN_CATEGORY`: Danh mục không tồn tại.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1694,11 +1694,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -2323,7 +2323,7 @@
             }
           },
           "409": {
-            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `APPLICATION_NOT_PENDING`: Hồ sơ này không còn chờ xét; hãy mở vòng hồ sơ hiện tại.\n- `MISSING_MANDATORY_DOCUMENTS`: Nhà bán chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.\n- `TAX_CODE_TAKEN`: Mã số thuế đã thuộc về một nhà bán khác.",
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `APPLICATION_NOT_PENDING`: Hồ sơ này không còn chờ xét; hãy mở vòng hồ sơ hiện tại.\n- `MISSING_MANDATORY_DOCUMENTS`: Chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.\n- `TAX_CODE_TAKEN`: Mã số thuế đã thuộc về một nhà bán khác.",
             "content": {
               "application/json": {
                 "examples": {
@@ -2337,11 +2337,11 @@
                     }
                   },
                   "MISSING_MANDATORY_DOCUMENTS": {
-                    "summary": "Nhà bán chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.",
+                    "summary": "Chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.",
                     "value": {
                       "error": {
                         "code": "MISSING_MANDATORY_DOCUMENTS",
-                        "message": "Nhà bán chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn."
+                        "message": "Chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn."
                       }
                     }
                   },
@@ -4038,7 +4038,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "examples": {
@@ -4052,11 +4052,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -4359,7 +4359,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_DOCUMENT_TYPE`: Loại giấy tờ không tồn tại.\n- `WRONG_DOCUMENT_KIND`: Loại giấy tờ không đúng chỗ: giấy nhà bán nộp trong hồ sơ, giấy sản phẩm gắn vào phiên bản.\n- `EXPIRY_REQUIRED`: Loại giấy này cần ngày hết hạn.\n- `EXPIRY_BEFORE_ISSUE`: Ngày hết hạn trước ngày cấp.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_DOCUMENT_TYPE`: Loại giấy tờ không tồn tại.\n- `WRONG_DOCUMENT_KIND`: Loại giấy tờ không đúng chỗ: giấy nhà bán nộp trong hồ sơ, giấy sản phẩm gắn vào phiên bản.\n- `EXPIRY_REQUIRED`: Loại giấy này cần ngày hết hạn.\n- `EXPIRY_BEFORE_ISSUE`: Ngày hết hạn trước ngày cấp.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4412,11 +4412,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -5632,7 +5632,7 @@
             }
           },
           "409": {
-            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `VERSION_NOT_PENDING`: Phiên bản này không còn chờ duyệt; hãy mở phiên bản hiện tại.\n- `SELLER_NOT_ACTIVE`: Shop chưa được quyền bán (trạng thái khác ACTIVE).\n- `CATEGORY_NOT_GRANTED`: Danh mục của sản phẩm chưa được cấp trong phạm vi bán hiện tại của shop.\n- `MISSING_MANDATORY_DOCUMENTS`: Nhà bán chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.\n- `VEGAN_ANIMAL_PRESENT`: Sản phẩm khai thuần chay nhưng có nguyên liệu động vật ở trạng thái PRESENT.",
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `VERSION_NOT_PENDING`: Phiên bản này không còn chờ duyệt; hãy mở phiên bản hiện tại.\n- `SELLER_NOT_ACTIVE`: Shop chưa được quyền bán (trạng thái khác ACTIVE).\n- `CATEGORY_NOT_GRANTED`: Danh mục của sản phẩm chưa được cấp trong phạm vi bán hiện tại của shop.\n- `MISSING_MANDATORY_DOCUMENTS`: Chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.\n- `VEGAN_ANIMAL_PRESENT`: Sản phẩm khai thuần chay nhưng có nguyên liệu động vật ở trạng thái PRESENT.",
             "content": {
               "application/json": {
                 "examples": {
@@ -5664,11 +5664,11 @@
                     }
                   },
                   "MISSING_MANDATORY_DOCUMENTS": {
-                    "summary": "Nhà bán chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.",
+                    "summary": "Chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.",
                     "value": {
                       "error": {
                         "code": "MISSING_MANDATORY_DOCUMENTS",
-                        "message": "Nhà bán chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn."
+                        "message": "Chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn."
                       }
                     }
                   },
@@ -6263,7 +6263,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_AVOID_ITEM`: Nguyên liệu cần tránh không tồn tại hoặc đã ngừng dùng.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_AVOID_ITEM`: Nguyên liệu cần tránh không tồn tại hoặc đã ngừng dùng.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "examples": {
@@ -6286,11 +6286,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -9680,7 +9680,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9706,11 +9706,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -10034,7 +10034,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "examples": {
@@ -10057,11 +10057,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -10667,7 +10667,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "examples": {
@@ -10690,11 +10690,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -20433,7 +20433,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20450,11 +20450,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -20575,7 +20575,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.\n- `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.\n- `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20592,11 +20592,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -21008,6 +21008,13 @@
             },
             "type": "array",
             "title": "Missing Document Types"
+          },
+          "document_needs": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentNeed"
+            },
+            "type": "array",
+            "title": "Document Needs"
           }
         },
         "type": "object",
@@ -21027,7 +21034,8 @@
           "seller",
           "representative_id_no",
           "documents",
-          "missing_document_types"
+          "missing_document_types",
+          "document_needs"
         ],
         "title": "ApplicationDetail"
       },
@@ -23081,6 +23089,20 @@
               }
             ],
             "title": "Verify Source"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Bắt buộc khi INVALID; ghi vào nhật ký, người bán cũng thấy"
           }
         },
         "type": "object",
@@ -23088,6 +23110,37 @@
           "result"
         ],
         "title": "DocumentCheckIn"
+      },
+      "DocumentNeed": {
+        "properties": {
+          "doc_type_id": {
+            "type": "integer",
+            "title": "Doc Type Id"
+          },
+          "type_name": {
+            "type": "string",
+            "title": "Type Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "NOT_SUBMITTED",
+              "UNCHECKED",
+              "INVALID",
+              "EXPIRED"
+            ],
+            "title": "State",
+            "description": "NOT_SUBMITTED chưa nộp, UNCHECKED chưa kiểm tra, INVALID không hợp lệ, EXPIRED hết hạn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_type_id",
+          "type_name",
+          "state"
+        ],
+        "title": "DocumentNeed",
+        "description": "A mandatory paper that still blocks approval, and why."
       },
       "DocumentTypeEdit": {
         "properties": {
@@ -23993,6 +24046,12 @@
           "unit_price": {
             "type": "integer",
             "title": "Unit Price"
+          },
+          "reviewed": {
+            "type": "boolean",
+            "title": "Reviewed",
+            "description": "Người mua đã đánh giá dòng hàng này",
+            "default": false
           }
         },
         "type": "object",
@@ -25317,6 +25376,14 @@
               }
             ],
             "title": "Previous Approved Version Id"
+          },
+          "document_needs": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentNeed"
+            },
+            "type": "array",
+            "title": "Document Needs",
+            "description": "Giấy bắt buộc còn chặn duyệt, kèm tình trạng"
           }
         },
         "type": "object",
@@ -25348,7 +25415,8 @@
           "category",
           "current_price",
           "approval_blocks",
-          "previous_approved_version_id"
+          "previous_approved_version_id",
+          "document_needs"
         ],
         "title": "ReviewDetail"
       },
@@ -28124,6 +28192,18 @@
               }
             ],
             "title": "Verify Source"
+          },
+          "check_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check Reason",
+            "description": "Lý do khi INVALID"
           }
         },
         "type": "object",

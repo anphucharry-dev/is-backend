@@ -86,7 +86,11 @@ def test_every_file_named_in_the_test_cases_exists_and_every_form_value_is_writt
     for s in docs.HAND_SELLERS:
         assert all(s[k] in text for k in ("shop_name", "email", "phone", "legal_name", "tax_code", "representative_name",
                                           "representative_id_no", "address"))
-    assert len(re.findall(r"^\| TC\d\d ", text, re.M)) == 19
+    cases = re.findall(r"^\| (TC\d\d) ", text.split("## Các ca")[1], re.M)
+    assert cases == [f"TC{i:02d}" for i in range(1, 20)]
+    # A tax code belongs to one approved shop, so the shops these cases approve must all differ.
+    approved = [*docs.HAND_SELLERS, *docs.CASE_SELLERS]
+    assert len({s["tax_code"] for s in approved}) == len(approved) and all(s["tax_code"] in text for s in approved)
 
 
 def test_the_export_has_the_catalogue_photos_papers_and_no_secrets(tmp_path):

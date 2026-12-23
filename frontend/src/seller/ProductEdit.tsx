@@ -10,11 +10,11 @@ import { useToast } from '../components/Toast'
 import { day, vnd, when } from '../lib/format'
 import { checkStatus, decisionType, imageFace, purchaseBlock, reviewStatus } from '../lib/labels'
 import type { ScanPhotos } from './LabelScan'
+import { reusablePapers, versionStep } from '../lib/versionView'
 import { cleanVersion } from './Products'
 import { VersionForm, type VersionValues } from './VersionForm'
 
 const FACES = ['FRONT', 'INGREDIENTS', 'BARCODE', 'OTHER']
-const EDITABLE = ['DRAFT', 'NEED_MORE']
 
 function useRefresh(productId: number) {
   const queries = useQueryClient()
@@ -34,7 +34,7 @@ function Images({ version, onChange }: { version: VersionOut; onChange: () => vo
   const toast = useToast()
   const file = useRef<HTMLInputElement>(null)
   const [face, setFace] = useState('FRONT')
-  const editable = EDITABLE.includes(version.review_status)
+  const editable = versionStep(version.review_status).editable
   const add = useMutation({
     mutationFn: () => {
       const form = new FormData()
@@ -90,7 +90,7 @@ function Documents({ version, onChange }: { version: VersionOut; onChange: () =>
   const mine = useSellerQuery<SellerDocumentOut[]>(['documents'], '/sellers/me/documents')
   const file = useRef<HTMLInputElement>(null)
   const [f, setF] = useState({ doc_type_id: '', document_no: '', issuer: '', issue_date: '', expiry_date: '' })
-  const editable = EDITABLE.includes(version.review_status)
+  const editable = versionStep(version.review_status).editable
   const upload = useMutation({
     mutationFn: async () => {
       const form = new FormData()
@@ -117,7 +117,7 @@ function Documents({ version, onChange }: { version: VersionOut; onChange: () =>
   const attachedIds = version.documents.map((d) => d.document_id)
   const productTypeIds = new Set((types.data ?? []).map((t) => t.doc_type_id))
   // Papers the shop already uploaded for products (not the registration papers) and not yet on this version.
-  const reusable = (mine.data ?? []).filter((d) => productTypeIds.has(d.doc_type_id) && !d.application_id && !attachedIds.includes(d.document_id))
+  const reusable = reusablePapers(mine.data ?? [], attachedIds, productTypeIds, new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }))
   return (
     <section className="panel">
       <h2>Giấy tờ sản phẩm</h2>
@@ -135,7 +135,7 @@ function Documents({ version, onChange }: { version: VersionOut; onChange: () =>
         </div>
       )}
       {version.documents.length === 0 ? <p className="muted">Chưa gắn giấy tờ nào.</p> : (
-        <ul className="plain">{version.documents.map((d) => (<li key={d.document_id}>{d.type_name} · <span className="muted">{checkStatus(d.check_status)}{d.expiry_date ? ` · hết hạn ${day(d.expiry_date)}` : ''}</span>{editable && <> · <button type="button" className="linklike" disabled={attach.isPending} onClick={() => attach.mutate(attachedIds.filter((id) => id !== d.document_id))}>Gỡ khỏi phiên bản</button></>}</li>))}</ul>
+        <ul className="plain">{version.documents.map((d) => (<li key={d.document_id}>{d.type_name} · <span className="muted">{checkStatus(d.check_status)}{d.expiry_date ? ` · hết hạn ${day(d.expiry_date)}` : ''}</span>{d.check_reason && <span className="err"> · Lý do: {d.check_reason}</span>}{editable && <> · <button type="button" className="linklike" disabled={attach.isPending} onClick={() => attach.mutate(attachedIds.filter((id) => id !== d.document_id))}>Gỡ khỏi phiên bản</button></>}</li>))}</ul>
       )}
       {editable && reusable.length > 0 && (
         <div className="doc-block">
@@ -261,7 +261,8 @@ export function ProductEdit() {
   if (version.isError) return <ErrorState error={version.error} retry={() => version.refetch()} />
   const p = product.data!
   const v = version.data!
-  const editable = EDITABLE.includes(v.review_status)
+  const step = versionStep(v.review_status)
+  const editable = step.editable
   return (
     <div className="wrap narrow">
       <nav className="crumbs" aria-label="Đường dẫn"><Link to="/ban-hang/san-pham">Sản phẩm</Link><span aria-hidden>/</span><span aria-current="page">{v.product_name}</span></nav>
@@ -291,16 +292,16 @@ export function ProductEdit() {
       <section className="panel">
         <h2>Bản khai báo (phiên bản {v.version_no})</h2>
         {editable ? (
-          <VersionForm key={v.version_id + v.review_status} initial={toValues(v)} submitLabel="Lưu bản khai báo" pending={saveVersion.isPending} error={saveVersion.isError ? messageOf(saveVersion.error) : undefined} onSubmit={(v, photos) => saveVersion.mutate({ v, photos })} />
+          <VersionForm key={v.version_id + v.review_status} initial={toValues(v)} submitLabel="Lưu bản khai báo" pending={saveVersion.isPending} error={saveVersion.error} onSubmit={(v, photos) => saveVersion.mutate({ v, photos })} />
         ) : (
           <>
-            <p className="muted">Bản này đã nộp hoặc đã được duyệt nên không sửa được. Muốn đổi nội dung, tạo phiên bản mới.</p>
+            {step.note && <p className={v.review_status === 'NEED_MORE' ? 'flag flag-warn' : 'muted'}>{step.note}</p>}
             <dl className="facts wide">
               <dt>Thành phần</dt><dd>{v.ingredients_text}</dd>
               {v.avoid_statuses.map((a) => (<Fragment key={a.avoid_item_id}><dt>{a.item_name}</dt><dd>{a.status === 'PRESENT' ? 'Có' : a.status === 'MAY_CONTAIN' ? 'Có thể chứa' : a.status === 'ABSENT' ? 'Không có' : 'Chưa rõ'}</dd></Fragment>))}
             </dl>
-            {['APPROVED', 'REJECTED'].includes(v.review_status) && (
-              <button type="button" className="btn btn-primary" onClick={() => open.mutate()} disabled={open.isPending}>Tạo phiên bản mới</button>
+            {step.canOpenNew && (
+              <button type="button" className="btn btn-primary" onClick={() => open.mutate()} disabled={open.isPending}>{step.button}</button>
             )}
           </>
         )}

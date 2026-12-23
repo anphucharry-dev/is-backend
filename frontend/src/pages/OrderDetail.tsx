@@ -151,7 +151,8 @@ function ShopBlock({ shop, orderId, pickup }: { shop: ShopOrderOut; orderId: num
               {vnd(l.unit_price)} x {l.quantity}
             </span>
             <b>{vnd(l.unit_price * l.quantity)}</b>
-            {delivered && (
+            {delivered && l.reviewed && <span className="muted">Đã đánh giá</span>}
+            {delivered && !l.reviewed && (
               <button type="button" className="btn btn-ghost" onClick={() => setReviewing(reviewing === l.line_id ? null : l.line_id)}>
                 Đánh giá
               </button>

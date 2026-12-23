@@ -129,7 +129,7 @@ def search(session: Session, *, q: str | None, barcode: str | None, category_id:
         stmt = stmt.where(Product.category_id == category_id)
     if barcode:
         stmt = stmt.where(ProductVersion.barcode == barcode)
-    keyword = (q or "").strip()
+    keyword = " ".join((q or "").split())  # names are stored with single spaces
     if keyword:
         k = _like_escape(keyword)
         name, brand, maker = _ci(ProductVersion.product_name), _ci(ProductVersion.brand), _ci(ProductVersion.manufacturer)

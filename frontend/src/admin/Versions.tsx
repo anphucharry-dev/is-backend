@@ -5,7 +5,10 @@ import { messageOf } from '../api/client'
 import { errorMessages } from '../api/errorMessages'
 import { fetchImage, openFile, useStaffApi, useVersion, useVersionQueue } from '../api/staff'
 import { useAuth } from '../auth/AuthContext'
+import { DecisionForm, type Decision } from './DecisionForm'
 import { DocCheck } from './DocCheck'
+import { DocumentNeeds } from './DocumentNeeds'
+import { approveBlocked } from '../lib/reviewView'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
 import { vnd, when } from '../lib/format'
@@ -79,10 +82,9 @@ export function VersionDetail() {
   const queries = useQueryClient()
   const toast = useToast()
   const navigate = useNavigate()
-  const [decision, setDecision] = useState<'APPROVE' | 'REQUEST_MORE' | 'REJECT'>('APPROVE')
-  const [reason, setReason] = useState('')
+  const [decision, setDecision] = useState<Decision | null>(null)
   const decide = useMutation({
-    mutationFn: () => call(`/staff/product-versions/${id}/decision`, { method: 'POST', json: { decision, reason: reason.trim() } }),
+    mutationFn: (reason: string) => call(`/staff/product-versions/${id}/decision`, { method: 'POST', json: { decision, reason } }),
     onSuccess: () => {
       queries.invalidateQueries({ queryKey: ['staff'] })
       toast('Đã ghi quyết định.')
@@ -94,6 +96,9 @@ export function VersionDetail() {
   if (detail.isError) return <ErrorState error={detail.error} retry={() => detail.refetch()} />
   const v = detail.data!
   const pending = v.review_status === 'PENDING'
+  // The papers are listed with their own state; the other blocks (shop, category, vegan rule) keep their sentence.
+  const others = v.approval_blocks.filter((b) => b !== 'MISSING_MANDATORY_DOCUMENTS').map((b) => errorMessages[b] ?? b)
+  const blocked = [approveBlocked(v.document_needs), ...others].filter(Boolean).join(' ') || null
   return (
     <div className="wrap">
       <p><Link to="/admin/phien-ban-san-pham">← Danh sách phiên bản</Link></p>
@@ -153,14 +158,14 @@ export function VersionDetail() {
               <li key={d.document_id}>
                 {d.type_name} · {d.issuer} · {checkStatus(d.check_status)}{d.verify_source ? ` (${d.verify_source})` : ''}{' '}
                 <button type="button" className="linklike" onClick={() => openFile(`/documents/${d.document_id}/file`, staffToken).catch(() => toast('Không mở được tệp.', 'error'))}>Mở tệp</button>
-                {d.check_status === 'UNCHECKED' && <DocCheck documentId={d.document_id} />}
+                {d.check_reason && <span className="err">Lý do: {d.check_reason}</span>}
+                {d.check_status === 'UNCHECKED' && <DocCheck documentId={d.document_id} typeName={d.type_name} />}
               </li>
             ))}
           </ul>
         )}
-        {v.missing_document_types.length > 0 && <p className="flag flag-warn">Còn thiếu: {v.missing_document_types.map((t) => t.type_name).join(', ')}</p>}
+        {pending && <DocumentNeeds needs={v.document_needs} />}
       </section>
-      {v.approval_blocks.length > 0 && <p className="flag flag-warn">Chưa thể duyệt: {v.approval_blocks.map((b) => errorMessages[b] ?? b).join('; ')}</p>}
       {v.decisions.length > 0 && (
         <section className="panel">
           <h2>Quyết định trước đó</h2>
@@ -170,19 +175,7 @@ export function VersionDetail() {
         </section>
       )}
       {pending ? (
-        <form className="panel form" onSubmit={(e) => { e.preventDefault(); decide.mutate() }}>
-          <h2>Quyết định</h2>
-          <div className="decide" role="radiogroup" aria-label="Quyết định">
-            {([['APPROVE', 'Duyệt'], ['REQUEST_MORE', 'Cần bổ sung'], ['REJECT', 'Từ chối']] as const).map(([val, label]) => (
-              <label key={val} className={decision === val ? 'on' : ''}>
-                <input type="radio" name="decision" checked={decision === val} onChange={() => setDecision(val)} /> {label}
-              </label>
-            ))}
-          </div>
-          <label htmlFor="reason">Ghi chú gửi người bán (bắt buộc)</label>
-          <textarea id="reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} required />
-          <button type="submit" className="btn btn-primary" disabled={decide.isPending || reason.trim().length === 0}>Gửi quyết định</button>
-        </form>
+        <DecisionForm requestLabel="Cần bổ sung" blocked={blocked} pending={decide.isPending} decision={decision} onDecision={setDecision} onSubmit={(reason) => decide.mutate(reason)} />
       ) : (
         <p className="muted">Phiên bản này không còn ở trạng thái chờ duyệt.</p>
       )}

@@ -46,6 +46,20 @@ def test_one_review_per_line(demo_client, session, fake_ocr):
     assert r.status_code == 409 and r.json()["error"]["code"] == "REVIEW_EXISTS"
 
 
+def test_the_order_says_which_lines_are_reviewed(demo_client, session, fake_ocr):
+    """QA Q13: a reviewed line kept offering the review form."""
+    p = completed(demo_client, session, fake_ocr)
+
+    def reviewed():
+        orders = demo_client.get("/buyers/me/orders", headers=p["hb"]).json()
+        detail = demo_client.get(f"/buyers/me/orders/{orders[0]['order_id']}", headers=p["hb"]).json()
+        return {ln["line_id"]: ln["reviewed"] for so in detail["shop_orders"] for ln in so["lines"]}
+    assert set(reviewed().values()) == {False}
+    review(demo_client, p["hb"], p["line1"])
+    after = reviewed()
+    assert after.pop(p["line1"]) is True and True not in after.values()
+
+
 def test_rating_and_comment_are_validated(demo_client, session, fake_ocr):
     p = completed(demo_client, session, fake_ocr)
     for rating in (0, 6):

@@ -7,7 +7,7 @@ import { useAuth } from '../auth/AuthContext'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
 import { when } from '../lib/format'
-import { complaintStatus, evidenceBy, issueType, measureAction, measureStatus } from '../lib/labels'
+import { complaintStatus, evidenceBySeller, issueType, measureAction, measureStatus } from '../lib/labels'
 import type { SellerComplaintOut } from '../api/types'
 
 function Explain({ c }: { c: SellerComplaintOut }) {
@@ -55,7 +55,7 @@ export function ShopComplaints() {
             <p>{issueType(c.issue_type)} · đơn của cửa hàng #{c.shop_order_id} · {when(c.submitted_at)}</p>
             <p>{c.description}</p>
             {c.evidence.map((ev) => (
-              <p key={ev.evidence_id}><button type="button" className="linklike" onClick={() => openEvidence(ev.evidence_id, sellerToken).catch(() => toast('Không mở được tệp.', 'error'))}>Tệp #{ev.evidence_id}</button> <span className="muted">{evidenceBy(ev.submitted_by)}</span></p>
+              <p key={ev.evidence_id}><button type="button" className="linklike" onClick={() => openEvidence(ev.evidence_id, sellerToken).catch(() => toast('Không mở được tệp.', 'error'))}>Tệp #{ev.evidence_id}</button> <span className="muted">{evidenceBySeller(ev.submitted_by)}</span></p>
             ))}
             {c.seller_explanation && <p className="flag flag-warn">Giải trình của bạn: {c.seller_explanation}</p>}
             {c.status === 'AWAITING_SELLER' && !c.seller_explanation && <Explain c={c} />}

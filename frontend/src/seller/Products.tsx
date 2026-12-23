@@ -81,15 +81,19 @@ export function NewProduct() {
         <Empty title="Cửa hàng chưa được cấp ngành hàng nào">Sản phẩm chỉ thêm được trong ngành hàng đã được duyệt cho cửa hàng.</Empty>
       ) : (
         <div className="panel">
-          <Field label="Ngành hàng" htmlFor="np-cat">
-            <select id="np-cat" value={category} onChange={(e) => setCategory(e.target.value)} required>
-              <option value="">Chọn ngành hàng</option>
-              {cats.map((c) => (<option key={c.category_id} value={c.category_id}>{c.category_name}</option>))}
-            </select>
-          </Field>
-          <Field label="Giá bán (đồng)" htmlFor="np-price"><input id="np-price" type="number" min={1000} step={500} value={price} onChange={(e) => setPrice(e.target.value)} required /></Field>
-          <VersionForm initial={blankVersion} submitLabel="Tạo sản phẩm (bản nháp)" pending={create.isPending} error={create.isError ? messageOf(create.error) : undefined}
-            onSubmit={(v, photos) => category && price && create.mutate({ v, photos })} />
+          <VersionForm initial={blankVersion} submitLabel="Tạo sản phẩm (bản nháp)" pending={create.isPending} error={create.error}
+            onSubmit={(v, photos) => create.mutate({ v, photos })}
+            before={
+              <>
+                <Field label="Ngành hàng" htmlFor="np-cat">
+                  <select id="np-cat" value={category} onChange={(e) => setCategory(e.target.value)} required>
+                    <option value="">Chọn ngành hàng</option>
+                    {cats.map((c) => (<option key={c.category_id} value={c.category_id}>{c.category_name}</option>))}
+                  </select>
+                </Field>
+                <Field label="Giá bán (đồng)" htmlFor="np-price"><input id="np-price" type="number" min={1000} step={500} value={price} onChange={(e) => setPrice(e.target.value)} required /></Field>
+              </>
+            } />
         </div>
       )}
     </div>

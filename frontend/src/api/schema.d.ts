@@ -2415,6 +2415,8 @@ export interface components {
             documents: components["schemas"]["app__modules__sellers__schemas__DocumentOut"][];
             /** Missing Document Types */
             missing_document_types: components["schemas"]["DocTypeRef"][];
+            /** Document Needs */
+            document_needs: components["schemas"]["DocumentNeed"][];
         };
         /** ApplicationOut */
         ApplicationOut: {
@@ -3153,6 +3155,27 @@ export interface components {
             result: "VALID" | "INVALID";
             /** Verify Source */
             verify_source?: string | null;
+            /**
+             * Reason
+             * @description Bắt buộc khi INVALID; ghi vào nhật ký, người bán cũng thấy
+             */
+            reason?: string | null;
+        };
+        /**
+         * DocumentNeed
+         * @description A mandatory paper that still blocks approval, and why.
+         */
+        DocumentNeed: {
+            /** Doc Type Id */
+            doc_type_id: number;
+            /** Type Name */
+            type_name: string;
+            /**
+             * State
+             * @description NOT_SUBMITTED chưa nộp, UNCHECKED chưa kiểm tra, INVALID không hợp lệ, EXPIRED hết hạn
+             * @enum {string}
+             */
+            state: "NOT_SUBMITTED" | "UNCHECKED" | "INVALID" | "EXPIRED";
         };
         /**
          * DocumentTypeEdit
@@ -3536,6 +3559,12 @@ export interface components {
             quantity: number;
             /** Unit Price */
             unit_price: number;
+            /**
+             * Reviewed
+             * @description Người mua đã đánh giá dòng hàng này
+             * @default false
+             */
+            reviewed: boolean;
         };
         /** OrderOut */
         OrderOut: {
@@ -4051,6 +4080,11 @@ export interface components {
             approval_blocks: string[];
             /** Previous Approved Version Id */
             previous_approved_version_id: number | null;
+            /**
+             * Document Needs
+             * @description Giấy bắt buộc còn chặn duyệt, kèm tình trạng
+             */
+            document_needs: components["schemas"]["DocumentNeed"][];
         };
         /** ReviewIn */
         ReviewIn: {
@@ -5027,6 +5061,11 @@ export interface components {
             checked_at: string | null;
             /** Verify Source */
             verify_source: string | null;
+            /**
+             * Check Reason
+             * @description Lý do khi INVALID
+             */
+            check_reason?: string | null;
         };
         /** DecisionOut */
         app__modules__selling__schemas__DecisionOut: {
@@ -5773,7 +5812,7 @@ export interface operations {
              *     - `BAD_FILE_INDEX`: Không có tệp tương ứng với giấy tờ.
              *     - `UNKNOWN_CATEGORY`: Danh mục không tồn tại.
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -5932,7 +5971,7 @@ export interface operations {
              *     - `BAD_FILE_INDEX`: Không có tệp tương ứng với giấy tờ.
              *     - `UNKNOWN_CATEGORY`: Danh mục không tồn tại.
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -6236,7 +6275,7 @@ export interface operations {
             /**
              * @description Xung đột với trạng thái hiện tại. Mã lỗi:
              *     - `APPLICATION_NOT_PENDING`: Hồ sơ này không còn chờ xét; hãy mở vòng hồ sơ hiện tại.
-             *     - `MISSING_MANDATORY_DOCUMENTS`: Nhà bán chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.
+             *     - `MISSING_MANDATORY_DOCUMENTS`: Chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.
              *     - `TAX_CODE_TAKEN`: Mã số thuế đã thuộc về một nhà bán khác.
              */
             409: {
@@ -7062,7 +7101,7 @@ export interface operations {
             /**
              * @description Dữ liệu không hợp lệ. Mã lỗi:
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -7216,7 +7255,7 @@ export interface operations {
              *     - `EXPIRY_REQUIRED`: Loại giấy này cần ngày hết hạn.
              *     - `EXPIRY_BEFORE_ISSUE`: Ngày hết hạn trước ngày cấp.
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -7785,7 +7824,7 @@ export interface operations {
              *     - `VERSION_NOT_PENDING`: Phiên bản này không còn chờ duyệt; hãy mở phiên bản hiện tại.
              *     - `SELLER_NOT_ACTIVE`: Shop chưa được quyền bán (trạng thái khác ACTIVE).
              *     - `CATEGORY_NOT_GRANTED`: Danh mục của sản phẩm chưa được cấp trong phạm vi bán hiện tại của shop.
-             *     - `MISSING_MANDATORY_DOCUMENTS`: Nhà bán chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.
+             *     - `MISSING_MANDATORY_DOCUMENTS`: Chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.
              *     - `VEGAN_ANIMAL_PRESENT`: Sản phẩm khai thuần chay nhưng có nguyên liệu động vật ở trạng thái PRESENT.
              */
             409: {
@@ -8030,7 +8069,7 @@ export interface operations {
              * @description Dữ liệu không hợp lệ. Mã lỗi:
              *     - `UNKNOWN_AVOID_ITEM`: Nguyên liệu cần tránh không tồn tại hoặc đã ngừng dùng.
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
@@ -9681,7 +9720,7 @@ export interface operations {
              * @description Dữ liệu không hợp lệ. Mã lỗi:
              *     - `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -9844,7 +9883,7 @@ export interface operations {
              * @description Dữ liệu không hợp lệ. Mã lỗi:
              *     - `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -10148,7 +10187,7 @@ export interface operations {
              * @description Dữ liệu không hợp lệ. Mã lỗi:
              *     - `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -14525,7 +14564,7 @@ export interface operations {
             /**
              * @description Dữ liệu không hợp lệ. Mã lỗi:
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
@@ -14589,7 +14628,7 @@ export interface operations {
             /**
              * @description Dữ liệu không hợp lệ. Mã lỗi:
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.
              *     - `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.

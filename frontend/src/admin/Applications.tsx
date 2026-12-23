@@ -5,10 +5,14 @@ import { messageOf } from '../api/client'
 import { openFile, useApplication, useApplicationQueue, useStaffApi } from '../api/staff'
 import type { ApplicationDetailOut } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
+import { DecisionForm, type Decision } from './DecisionForm'
+import { DocCheck } from './DocCheck'
+import { DocumentNeeds } from './DocumentNeeds'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
-import { day, when } from '../lib/format'
-import { applicationStatus, checkStatus, decisionType, reviewStatus, scopeStatus } from '../lib/labels'
+import { day, isPast, when } from '../lib/format'
+import { approveBlocked, scopesProblem, type ScopeChoice } from '../lib/reviewView'
+import { applicationStatus, businessType, checkStatus, decisionType, reviewStatus, scopeStatus } from '../lib/labels'
 
 const STATUSES = ['PENDING', 'NEED_MORE', 'APPROVED', 'REJECTED']
 
@@ -41,7 +45,7 @@ export function Applications() {
                   <td>#{a.application_id}</td>
                   <td>{a.shop_name}</td>
                   <td>{a.round_no}</td>
-                  <td>{a.business_type}</td>
+                  <td>{businessType(a.business_type)}</td>
                   <td>{applicationStatus(a.status)}</td>
                   <td>{when(a.submitted_at)}</td>
                   <td><Link to={`/admin/ho-so-nguoi-ban/${a.application_id}`}>Xem</Link></td>
@@ -57,16 +61,7 @@ export function Applications() {
 
 function Documents({ app }: { app: ApplicationDetailOut }) {
   const { staffToken } = useAuth()
-  const call = useStaffApi()
-  const queries = useQueryClient()
   const toast = useToast()
-  const [sources, setSources] = useState<Record<number, string>>({})
-  const check = useMutation({
-    mutationFn: ({ id, result }: { id: number; result: 'VALID' | 'INVALID' }) =>
-      call(`/staff/documents/${id}/check`, { method: 'POST', json: { result, verify_source: sources[id]?.trim() || null } }),
-    onSuccess: () => { queries.invalidateQueries({ queryKey: ['staff', 'application'] }); toast('Đã ghi kết quả kiểm tra giấy tờ.') },
-    onError: (e) => toast(messageOf(e), 'error'),
-  })
   return (
     <div className="table-wrap">
       <table className="data">
@@ -74,10 +69,10 @@ function Documents({ app }: { app: ApplicationDetailOut }) {
         <tbody>
           {app.documents.map((d) => (
             <tr key={d.document_id}>
-              <td>{d.type_name}</td>
+              <td>{d.type_name}{d.application_id !== app.application_id && <span className="muted"> (nộp ở vòng trước)</span>}</td>
               <td>{d.document_no ?? '—'}</td>
               <td>{d.issuer}</td>
-              <td>{d.expiry_date ? `đến ${day(d.expiry_date)}` : 'Không thời hạn'}</td>
+              <td>{d.expiry_date ? `đến ${day(d.expiry_date)}` : 'Không thời hạn'}{isPast(d.expiry_date) && <b className="err"> · đã hết hạn</b>}</td>
               <td>
                 <button type="button" className="linklike" onClick={() => openFile(`/documents/${d.document_id}/file`, staffToken).catch(() => toast('Không mở được tệp.', 'error'))}>
                   Mở tệp
@@ -85,20 +80,9 @@ function Documents({ app }: { app: ApplicationDetailOut }) {
               </td>
               <td>
                 {d.check_status === 'UNCHECKED' ? (
-                  <div className="check-cell">
-                    <input
-                      aria-label={`Nguồn đối chiếu cho giấy tờ ${d.document_id}`}
-                      placeholder="Nguồn đối chiếu (verify_source)"
-                      value={sources[d.document_id] ?? ''}
-                      onChange={(e) => setSources({ ...sources, [d.document_id]: e.target.value })}
-                    />
-                    <div className="row-actions">
-                      <button type="button" className="btn btn-primary" disabled={check.isPending} onClick={() => check.mutate({ id: d.document_id, result: 'VALID' })}>Hợp lệ</button>
-                      <button type="button" className="btn btn-ghost" disabled={check.isPending} onClick={() => check.mutate({ id: d.document_id, result: 'INVALID' })}>Không hợp lệ</button>
-                    </div>
-                  </div>
+                  <DocCheck documentId={d.document_id} typeName={d.type_name} />
                 ) : (
-                  <span>{checkStatus(d.check_status)}{d.verify_source ? ` · ${d.verify_source}` : ''}</span>
+                  <span>{checkStatus(d.check_status)}{d.verify_source ? ` · ${d.verify_source}` : ''}{d.check_reason ? ` · ${d.check_reason}` : ''}</span>
                 )}
               </td>
             </tr>
@@ -116,13 +100,12 @@ export function ApplicationDetail() {
   const queries = useQueryClient()
   const toast = useToast()
   const navigate = useNavigate()
-  const [decision, setDecision] = useState<'APPROVE' | 'REQUEST_MORE' | 'REJECT'>('APPROVE')
-  const [reason, setReason] = useState('')
-  const [refused, setRefused] = useState<Record<number, boolean>>({})
+  const [decision, setDecision] = useState<Decision | null>(null)
+  const [chosen, setChosen] = useState<Record<number, ScopeChoice | undefined>>({})
   const decide = useMutation({
-    mutationFn: () => {
-      const scopes = decision === 'APPROVE' ? (detail.data?.scopes ?? []).map((s) => ({ category_id: s.category_id, status: refused[s.category_id] ? 'REFUSED' : 'GRANTED' })) : undefined
-      return call(`/staff/seller-applications/${id}/decision`, { method: 'POST', json: { decision, reason: reason.trim(), scopes } })
+    mutationFn: (reason: string) => {
+      const scopes = decision === 'APPROVE' ? (detail.data?.scopes ?? []).map((s) => ({ category_id: s.category_id, status: chosen[s.category_id] })) : undefined
+      return call(`/staff/seller-applications/${id}/decision`, { method: 'POST', json: { decision, reason, scopes } })
     },
     onSuccess: () => {
       queries.invalidateQueries({ queryKey: ['staff'] })
@@ -135,6 +118,7 @@ export function ApplicationDetail() {
   if (detail.isError) return <ErrorState error={detail.error} retry={() => detail.refetch()} />
   const a = detail.data!
   const pending = a.status === 'PENDING'
+  const ids = a.scopes.map((s) => s.category_id)
   return (
     <div className="wrap">
       <p><Link to="/admin/ho-so-nguoi-ban">← Danh sách hồ sơ</Link></p>
@@ -146,7 +130,7 @@ export function ApplicationDetail() {
           <dl className="facts">
             <dt>Tên pháp lý</dt><dd>{a.legal_name}</dd>
             <dt>Mã số thuế</dt><dd>{a.tax_code}</dd>
-            <dt>Loại hình</dt><dd>{a.business_type}</dd>
+            <dt>Loại hình</dt><dd>{businessType(a.business_type)}</dd>
             <dt>Địa chỉ</dt><dd>{a.business_address}</dd>
             <dt>Người đại diện</dt><dd>{a.representative_name} ({a.representative_id_no})</dd>
             <dt>Căn cứ miễn ATTP</dt><dd>{a.attp_exempt_basis ?? '—'}</dd>
@@ -155,25 +139,33 @@ export function ApplicationDetail() {
         </section>
         <section className="panel">
           <h2>Nhóm hàng xin bán</h2>
+          {pending && (
+            <p className="muted">
+              Chọn cho từng nhóm khi duyệt hồ sơ.{' '}
+              {ids.length > 1 && <button type="button" className="linklike" onClick={() => setChosen(Object.fromEntries(ids.map((i) => [i, 'GRANTED'])))}>Cấp tất cả</button>}
+            </p>
+          )}
           <ul className="plain">
             {a.scopes.map((s) => (
-              <li key={s.category_id}>
-                {s.category_name} <span className="muted">({scopeStatus(s.scope_status)})</span>
-                {pending && decision === 'APPROVE' && (
-                  <label className="inline-field">
-                    <input type="checkbox" checked={!!refused[s.category_id]} onChange={(e) => setRefused({ ...refused, [s.category_id]: e.target.checked })} /> Từ chối nhóm này
-                  </label>
+              <li key={s.category_id} className="scope-row">
+                <span>{s.category_name} {!pending && <span className="muted">({scopeStatus(s.scope_status)})</span>}</span>
+                {pending && (
+                  <span className="scope-choice" role="radiogroup" aria-label={`Nhóm hàng ${s.category_name}`}>
+                    {([['GRANTED', 'Cấp'], ['REFUSED', 'Từ chối']] as const).map(([v, label]) => (
+                      <label key={v} className={chosen[s.category_id] === v ? `on ${v === 'REFUSED' ? 'no' : ''}` : ''}>
+                        <input type="radio" name={`scope-${s.category_id}`} checked={chosen[s.category_id] === v} onChange={() => setChosen({ ...chosen, [s.category_id]: v })} /> {label}
+                      </label>
+                    ))}
+                  </span>
                 )}
               </li>
             ))}
           </ul>
-          {a.missing_document_types.length > 0 && (
-            <p className="flag flag-warn">Còn thiếu: {a.missing_document_types.map((t) => t.type_name).join(', ')}</p>
-          )}
         </section>
       </div>
       <section className="panel">
         <h2>Giấy tờ trong hồ sơ</h2>
+        {pending && <DocumentNeeds needs={a.document_needs} />}
         {a.documents.length === 0 ? <p className="muted">Hồ sơ không kèm giấy tờ.</p> : <Documents app={a} />}
       </section>
       {a.decisions.length > 0 && (
@@ -187,19 +179,8 @@ export function ApplicationDetail() {
         </section>
       )}
       {pending ? (
-        <form className="panel form" onSubmit={(e) => { e.preventDefault(); decide.mutate() }}>
-          <h2>Quyết định</h2>
-          <div className="decide" role="radiogroup" aria-label="Quyết định">
-            {([['APPROVE', 'Duyệt'], ['REQUEST_MORE', 'Yêu cầu bổ sung'], ['REJECT', 'Từ chối']] as const).map(([v, label]) => (
-              <label key={v} className={decision === v ? 'on' : ''}>
-                <input type="radio" name="decision" checked={decision === v} onChange={() => setDecision(v)} /> {label}
-              </label>
-            ))}
-          </div>
-          <label htmlFor="reason">Ghi chú gửi người bán (bắt buộc)</label>
-          <textarea id="reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} required />
-          <button type="submit" className="btn btn-primary" disabled={decide.isPending || reason.trim().length === 0}>Gửi quyết định</button>
-        </form>
+        <DecisionForm requestLabel="Yêu cầu bổ sung" blocked={approveBlocked(a.document_needs)} problem={decision === 'APPROVE' ? scopesProblem(ids, chosen) : null}
+          pending={decide.isPending} decision={decision} onDecision={setDecision} onSubmit={(reason) => decide.mutate(reason)} />
       ) : (
         <p className="muted">Hồ sơ này không còn ở trạng thái chờ duyệt.</p>
       )}

@@ -175,8 +175,9 @@ def documents_out(session: Session, seller_id: int) -> list[schemas.DocumentOut]
         select(Document, DocumentType.type_name).join(DocumentType, DocumentType.doc_type_id == Document.doc_type_id)
         .where(Document.seller_id == seller_id).order_by(Document.document_id)
     ).all()
+    reasons = rules.check_reasons(session, [d for d, _ in rows])
     return [schemas.DocumentOut(
-        document_id=d.document_id, doc_type_id=d.doc_type_id, type_name=name, application_id=d.application_id,
+        check_reason=reasons.get(d.document_id), document_id=d.document_id, doc_type_id=d.doc_type_id, type_name=name, application_id=d.application_id,
         document_no=d.document_no, issuer=d.issuer, issue_date=d.issue_date, expiry_date=d.expiry_date,
         review_due_date=d.review_due_date, file_url=d.file_url, check_status=d.check_status,
         checked_at=d.checked_at, verify_source=d.verify_source) for d, name in rows]

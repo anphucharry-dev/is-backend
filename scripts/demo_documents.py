@@ -68,6 +68,14 @@ HAND_SELLERS = [
      "scopes": ["Đồ hộp", "Đồ uống", "Đạm thực vật và thực phẩm khô"]},
 ]
 
+# Test cases that end in an approval need a tax code of their own: a tax code belongs to one approved shop only.
+CASE_SELLERS = [
+    {**HAND_SELLERS[base], "key": key, "shop_name": f"{HAND_SELLERS[base]['shop_name']} {key.upper()}",
+     "email": HAND_SELLERS[base]["email"].replace("@", f".{key}@"), "legal_name": legal, "tax_code": tax}
+    for base, key, legal, tax in ((1, "tc06", "Công ty TNHH Thực phẩm Chay Sơn Trà Sáu (mô phỏng)", "9900000016"),
+                                  (0, "tc13", "Hộ kinh doanh Tiệm Chay Mộc Lan Mười Ba", "9900000023"),
+                                  (0, "tc14", "Hộ kinh doanh Tiệm Chay Mộc Lan Mười Bốn", "9900000024"))]
+
 
 @dataclass
 class Paper:
@@ -101,7 +109,7 @@ def hand_products() -> list[dict]:
 
 
 def sellers() -> dict[str, dict]:
-    return {s["key"]: s for s in [*catalog()["sellers"], *HAND_SELLERS]}
+    return {s["key"]: s for s in [*catalog()["sellers"], *HAND_SELLERS, *CASE_SELLERS]}
 
 
 def products() -> dict[str, dict]:
@@ -451,7 +459,9 @@ def case_papers() -> list[Paper]:
         return paper
 
     case(make(ATTP, "sontra", date(2023, 6, 30), date(2026, 6, 30)), "het-han", "EXPIRED", "Hết hạn ngày 30/06/2026")
-    case(make(ATTP, "sontra", date(2024, 1, 15), date(2027, 1, 15)), "sap-het-han", "VALID", "Còn hạn đến 15/01/2027: hợp lệ nhưng sắp hết hạn")
+    case(make(ATTP, "tc06", date(2024, 1, 15), date(2027, 1, 15)), "sap-het-han", "VALID", "Còn hạn đến 15/01/2027: hợp lệ nhưng sắp hết hạn")
+    papers.append(make(ENTERPRISE, "tc06", issue))
+    papers += [make(HOUSEHOLD, key, issue) for key in ("tc13", "tc14")]
     home = sellers()["moclan"]
     case(seller_paper(HOUSEHOLD, {**home, "legal_name": "Hộ kinh doanh Tiệm Chay Hoa Mộc"}, issue, None), "sai-ten", "INVALID",
          "Tên trên giấy khác tên pháp lý trong hồ sơ")
@@ -514,12 +524,12 @@ def oversize(folder: Path = LOCAL_OUT) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Tạo giấy tờ mô phỏng.")
-    parser.add_argument("--near-expiry", type=int, metavar="NGÀY", help="chỉ tạo giấy ATTP của sontra hết hạn sau số ngày này, tính từ hôm nay")
+    parser.add_argument("--near-expiry", type=int, metavar="NGÀY", help="chỉ tạo giấy ATTP của ca TC06 hết hạn sau số ngày này, tính từ hôm nay")
     parser.add_argument("--oversize", action="store_true", help="chỉ tạo tệp vượt giới hạn 10 MB")
     args = parser.parse_args(argv)
     if args.near_expiry is not None:
         today = datetime.now().date()
-        paper = make(ATTP, "sontra", today - timedelta(days=1000), today + timedelta(days=args.near_expiry))
+        paper = make(ATTP, "tc06", today - timedelta(days=1000), today + timedelta(days=args.near_expiry))
         paper.variant = "sap-het-han"
         for file in write(paper, LOCAL_OUT):
             print(file)

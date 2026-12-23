@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.modules.sellers.schemas import CategoryRef, DocTypeRef, DocumentOut
+from app.modules.sellers.schemas import CategoryRef, DocTypeRef, DocumentNeed, DocumentOut
 from app.shared.types import ApiDateTime, text
 
 DietTypeIn = Literal["VEGAN", "VEGETARIAN"]
@@ -268,6 +268,7 @@ class ReviewDetail(VersionOut):
     current_price: int
     approval_blocks: list[str] = Field(description="Mã lỗi APPROVE sẽ trả về nếu duyệt lúc này (rỗng = duyệt được)")
     previous_approved_version_id: int | None
+    document_needs: list[DocumentNeed] = Field(description="Giấy bắt buộc còn chặn duyệt, kèm tình trạng")
 
 
 # --- UC03 catalog (public) -------------------------------------------------------------------------

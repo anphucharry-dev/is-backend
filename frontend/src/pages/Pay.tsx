@@ -7,6 +7,7 @@ import type { PaymentOut } from '../api/types'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
 import { vnd, when } from '../lib/format'
+import { PAY_CLOSED, payState } from '../lib/payView'
 
 function useCountdown(targetIso?: string | null) {
   const targetMs = useMemo(() => {
@@ -109,9 +110,11 @@ export function Pay() {
   const displayTotal = navState?.finalTotal ?? o.grand_total ?? 0
   const live = txn ?? (o.payments ?? []).find((p) => p.result_status === 'PENDING') ?? null
   const demoOff = answer.error instanceof ApiError && answer.error.status === 404
-  if (o.payment_method !== 'ONLINE' || o.payment_status === 'PAID')
+  const state = payState(o, Date.now()) // the countdown re-renders this page every second, so the deadline closes it by itself
+  if (state !== 'PAYABLE')
     return (
-      <Empty title={o.payment_status === 'PAID' ? 'Đơn này đã thanh toán' : 'Đơn này thanh toán khi nhận hàng'}>
+      <Empty title={PAY_CLOSED[state].title}>
+        {PAY_CLOSED[state].text && <p>{PAY_CLOSED[state].text}</p>}
         <Link to={`/don-hang/${id}`}>Xem đơn hàng</Link>
       </Empty>
     )

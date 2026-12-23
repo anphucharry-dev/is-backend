@@ -58,6 +58,7 @@ class ApplicationDetail(schemas.ApplicationOut):
     representative_id_no: str
     documents: list[schemas.DocumentOut]
     missing_document_types: list[schemas.DocTypeRef]
+    document_needs: list[schemas.DocumentNeed]
 
 
 def queue(session: Session, actor: Actor, status: str = "PENDING") -> list[QueueItem]:
@@ -90,6 +91,8 @@ def detail(session: Session, actor: Actor, application_id: int) -> ApplicationDe
         representative_id_no=application.representative_id_no,
         documents=seller_service.documents_out(session, seller.seller_id),
         missing_document_types=[schemas.DocTypeRef(doc_type_id=t.doc_type_id, type_name=t.type_name) for t in missing],
+        document_needs=[schemas.DocumentNeed(doc_type_id=t.doc_type_id, type_name=t.type_name, state=state) for t, state in
+                        rules.document_needs(session, seller.seller_id, application.business_type, clock.today())],
     )
 
 
@@ -110,15 +113,16 @@ def check_document(session: Session, actor: Actor, document_id: int, data: schem
     document.verify_source = data.verify_source
     session.flush()
     record(session, actor, "DOCUMENT", document_id, f"CHECK_{data.result}",
-           old={"check_status": "UNCHECKED"}, new={"check_status": data.result, "verify_source": data.verify_source})
-    notify("SELLER", document.seller_id, "DOCUMENT_CHECKED", {"document_id": document_id, "result": data.result})
+           old={"check_status": "UNCHECKED"}, new={"check_status": data.result, "verify_source": data.verify_source},
+           reason=data.reason if data.result == "INVALID" else None)
+    notify("SELLER", document.seller_id, "DOCUMENT_CHECKED", {"document_id": document_id, "result": data.result, "reason": data.reason})
     type_name = session.get(DocumentType, document.doc_type_id).type_name
     return schemas.DocumentOut(
         document_id=document.document_id, doc_type_id=document.doc_type_id, type_name=type_name,
         application_id=document.application_id, document_no=document.document_no, issuer=document.issuer,
         issue_date=document.issue_date, expiry_date=document.expiry_date, review_due_date=document.review_due_date,
         file_url=document.file_url, check_status=document.check_status, checked_at=document.checked_at,
-        verify_source=document.verify_source)
+        verify_source=document.verify_source, check_reason=data.reason if data.result == "INVALID" else None)
 
 
 def _validate_scopes(session: Session, application_id: int, decisions: list[schemas.ScopeDecisionIn] | None) -> dict[int, str]:
@@ -154,7 +158,7 @@ def decide_application(session: Session, actor: Actor, application_id: int, data
         scope_result = _validate_scopes(session, application_id, data.scopes)
         missing = rules.missing_for_approval(session, seller_id, application.business_type, today)
         if missing:
-            raise Conflict("MISSING_MANDATORY_DOCUMENTS", "Nhà bán chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.",
+            raise Conflict("MISSING_MANDATORY_DOCUMENTS", "Chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.",
                            [{"doc_type_id": t.doc_type_id, "type_name": t.type_name} for t in missing])
         taken = session.scalar(select(func.count()).select_from(Seller).where(
             Seller.tax_code == application.tax_code, Seller.seller_id != seller_id))

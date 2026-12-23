@@ -164,6 +164,7 @@ def version_out(session: Session, version: ProductVersion, model: type[schemas.V
         .join(DocumentType, DocumentType.doc_type_id == Document.doc_type_id)
         .where(VersionDocument.version_id == version.version_id).order_by(Document.document_id)
     ).all()
+    reasons = rules.seller_rules.check_reasons(session, [d for d, _ in docs])
     decisions = session.scalars(select(VersionDecision).where(VersionDecision.version_id == version.version_id)
                                 .order_by(VersionDecision.decision_id)).all()
     texts = [i.ocr_text for i in images if i.ocr_text]
@@ -176,7 +177,7 @@ def version_out(session: Session, version: ProductVersion, model: type[schemas.V
                                                is_animal_product=i.is_animal_product, status=s.status,
                                                label_conflict=s.label_conflict) for s, i in avoid],
         images=images,
-        documents=[document_out(d, name) for d, name in docs],
+        documents=[document_out(d, name).model_copy(update={"check_reason": reasons.get(d.document_id)}) for d, name in docs],
         decisions=[schemas.VersionDecisionOut(decision_type=d.decision_type, reason=d.reason, decided_at=d.decided_at)
                    for d in decisions],
         label_check=schemas.LabelCheckOut(

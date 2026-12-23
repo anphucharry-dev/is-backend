@@ -16,7 +16,7 @@ from app.models.enums import ReviewStatus, SellingStatus, VersionDecisionType
 from app.modules.imagesearch import vectors
 from app.modules.products import rules, schemas
 from app.modules.products.service import lock_product, version_out
-from app.modules.sellers.schemas import CategoryRef
+from app.modules.sellers.schemas import CategoryRef, DocumentNeed
 from app.shared.audit import Actor, record
 from app.shared.notify import notify
 from app.shared.permissions import require_permission
@@ -92,7 +92,9 @@ def detail(session: Session, actor: Actor, version_id: int) -> schemas.ReviewDet
                        seller=_seller_ref(seller),
                        category=CategoryRef(category_id=category.category_id, category_name=category.category_name),
                        current_price=int(product.current_price), approval_blocks=[code for code, _ in blocks],
-                       previous_approved_version_id=previous)
+                       previous_approved_version_id=previous,
+                       document_needs=[DocumentNeed(doc_type_id=t.doc_type_id, type_name=t.type_name, state=state) for t, state in
+                                       rules.document_needs(session, version_id, product.category_id, clock.today())])
 
 
 def decide(session: Session, actor: Actor, version_id: int, data: schemas.VersionDecisionIn) -> schemas.ReviewDetail:

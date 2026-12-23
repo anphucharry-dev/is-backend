@@ -7,7 +7,7 @@ import { useAuth } from '../auth/AuthContext'
 type Tab = 'buyer' | 'seller' | 'staff'
 
 export function Login() {
-  const { buyerToken, sellerToken, loginBuyer, loginSeller, loginStaff } = useAuth()
+  const { buyerToken, sellerToken, loginBuyer, loginSeller, loginStaff, expired } = useAuth()
   const navigate = useNavigate()
   const state = useLocation().state as { from?: string; staff?: boolean } | null
   const from = state?.from ?? '/'
@@ -22,7 +22,7 @@ export function Login() {
           ? loginSeller(email.trim(), password)
           : loginStaff(email.trim(), password),
     onSuccess: () => {
-      navigate(tab === 'buyer' ? from : tab === 'seller' ? '/ban-hang' : '/admin', { replace: true })
+      navigate(tab === 'buyer' ? from : tab === 'seller' ? '/ban-hang' : state?.staff && from.startsWith('/admin') ? from : '/admin', { replace: true })
     },
   })
   if (buyerToken && tab === 'buyer' && !login.isPending) return <Navigate to={from} replace />
@@ -40,6 +40,7 @@ export function Login() {
   return (
     <section className="auth card-lg">
       <h1>Đăng nhập</h1>
+      {expired === tab.toUpperCase() && <p className="notice" role="status">Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để tiếp tục.</p>}
       <div className="tabs" role="tablist" aria-label="Loại tài khoản">
         <button type="button" role="tab" aria-selected={tab === 'buyer'} className={tab === 'buyer' ? 'on' : ''} onClick={() => switchTab('buyer')}>
           Khách hàng

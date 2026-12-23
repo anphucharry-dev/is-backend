@@ -191,7 +191,7 @@ button, input, select { font: inherit; color: inherit; }
 .state-error { color: var(--danger); }
 .spinner { width: 22px; height: 22px; border: 3px solid var(--line); border-top-color: var(--green); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.toasts { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: grid; gap: 8px; z-index: 60; width: min(420px, 92vw); }
+.toasts { pointer-events: none; position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: grid; gap: 8px; z-index: 60; width: min(420px, 92vw); }
 .toast { background: var(--green-dark); color: #fff; padding: 12px 16px; border-radius: var(--r-sm); }
 .toast-error { background: var(--danger); }
 
@@ -380,7 +380,7 @@ button, input, select { font: inherit; color: inherit; }
 .qty-edit { display: flex; gap: 8px; align-items: center; }
 .qty-edit input { width: 90px; min-height: 44px; border: 1px solid #c7d3c9; border-radius: var(--r-sm); padding: 0 8px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-fieldset.panel { margin-inline: 0; }
+fieldset.panel { margin-inline: 0; min-width: 0; }
 fieldset legend { font-weight: 700; padding: 0 4px; }
 @media (max-width: 760px) { .two-col, .avoid-grid, .chips-row { grid-template-columns: 1fr; } .tabs-4 { grid-template-columns: repeat(2, 1fr); } }
 
@@ -717,3 +717,11 @@ label.fulfill-tab { cursor: pointer; }
 .scan-conflict { display: grid; gap: 6px; padding: 8px 0; overflow-wrap: anywhere; }
 .suggested { background: #fff9e0 !important; border-color: #c99a00 !important; }
 @media (max-width: 640px) { .scan-inputs { grid-template-columns: 1fr; } }
+/* Moderator decisions */
+.btn-danger { background: var(--danger); color: #fff; }
+.admin .decide label.off { opacity: .55; cursor: not-allowed; }
+.scope-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.scope-choice { display: inline-flex; gap: 6px; }
+.scope-choice label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; background: #fff; }
+.scope-choice label.on { border-color: #15803d; background: #ecfdf3; font-weight: 600; }
+.scope-choice label.on.no { border-color: var(--danger); background: #fdf0ef; }

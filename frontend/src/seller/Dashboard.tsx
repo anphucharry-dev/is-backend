@@ -1,11 +1,14 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSellerQuery, useShop } from '../api/seller'
 import type { ApplicationOut, SellerDocumentOut } from '../api/types'
 import { ErrorState, Loading } from '../components/States'
 import { day, when } from '../lib/format'
-import { applicationStatus, checkStatus, sellingStatus } from '../lib/labels'
+import { applicationStatus, checkStatus, decisionType, sellingStatus } from '../lib/labels'
+import { ResubmitForm } from './ResubmitForm'
 
 export function Dashboard() {
+  const [sending, setSending] = useState(false)
   const shop = useShop()
   const rounds = useSellerQuery<ApplicationOut[]>(['applications'], '/sellers/me/applications')
   const docs = useSellerQuery<SellerDocumentOut[]>(['documents'], '/sellers/me/documents')
@@ -18,6 +21,8 @@ export function Dashboard() {
   const latest = [...(rounds.data ?? [])].sort((a, b) => b.round_no - a.round_no)[0]
   // Only the papers attached to this application round; product papers belong on the product pages.
   const roundDocs = (docs.data ?? []).filter((d) => latest && d.application_id === latest.application_id)
+  // A new round is possible after "Cần bổ sung" or a refusal, and while papers left out at sign-up are still missing.
+  const canResubmit = !!latest && (['NEED_MORE', 'REJECTED'].includes(latest.status) || (latest.status === 'PENDING' && missingDocTypes.length > 0))
   return (
     <div className="wrap">
       <h1>Tổng quan cửa hàng</h1>
@@ -45,7 +50,7 @@ export function Dashboard() {
                 Vòng {latest.round_no}: <b>{applicationStatus(latest.status)}</b> · nộp {when(latest.submitted_at)}
               </p>
               {latest.decisions.map((d, i) => (
-                <p key={i} className="muted">{d.reason}</p>
+                <p key={i} className="flag flag-warn"><b>{decisionType(d.decision_type)}:</b> {d.reason}</p>
               ))}
             </>
           ) : (
@@ -62,12 +67,22 @@ export function Dashboard() {
               {roundDocs.map((d) => (
                 <li key={d.document_id}>
                   {d.type_name} · <span className="muted">{checkStatus(d.check_status)}{d.expiry_date ? ` · hết hạn ${day(d.expiry_date)}` : ''}</span>
+                  {d.check_reason && <span className="err"> · Lý do: {d.check_reason}</span>}
                 </li>
               ))}
             </ul>
           )}
+          {canResubmit && !sending && (
+            <button type="button" className="btn btn-primary" onClick={() => setSending(true)}>Nộp hồ sơ bổ sung</button>
+          )}
         </section>
       </div>
+      {canResubmit && sending && latest && (
+        <section className="panel" aria-labelledby="resubmit-title">
+          <h2 id="resubmit-title">Hồ sơ bổ sung (vòng {latest.round_no + 1})</h2>
+          <ResubmitForm key={latest.application_id} latest={latest} onDone={() => setSending(false)} />
+        </section>
+      )}
       <p>
         <Link className="btn btn-primary" to="/ban-hang/san-pham">Quản lý sản phẩm</Link>
       </p>

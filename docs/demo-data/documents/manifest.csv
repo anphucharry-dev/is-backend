@@ -241,8 +241,14 @@ cases/q10_kiem-nghiem.pdf,Phiếu kết quả kiểm nghiệm,q10,MP-KN-Q10-2026
 cases/q10_kiem-nghiem.png,Phiếu kết quả kiểm nghiệm,q10,MP-KN-Q10-2026,Phòng kiểm nghiệm MP-LAB (mô phỏng),2026-11-21,2027-12-31,VALID,"Đủ thông tin, khớp hồ sơ, còn hạn"
 cases/sontra_attp_het-han.pdf,Giấy chứng nhận cơ sở đủ điều kiện ATTP,sontra,MP-ATTP-SONTRA-2023,Cơ quan quản lý an toàn thực phẩm (mô phỏng),2023-06-30,2026-06-30,EXPIRED,Hết hạn ngày 30/06/2026
 cases/sontra_attp_het-han.png,Giấy chứng nhận cơ sở đủ điều kiện ATTP,sontra,MP-ATTP-SONTRA-2023,Cơ quan quản lý an toàn thực phẩm (mô phỏng),2023-06-30,2026-06-30,EXPIRED,Hết hạn ngày 30/06/2026
-cases/sontra_attp_sap-het-han.pdf,Giấy chứng nhận cơ sở đủ điều kiện ATTP,sontra,MP-ATTP-SONTRA-2024,Cơ quan quản lý an toàn thực phẩm (mô phỏng),2024-01-15,2027-01-15,VALID,Còn hạn đến 15/01/2027: hợp lệ nhưng sắp hết hạn
-cases/sontra_attp_sap-het-han.png,Giấy chứng nhận cơ sở đủ điều kiện ATTP,sontra,MP-ATTP-SONTRA-2024,Cơ quan quản lý an toàn thực phẩm (mô phỏng),2024-01-15,2027-01-15,VALID,Còn hạn đến 15/01/2027: hợp lệ nhưng sắp hết hạn
+cases/tc06_attp_sap-het-han.pdf,Giấy chứng nhận cơ sở đủ điều kiện ATTP,tc06,MP-ATTP-TC06-2024,Cơ quan quản lý an toàn thực phẩm (mô phỏng),2024-01-15,2027-01-15,VALID,Còn hạn đến 15/01/2027: hợp lệ nhưng sắp hết hạn
+cases/tc06_attp_sap-het-han.png,Giấy chứng nhận cơ sở đủ điều kiện ATTP,tc06,MP-ATTP-TC06-2024,Cơ quan quản lý an toàn thực phẩm (mô phỏng),2024-01-15,2027-01-15,VALID,Còn hạn đến 15/01/2027: hợp lệ nhưng sắp hết hạn
+cases/tc06_dang-ky-doanh-nghiep.pdf,Giấy chứng nhận đăng ký doanh nghiệp,tc06,MP-DN-TC06-2026,Cơ quan đăng ký kinh doanh cấp tỉnh (mô phỏng),2026-11-21,,VALID,"Đủ thông tin, khớp hồ sơ, còn hạn"
+cases/tc06_dang-ky-doanh-nghiep.png,Giấy chứng nhận đăng ký doanh nghiệp,tc06,MP-DN-TC06-2026,Cơ quan đăng ký kinh doanh cấp tỉnh (mô phỏng),2026-11-21,,VALID,"Đủ thông tin, khớp hồ sơ, còn hạn"
+cases/tc13_dang-ky-ho-kinh-doanh.pdf,Giấy chứng nhận đăng ký hộ kinh doanh,tc13,MP-HKD-TC13-2026,Cơ quan đăng ký kinh doanh cấp xã (mô phỏng),2026-11-21,,VALID,"Đủ thông tin, khớp hồ sơ, còn hạn"
+cases/tc13_dang-ky-ho-kinh-doanh.png,Giấy chứng nhận đăng ký hộ kinh doanh,tc13,MP-HKD-TC13-2026,Cơ quan đăng ký kinh doanh cấp xã (mô phỏng),2026-11-21,,VALID,"Đủ thông tin, khớp hồ sơ, còn hạn"
+cases/tc14_dang-ky-ho-kinh-doanh.pdf,Giấy chứng nhận đăng ký hộ kinh doanh,tc14,MP-HKD-TC14-2026,Cơ quan đăng ký kinh doanh cấp xã (mô phỏng),2026-11-21,,VALID,"Đủ thông tin, khớp hồ sơ, còn hạn"
+cases/tc14_dang-ky-ho-kinh-doanh.png,Giấy chứng nhận đăng ký hộ kinh doanh,tc14,MP-HKD-TC14-2026,Cơ quan đăng ký kinh doanh cấp xã (mô phỏng),2026-11-21,,VALID,"Đủ thông tin, khớp hồ sơ, còn hạn"
 cases/moclan_dang-ky-ho-kinh-doanh_sai-ten.pdf,Giấy chứng nhận đăng ký hộ kinh doanh,moclan,MP-HKD-MOCLAN-2026,Cơ quan đăng ký kinh doanh cấp xã (mô phỏng),2026-11-21,,INVALID,Tên trên giấy khác tên pháp lý trong hồ sơ
 cases/moclan_dang-ky-ho-kinh-doanh_sai-ten.png,Giấy chứng nhận đăng ký hộ kinh doanh,moclan,MP-HKD-MOCLAN-2026,Cơ quan đăng ký kinh doanh cấp xã (mô phỏng),2026-11-21,,INVALID,Tên trên giấy khác tên pháp lý trong hồ sơ
 cases/moclan_dang-ky-ho-kinh-doanh_sai-ma-so-thue.pdf,Giấy chứng nhận đăng ký hộ kinh doanh,moclan,MP-HKD-MOCLAN-2026,Cơ quan đăng ký kinh doanh cấp xã (mô phỏng),2026-11-21,,INVALID,Mã số trên giấy khác mã số thuế trong hồ sơ

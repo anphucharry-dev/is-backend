@@ -200,9 +200,14 @@ def demo_refund_result(session: Session, txn_id: int, result: str) -> schemas.Pa
 
 def demo_result(session: Session, buyer_id: int, txn_id: int, result: str) -> schemas.PaymentOut:
     """Plays the buyer finishing payment on the simulated gateway: the gateway signs a callback with the
-    amount stored in the database, and it goes through the same checks as a real callback."""
+    amount stored in the database, and it goes through the same checks as a real callback. A gateway answers a
+    request once: a second press of the button repeats the recorded answer instead of inventing another one."""
     txn = session.get(PaymentTxn, txn_id)
     if txn is None or session.get(Order, txn.order_id).buyer_id != buyer_id:
         raise NotFound("PAYMENT_NOT_FOUND", "Không tìm thấy giao dịch thanh toán.")
+    lifecycle.lock_order(session, txn.order_id)  # a double click arrives as two requests at the same time
+    session.refresh(txn)
+    if txn.gateway_ref is not None:
+        return orders.payment_out(txn)
     raw, signature = payment.SimulatedGateway.callback_body(txn.request_ref, txn.amount, result)
     return handle_callback(session, parse_callback(raw, signature))

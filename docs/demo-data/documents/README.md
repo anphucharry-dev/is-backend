@@ -30,7 +30,7 @@ Tệp vượt 10 MB không lưu trong git; tạo vào `var/demo-documents/`:
   31/12/2027 trở đi, nên vẫn hợp lệ suốt năm 2027.
 - **`scripts/load_demo_data.py`** vẽ lại cùng các giấy đó với ngày tính từ hôm nạp: cấp trước 60 ngày, hết hạn sau 365 ngày
   (giấy ATTP của `hatsen` sau 10 ngày, để trình diễn tạm dừng bán). Ngày in trên giấy luôn trùng ngày gửi lên hệ thống.
-- **"Sắp hết hạn"** (`cases/sontra_attp_sap-het-han`) hết hạn 15/01/2027. Sau ngày đó, tạo bản mới hết hạn sau 10 ngày:
+- **"Sắp hết hạn"** (`cases/tc06_attp_sap-het-han`) hết hạn 15/01/2027. Sau ngày đó, tạo bản mới hết hạn sau 10 ngày:
 
 ```powershell
 .venv\Scripts\python -m scripts.demo_documents --near-expiry 10
