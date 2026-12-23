@@ -42,7 +42,8 @@ class Settings(BaseSettings):
 
     # Image search (app/integrations/image_embedding.py): "clip" = barcode -> visual similarity -> OCR re-rank,
     # "basic" = barcode + OCR only. Without the model weights in image_model_dir, "clip" behaves like "basic".
-    image_search_engine: Literal["clip", "basic"] = "clip"
+    # Default basic: on the leakage-free evaluation it beats clip (docs/business-rules.md, "Decisions 2026-12-23").
+    image_search_engine: Literal["clip", "basic"] = "basic"
     image_model_dir: Path = ROOT_DIR / "var" / "models"
 
     # Simulated payment gateway (app/integrations/payment.py): callbacks are signed with this secret.
