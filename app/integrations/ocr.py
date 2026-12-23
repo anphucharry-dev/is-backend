@@ -55,8 +55,10 @@ class OcrEngine(Protocol):
 class TesseractEngine:
     name = "tesseract"
 
-    def __init__(self, command: str, language: str = "vie", timeout: float = 60, tessdata_dir: str | None = None):
+    def __init__(self, command: str, language: str = "vie", timeout: float = 60, tessdata_dir: str | None = None,
+                 page_mode: int | None = None):
         self.command = command
+        self.page_mode = page_mode  # Tesseract --psm; 11 (sparse text) suits a label somewhere in a webcam frame
         self.tessdata_dir = tessdata_dir
         self.language = language
         self.timeout = timeout
@@ -67,6 +69,8 @@ class TesseractEngine:
             image.write_bytes(content)
             try:
                 extra = ["--tessdata-dir", self.tessdata_dir] if self.tessdata_dir else []
+                if self.page_mode is not None:
+                    extra += ["--psm", str(self.page_mode)]
                 done = subprocess.run([self.command, str(image), "stdout", "-l", self.language, *extra, "tsv"],
                                       capture_output=True, timeout=self.timeout, check=False)
             except (OSError, subprocess.TimeoutExpired):
@@ -117,12 +121,13 @@ def set_engine(engine: OcrEngine | None) -> None:
     _override = engine
 
 
-def get_engine() -> OcrEngine:
+def get_engine(page_mode: int | None = None) -> OcrEngine:
+    """The configured engine. page_mode is Tesseract's --psm (None = its default, a whole page)."""
     if _override is not None:
         return _override
     settings = get_settings()
     if settings.ocr_engine == "tesseract":
         command = find_tesseract(settings.tesseract_cmd)
         if command:
-            return TesseractEngine(command, settings.ocr_language, tessdata_dir=settings.tessdata_dir)
+            return TesseractEngine(command, settings.ocr_language, tessdata_dir=settings.tessdata_dir, page_mode=page_mode)
     return _NoEngine()
