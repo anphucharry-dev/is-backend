@@ -12,11 +12,11 @@ import { ToastProvider } from './components/Toast'
 import './styles.css'
 
 const client: QueryClient = new QueryClient({
-  // The numbers on the seller and staff tabs follow every action, whichever page did it.
+  // The numbers of the seller and staff areas follow every action, whichever page did it.
   mutationCache: new MutationCache({
     onSettled: () => {
       client.invalidateQueries({ queryKey: ['seller', 'badges'] })
-      client.invalidateQueries({ queryKey: ['staff', 'badges'] })
+      for (const key of ['badges', 'work-queues', 'reports', 'me']) client.invalidateQueries({ queryKey: ['staff', key] })
     },
   }),
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 30_000 } },

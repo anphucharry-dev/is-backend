@@ -19,7 +19,10 @@ type Auth = {
   /** Moderator session for /admin; kept apart from the buyer and seller tokens. */
   staffToken: string | null
   loginStaff: (email: string, password: string) => Promise<void>
+  /** Signing out on purpose: the next person does not land on this person's page. */
   logoutStaff: () => void
+  /** The staff session ended by signing out, so there is no page to come back to. */
+  staffLeft: boolean
   logout: () => void
   /** The session of this kind ended because its token was refused (not by signing out); the sign-in pages say so. */
   expired: 'BUYER' | 'SELLER' | 'STAFF' | null
@@ -32,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [sellerToken, setSellerToken] = useState<string | null>(() => localStorage.getItem(SELLER_KEY))
   const [staffToken, setStaffToken] = useState<string | null>(() => localStorage.getItem(STAFF_KEY))
   const [kind, setKind] = useState<string | null>(() => localStorage.getItem(KIND_KEY) ?? (localStorage.getItem(SELLER_KEY) ? 'SELLER' : null))
+  const [staffLeft, setStaffLeft] = useState(false)
   const [expiredKind, setExpiredKind] = useState<Auth['expired']>(null)
   const queries = useQueryClient()
 
@@ -52,23 +56,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queries.removeQueries({ queryKey: ['seller'] })
   }, [queries])
 
-  const logoutStaff = useCallback(() => {
+  const endStaff = useCallback((onPurpose: boolean) => {
+    setStaffLeft(onPurpose)
     localStorage.removeItem(STAFF_KEY)
     setStaffToken(null)
     queries.removeQueries({ queryKey: ['staff'] })
   }, [queries])
+  const logoutStaff = useCallback(() => endStaff(true), [endStaff])
 
   useEffect(() => {
     // The event names the token that was refused, so an expired seller session never signs the buyer out.
     const expired = (e: Event) => {
       const token = (e as CustomEvent<string>).detail
       if (token && token === localStorage.getItem(SELLER_KEY)) { logoutSeller(); setExpiredKind('SELLER') }
-      else if (token && token === localStorage.getItem(STAFF_KEY)) { logoutStaff(); setExpiredKind('STAFF') }
+      else if (token && token === localStorage.getItem(STAFF_KEY)) { endStaff(false); setExpiredKind('STAFF') }
       else if (token && token === localStorage.getItem(BUYER_KEY)) { logout(); setExpiredKind('BUYER') }
     }
     window.addEventListener('auth:expired', expired)
     return () => window.removeEventListener('auth:expired', expired)
-  }, [logout, logoutSeller, logoutStaff])
+  }, [logout, logoutSeller, endStaff])
 
   const value = useMemo<Auth>(
     () => ({
@@ -80,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       logoutSeller,
       logoutStaff,
+      staffLeft,
       async loginSeller(email, password) {
         const out = await api<TokenOut>('/auth/seller/login', { method: 'POST', json: { email, password } })
         const resolvedKind = (out as TokenOut & { kind?: string }).kind ?? 'SELLER'
@@ -106,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setKind('STAFF')
       },
     }),
-    [buyerToken, sellerToken, staffToken, kind, expiredKind, logout, logoutSeller, logoutStaff],
+    [buyerToken, sellerToken, staffToken, staffLeft, kind, expiredKind, logout, logoutSeller, logoutStaff],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

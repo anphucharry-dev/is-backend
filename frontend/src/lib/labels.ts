@@ -1,5 +1,5 @@
 /** Vietnamese labels for status codes. A code without a label is shown as the code, never hidden. */
-const pick = (map: Record<string, string>) => (code: string) => map[code] ?? code
+export const pick = (map: Record<string, string>) => (code: string) => map[code] ?? code
 
 export const shopOrderStatus = pick({
   PLACED: 'Chờ cửa hàng nhận đơn',
@@ -63,6 +63,8 @@ export const sellingStatus = pick({
   SUSPENDED: 'Bị đình chỉ',
   REJECTED: 'Hồ sơ bị từ chối',
 })
+/** The same, as the staff area says it. */
+export const shopStatus = pick({ ACTIVE: 'Đang bán', TEMP_SUSPENDED: 'Tạm dừng', SUSPENDED: 'Bị đình chỉ', PENDING: 'Chờ duyệt', REJECTED: 'Bị từ chối' })
 export const reviewStatus = pick({
   DRAFT: 'Bản nháp',
   PENDING: 'Đang chờ duyệt',
@@ -84,6 +86,10 @@ export const purchaseBlock = pick({
 })
 export const measureAction = pick({ HIDE_PRODUCT: 'Ẩn sản phẩm', LOCK_BATCH: 'Khóa lô hàng' })
 export const measureStatus = pick({ PROPOSED: 'Đề xuất', ESCALATED: 'Đã chuyển cấp', APPLIED: 'Đang áp dụng', REJECTED: 'Không áp dụng', LIFTED: 'Đã gỡ' })
+/** The same, as the staff area says it. */
+export const measureState = pick({ PROPOSED: 'Chờ quyết định', ESCALATED: 'Chờ quản trị viên quyết định', APPLIED: 'Đang áp dụng', REJECTED: 'Đã từ chối', LIFTED: 'Đã gỡ' })
+/** Role names are data; the three the system starts with are said in Vietnamese. */
+export const roleName = pick({ Moderator: 'Kiểm duyệt viên', Support: 'Nhân viên hỗ trợ', Administrator: 'Quản trị viên' })
 export const businessType = pick({ HOUSEHOLD: 'Hộ kinh doanh', ENTERPRISE: 'Doanh nghiệp' })
 export const checkStatus = pick({ UNCHECKED: 'Chưa kiểm tra', VALID: 'Hợp lệ', INVALID: 'Không hợp lệ', EXPIRED: 'Hết hạn' })
 export const decisionType = pick({ APPROVE: 'Đã duyệt', REQUEST_MORE: 'Yêu cầu bổ sung', REJECT: 'Từ chối', AUTO_SUSPEND: 'Tự động tạm ngưng', SUSPEND: 'Đình chỉ', RESTORE: 'Khôi phục' })

@@ -12,6 +12,16 @@ export const ACTION_LABEL: Record<StaffAction, string> = {
   escalate: 'Chuyển cấp',
   close: 'Đóng, không kết luận',
 }
+/** The button names what it does. */
+export const ACTION_BUTTON: Record<StaffAction, string> = {
+  ...ACTION_LABEL, 'resolve-yes': 'Kết luận khiếu nại đúng', 'resolve-no': 'Kết luận khiếu nại không đúng', close: 'Đóng khiếu nại',
+}
+/** What follows a final decision; it is confirmed in a dialog. The other actions can be followed by another one. */
+export const ACTION_EFFECT: Partial<Record<StaffAction, string>> = {
+  'resolve-yes': 'Người mua và cửa hàng đều xem được kết luận này. Kết luận không sửa lại được và không tự hoàn tiền.',
+  'resolve-no': 'Người mua và cửa hàng đều xem được kết luận này. Kết luận không sửa lại được.',
+  close: 'Khiếu nại được đóng mà không có kết luận đúng hay sai. Không mở lại được.',
+}
 /** Who reads the text that goes with the action. */
 export const ACTION_TEXT: Record<StaffAction, string> = {
   'resolve-yes': 'Giải thích quyết định (người mua và cửa hàng đều đọc được)',
@@ -63,7 +73,7 @@ export function refundStep(r: Refund, v: StaffComplaintOut['viewer']): { can: ('
   if (r.status === 'APPROVED') return none('Đã duyệt, chờ cổng thanh toán báo kết quả chuyển tiền.')
   if (!['UNDER_REVIEW', 'ESCALATED', 'FAILED'].includes(r.status)) return none(null)
   if (!v.can_decide_refund) return none('Bạn không có quyền duyệt hoàn tiền.')
-  if (r.status === 'ESCALATED') return v.refund_limit === null ? { can: ['approve', 'reject'], escalates: false, why: null } : none('Vượt hạn mức, chờ quản trị viên quyết định.')
+  if (r.status === 'ESCALATED') return v.refund_limit === null ? { can: ['approve', 'reject'], escalates: false, why: null } : none('Đang chờ quản trị viên quyết định.')
   if (r.status === 'FAILED') return above ? none('Vượt hạn mức của bạn, chờ quản trị viên chuyển lại.') : { can: ['retry'], escalates: false, why: null }
   return { can: ['approve', 'reject'], escalates: above, why: null }
 }

@@ -1,35 +1,46 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { messageOf } from '../api/client'
-import { useStaffApi, useStaffComplaint, useStaffComplaints, useStaffMe } from '../api/staff'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import { useCaseAction } from '../api/useCaseAction'
+import { useStaffComplaint, useStaffComplaints, useStaffMe } from '../api/staff'
 import type { StaffComplaintOut } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { EvidenceList } from '../components/CaseBits'
-import { LimitedText, WhyClosed } from '../components/LimitedText'
-import { Empty, ErrorState, Loading } from '../components/States'
-import { useToast } from '../components/Toast'
-import { ACTION_LABEL, ACTION_TEXT, canClaim, eventLabel, proposeClosed, refundStep, staffActions, type StaffAction } from '../lib/complaintView'
+import { ConfirmDialog } from '../components/ConfirmDialog'
+import { WhyClosed } from '../components/LimitedText'
+import { Pager } from '../components/Pager'
+import { ReasonField } from '../components/ReasonField'
+import { RefundCard } from '../components/RefundCard'
+import { Empty, QueryState } from '../components/States'
+import { NEW_MEASURE } from '../lib/adminMenu'
+import { CASE_REASONS, REFUND_REASONS } from '../lib/commonReasons'
+import { ACTION_BUTTON, ACTION_EFFECT, ACTION_LABEL, ACTION_TEXT, canClaim, eventLabel, proposeClosed, staffActions, type StaffAction } from '../lib/complaintView'
 import { day, vnd, when } from '../lib/format'
+import { PAGE_SIZE, pageOf, useAddress, useBackTo, useHere } from '../lib/useAddress'
 import { LIMITS, tooShort } from '../lib/limits'
+import { withoutCommon } from '../lib/reasons'
 import { complaintStatus, evidenceByStaff, issueType, paymentMethod, refundStatus, shopOrderStatus, verification } from '../lib/labels'
 
 const STATUSES = ['OPEN', 'NEED_EVIDENCE', 'AWAITING_SELLER', 'ESCALATED', 'RESOLVED', 'CLOSED']
+const SHOW = ['TODO', 'ALL', ...STATUSES]
+const ASSIGNED = ['ALL', 'ME', 'NONE']
 
 export function StaffComplaints() {
-  const [show, setShow] = useState('TODO')
-  const [assigned, setAssigned] = useState('ALL')
+  const { one, set, page, setPage } = useAddress()
+  const show = one('trang-thai', SHOW)
+  const assigned = one('phu-trach', ASSIGNED)
+  const here = useHere()
   const me = useStaffMe()
   const query: Record<string, string> = { assigned, ...(show === 'TODO' ? { todo: 'true' } : show === 'ALL' ? {} : { status: show }) }
   const list = useStaffComplaints(query)
-  const name = (id: number | null, who: string | null) => (id === null ? 'Chưa ai nhận' : id === me.data?.staff_id ? 'Bạn' : (who ?? `#${id}`))
+  const { at, rows } = pageOf(list.data ?? [], page)
+  const name = (id: number | null, who: string | null) => (id === null ? 'Chưa ai nhận' : id === me.data?.staff_id ? 'Bạn' : (who ?? 'Nhân viên khác'))
   return (
     <div className="wrap">
       <h1>Khiếu nại</h1>
       <div className="filters-row">
         <label className="inline-field">
           Hiển thị{' '}
-          <select value={show} onChange={(e) => setShow(e.target.value)}>
+          <select value={show} onChange={(e) => set({ 'trang-thai': e.target.value === SHOW[0] ? null : e.target.value })}>
             <option value="TODO">Cần xử lý ngay</option>
             <option value="ALL">Tất cả</option>
             {STATUSES.map((s) => <option key={s} value={s}>{complaintStatus(s)}</option>)}
@@ -37,66 +48,56 @@ export function StaffComplaints() {
         </label>
         <label className="inline-field">
           Phụ trách{' '}
-          <select value={assigned} onChange={(e) => setAssigned(e.target.value)}>
+          <select value={assigned} onChange={(e) => set({ 'phu-trach': e.target.value === ASSIGNED[0] ? null : e.target.value })}>
             <option value="ALL">Mọi người</option>
             <option value="ME">Tôi</option>
             <option value="NONE">Chưa ai nhận</option>
           </select>
         </label>
       </div>
-      {list.isLoading && <Loading />}
-      {list.isError && <ErrorState error={list.error} retry={() => list.refetch()} />}
+      <QueryState q={list} />
       {list.data && list.data.length === 0 && <Empty title={show === 'TODO' ? 'Không có vụ nào cần bạn xử lý ngay' : 'Không có khiếu nại nào khớp bộ lọc'} />}
-      {list.data && list.data.length > 0 && (
+      {rows.length > 0 && (
         <div className="table-wrap">
-          <table className="data">
-            <thead><tr><th>Mã</th><th>Cửa hàng</th><th>Vấn đề</th><th>Trạng thái</th><th>Cửa hàng trả lời</th><th>Hoàn tiền</th><th>Phụ trách</th><th>Gửi lúc</th><th /></tr></thead>
+          <table className="data cards">
+            <thead><tr><th>Khiếu nại</th><th>Cửa hàng</th><th>Trạng thái</th><th>Phụ trách</th><th>Gửi lúc</th></tr></thead>
             <tbody>
-              {list.data.map((c) => (
+              {rows.map((c) => (
                 <tr key={c.complaint_id}>
-                  <td>{c.tracking_code}</td>
-                  <td>{c.shop_name}</td>
-                  <td>{issueType(c.issue_type)}</td>
-                  <td>{complaintStatus(c.status)}{c.status === 'RESOLVED' && <span className="muted"> · {verification(c.verification)}</span>}</td>
-                  <td>{c.seller_answered ? 'Đã trả lời' : 'Chưa'}</td>
-                  <td>{c.refund_status ? refundStatus(c.refund_status) : '—'}</td>
-                  <td>{name(c.assigned_to, c.assigned_name)}{c.assigned_active === false && <span className="muted"> (đã ngừng hoạt động)</span>}</td>
-                  <td>{when(c.submitted_at)}</td>
-                  <td><Link to={`/admin/khieu-nai/${c.complaint_id}`}>Xem</Link></td>
+                  <td data-label="Khiếu nại"><span><Link to={`/admin/khieu-nai/${c.complaint_id}`} state={here}>{issueType(c.issue_type)}</Link><span className="muted block">{c.tracking_code}</span></span></td>
+                  <td data-label="Cửa hàng"><span>{c.shop_name}<span className="muted block">{c.seller_answered ? 'Đã trả lời' : 'Chưa trả lời'}</span></span></td>
+                  <td data-label="Trạng thái"><span>{complaintStatus(c.status)}{c.status === 'RESOLVED' && <span className="muted block">{verification(c.verification)}</span>}{c.refund_status && <span className="muted block">Hoàn tiền: {refundStatus(c.refund_status).toLowerCase()}</span>}</span></td>
+                  <td data-label="Phụ trách"><span>{name(c.assigned_to, c.assigned_name)}{c.assigned_active === false && <span className="muted block">đã ngừng hoạt động</span>}</span></td>
+                  <td data-label="Gửi lúc">{when(c.submitted_at)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      <Pager page={at} pageSize={PAGE_SIZE} total={list.data?.length ?? 0} onPage={setPage} />
     </div>
   )
-}
-
-/** One POST that changes the case; the page is read again after success and after a conflict. */
-function useCaseAction(done: string, after?: () => void) {
-  const call = useStaffApi()
-  const queries = useQueryClient()
-  const toast = useToast()
-  const refresh = () => Promise.all(['complaint', 'complaints'].map((k) => queries.invalidateQueries({ queryKey: ['staff', k] })))
-  return useMutation({
-    mutationFn: ({ path, body }: { path: string; body?: object }) => call(path, { method: 'POST', json: body }),
-    onSuccess: async () => { await refresh(); toast(done); after?.() },
-    onError: async (e) => { toast(messageOf(e), 'error'); await refresh() },
-  })
 }
 
 function Act({ c }: { c: StaffComplaintOut }) {
   const [action, setAction] = useState<StaffAction | null>(null)
   const [text, setText] = useState('')
+  const [asking, setAsking] = useState(false)
   const claim = useCaseAction('Bạn đã nhận vụ này.')
-  const send = useCaseAction('Đã ghi nhận.', () => { setAction(null); setText('') })
+  const send = useCaseAction('Đã ghi nhận.', () => { setAction(null); setText(''); setAsking(false) })
   const { open, why } = staffActions(c)
   const chosen = action && open.includes(action) ? action : null
+  const final = chosen && ACTION_EFFECT[chosen]
   const verdict = chosen === 'resolve-yes' || chosen === 'resolve-no'
   const limit = verdict ? LIMITS.resolution : LIMITS.staff_reason
   const stop = !chosen ? 'Chọn một thao tác.' : tooShort(text, limit, 'Nội dung')
   const base = `/staff/complaints/${c.complaint_id}`
+  const choose = (a: StaffAction) => {
+    if (action) setText(withoutCommon(text, CASE_REASONS[action]))
+    setAsking(false)
+    setAction(a)
+  }
   const submit = () => {
     if (!chosen || stop) return
     if (verdict) send.mutate({ path: `${base}/resolve`, body: { verification: chosen === 'resolve-yes' ? 'CONFIRMED' : 'NOT_CONFIRMED', resolution: text.trim() } })
@@ -110,62 +111,25 @@ function Act({ c }: { c: StaffComplaintOut }) {
         <button type="button" className="btn btn-primary" disabled={claim.isPending} onClick={() => claim.mutate({ path: `${base}/claim` })}>{c.assigned_to === null ? 'Nhận xử lý' : 'Nhận thay vụ này'}</button>
       )}
       {open.length > 0 && (
-        <form className="form" onSubmit={(e) => { e.preventDefault(); submit() }}>
+        <form className="form" onSubmit={(e) => { e.preventDefault(); if (final && !stop) { send.reset(); setAsking(true) } else submit() }}>
           <div className="decide" role="radiogroup" aria-label="Thao tác">
             {open.map((a) => (
-              <label key={a} className={chosen === a ? 'on' : ''}><input type="radio" name="case-action" checked={chosen === a} onChange={() => setAction(a)} /> {ACTION_LABEL[a]}</label>
+              <label key={a} className={chosen === a ? 'on' : ''}><input type="radio" name="case-action" checked={chosen === a} onChange={() => choose(a)} /> {ACTION_LABEL[a]}</label>
             ))}
           </div>
-          {chosen && <LimitedText id="case-text" label={`${ACTION_TEXT[chosen]} (bắt buộc)`} value={text} onChange={setText} limit={limit} rows={4} />}
+          {chosen && <ReasonField id="case-text" label={`${ACTION_TEXT[chosen]} (bắt buộc)`} value={text} onChange={setText} limit={limit} common={CASE_REASONS[chosen]} rows={4} />}
           {chosen === 'resolve-yes' && <p className="muted">Kết luận không tự hoàn tiền. Đề xuất hoàn tiền ở mục "Hoàn tiền" bên dưới, trước hoặc sau khi kết luận.</p>}
           <WhyClosed id="case-stop" reason={stop} />
-          <button type="submit" className="btn btn-primary" disabled={send.isPending || !!stop} aria-describedby="case-stop">{send.isPending ? 'Đang gửi…' : verdict ? 'Gửi quyết định' : 'Thực hiện'}</button>
+          <button type="submit" className="btn btn-primary" disabled={send.isPending || !!stop} aria-describedby="case-stop">{send.isPending ? 'Đang gửi…' : chosen ? ACTION_BUTTON[chosen] : 'Thực hiện'}</button>
         </form>
+      )}
+      {asking && chosen && final && (
+        <ConfirmDialog title={`${ACTION_BUTTON[chosen]}?`} action={ACTION_BUTTON[chosen]} pending={send.isPending} stop={stop} error={send.error} onConfirm={submit} onClose={() => setAsking(false)}>
+          <p>{final}</p>
+          <p className="user-text">{text.trim()}</p>
+        </ConfirmDialog>
       )}
     </section>
-  )
-}
-
-function RefundRow({ c, r }: { c: StaffComplaintOut; r: StaffComplaintOut['refunds'][number] }) {
-  const [refusing, setRefusing] = useState(false)
-  const [reason, setReason] = useState('')
-  const step = refundStep(r, c.viewer)
-  const send = useCaseAction('Đã ghi nhận.', () => setRefusing(false))
-  const stop = tooShort(reason, LIMITS.refund_reason, 'Lý do từ chối')
-  const waiting = r.payments.find((t) => t.result_status === 'PENDING')
-  const settle = (result: string) => send.mutate({ path: `/demo/refund-transactions/${waiting!.txn_id}/result`, body: { result } })
-  return (
-    <li className="refund-row">
-      <div className="order-head"><b>{vnd(r.amount)}</b><span className="status">{refundStatus(r.status)}</span></div>
-      <p className="user-text">{r.reason}</p>
-      <p className="muted">Đề xuất {when(r.opened_at)}{r.decided_at ? ` · quyết định ${when(r.decided_at)}` : ''}</p>
-      {step.why && <p className="muted">{step.why}</p>}
-      {step.escalates && <p className="flag flag-warn">Vượt hạn mức {vnd(c.viewer.refund_limit!)} của bạn: khoản này sẽ được chuyển cho quản trị viên quyết định.</p>}
-      {!refusing && step.can.length > 0 && (
-        <div className="row-actions">
-          {step.can.includes('approve') && <button type="button" className="btn btn-primary" disabled={send.isPending} onClick={() => send.mutate({ path: `/staff/refunds/${r.refund_id}/approve` })}>{step.escalates ? 'Chuyển quản trị viên' : 'Duyệt hoàn tiền'}</button>}
-          {step.can.includes('retry') && <button type="button" className="btn btn-primary" disabled={send.isPending} onClick={() => send.mutate({ path: `/staff/refunds/${r.refund_id}/retry` })}>Chuyển tiền lại</button>}
-          {step.can.includes('reject') && <button type="button" className="btn btn-ghost" onClick={() => setRefusing(true)}>Từ chối</button>}
-        </div>
-      )}
-      {refusing && (
-        <form className="form" onSubmit={(e) => { e.preventDefault(); if (!stop) send.mutate({ path: `/staff/refunds/${r.refund_id}/reject`, body: { reason: reason.trim() } }) }}>
-          <LimitedText id={`rf-${r.refund_id}`} label="Lý do từ chối (bắt buộc)" value={reason} onChange={setReason} limit={LIMITS.refund_reason} rows={2} />
-          <WhyClosed id={`rfw-${r.refund_id}`} reason={stop} />
-          <div className="row-actions">
-            <button type="submit" className="btn btn-primary" disabled={send.isPending || !!stop} aria-describedby={`rfw-${r.refund_id}`}>Từ chối khoản hoàn</button>
-            <button type="button" className="btn btn-ghost" onClick={() => setRefusing(false)}>Quay lại</button>
-          </div>
-        </form>
-      )}
-      {c.viewer.can_settle_payout && r.status === 'APPROVED' && waiting && (
-        <div className="row-actions demo-box">
-          <span className="muted">Mô phỏng cổng thanh toán:</span>
-          <button type="button" className="btn btn-ghost" disabled={send.isPending} onClick={() => settle('SUCCESS')}>Chuyển thành công</button>
-          <button type="button" className="btn btn-ghost" disabled={send.isPending} onClick={() => settle('FAILED')}>Chuyển lỗi</button>
-        </div>
-      )}
-    </li>
   )
 }
 
@@ -184,7 +148,7 @@ function Refunds({ c }: { c: StaffComplaintOut }) {
         <dt>Còn hoàn được</dt><dd><b>{vnd(c.refund_available)}</b></dd>
         {c.viewer.can_decide_refund && <><dt>Hạn mức duyệt của bạn</dt><dd>{c.viewer.refund_limit === null ? 'Không giới hạn' : vnd(c.viewer.refund_limit)}</dd></>}
       </dl>
-      {c.refunds.length > 0 && <ul className="plain">{c.refunds.map((r) => <RefundRow key={r.refund_id} c={c} r={r} />)}</ul>}
+      {c.refunds.length > 0 && <ul className="plain">{c.refunds.map((r) => <RefundCard key={r.refund_id} r={r} viewer={c.viewer} />)}</ul>}
       {closed ? <p className="muted why-closed">{closed}</p> : (
         <form className="form" onSubmit={(e) => { e.preventDefault(); if (!stop) send.mutate({ path: `/staff/complaints/${c.complaint_id}/refunds`, body: { amount: n, reason: reason.trim() } }) }}>
           <h3>Đề xuất khoản hoàn</h3>
@@ -197,7 +161,7 @@ function Refunds({ c }: { c: StaffComplaintOut }) {
             </div>
             <small className="muted" id="rf-amount-hint">{amount ? vnd(n) : `Tối đa ${vnd(c.refund_available)}`}</small>
           </div>
-          <LimitedText id="rf-reason" label="Lý do hoàn tiền (người mua đọc được)" value={reason} onChange={setReason} limit={LIMITS.refund_reason} rows={2} />
+          <ReasonField id="rf-reason" label="Lý do hoàn tiền (bắt buộc, người mua đọc được)" value={reason} onChange={setReason} limit={LIMITS.refund_reason} common={REFUND_REASONS} rows={2} />
           <WhyClosed id="rf-stop" reason={stop} />
           <button type="submit" className="btn btn-primary" disabled={send.isPending || !!stop} aria-describedby="rf-stop">Đề xuất hoàn tiền</button>
         </form>
@@ -206,18 +170,36 @@ function Refunds({ c }: { c: StaffComplaintOut }) {
   )
 }
 
+/** After a confirmed complaint: the way to hide the product or lock the batch (UC16). */
+function NextMeasure({ id }: { id: number }) {
+  const { state } = useLocation()
+  const may = (useStaffMe().data?.permissions ?? []).includes('MEASURE_PROPOSE')
+  return (
+    <section className="panel form" aria-label="Biện pháp với sản phẩm">
+      <h2>Biện pháp với sản phẩm</h2>
+      {may ? (
+        <>
+          <p>Nếu người mua khác cũng có thể gặp lỗi này, hãy khóa lô hàng hoặc ẩn sản phẩm.</p>
+          <div className="row-actions"><Link className="btn btn-primary" to={`${NEW_MEASURE}?khieu-nai=${id}`} state={state}>Đề xuất biện pháp</Link></div>
+        </>
+      ) : <p>Nhân viên hỗ trợ sẽ quyết định biện pháp.</p>}
+    </section>
+  )
+}
+
 export function StaffComplaintDetail() {
   const id = Number(useParams().id)
   const detail = useStaffComplaint(id)
   const { staffToken } = useAuth()
+  const back = useBackTo('/admin/khieu-nai')
   if (!Number.isFinite(id)) return <Empty title="Không tìm thấy khiếu nại" />
-  if (detail.isLoading) return <Loading />
-  if (detail.isError) return <ErrorState error={detail.error} retry={() => detail.refetch()} />
-  const c = detail.data!
+  if (!detail.data) return <QueryState q={detail} />
+  const c = detail.data
   const about = c.order.lines.find((l) => l.line_id === c.line_id)
   return (
     <div className="wrap">
-      <nav className="crumbs" aria-label="Đường dẫn"><Link to="/admin/khieu-nai">Khiếu nại</Link><span aria-hidden>/</span><span aria-current="page">{c.tracking_code}</span></nav>
+      <QueryState q={detail} />
+      <nav className="crumbs" aria-label="Đường dẫn"><Link to={back}>Khiếu nại</Link><span aria-hidden>/</span><span aria-current="page">{c.tracking_code}</span></nav>
       <div className="results-head"><h1>Khiếu nại {c.tracking_code}</h1><span className="status">{complaintStatus(c.status)}</span></div>
       <div className="case-grid">
         <div>
@@ -239,6 +221,7 @@ export function StaffComplaintDetail() {
           </section>
           {c.resolution && <section className="panel"><h2>Kết quả</h2><p><b>{c.status === 'RESOLVED' ? verification(c.verification) : 'Đã đóng'}</b>{c.resolved_at && <span className="muted"> · {when(c.resolved_at)}</span>}</p><p className="user-text">{c.resolution}</p></section>}
           <Act c={c} />
+          {c.status === 'RESOLVED' && c.verification === 'CONFIRMED' && <NextMeasure id={c.complaint_id} />}
           <Refunds c={c} />
         </div>
         <div>

@@ -1,62 +1,71 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { messageOf } from '../api/client'
+import { ApiError, messageOf } from '../api/client'
 import { openFile, useApplication, useApplicationQueue, useStaffApi } from '../api/staff'
 import type { ApplicationDetailOut } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { DecisionForm, type Decision } from './DecisionForm'
 import { DocCheck } from './DocCheck'
 import { DocumentNeeds } from './DocumentNeeds'
-import { Empty, ErrorState, Loading } from '../components/States'
+import { Pager } from '../components/Pager'
+import { Empty, QueryState } from '../components/States'
 import { useToast } from '../components/Toast'
+import { APPLICATION_REASONS } from '../lib/commonReasons'
 import { day, isPast, when } from '../lib/format'
 import { applicationBlocked, asked, decisionProblem, decisionSentence, type Choices } from '../lib/reviewView'
 import { LimitedText } from '../components/LimitedText'
+import { PAGE_SIZE, pageOf, useAddress, useBackTo, useHere } from '../lib/useAddress'
 import { LIMITS } from '../lib/limits'
 import { applicationStatus, businessType, checkStatus, decisionType, reviewStatus, scopeStatus } from '../lib/labels'
 
 const STATUSES = ['PENDING', 'NEED_MORE', 'APPROVED', 'REJECTED']
+const LABELS = { APPROVE: 'Duyệt hồ sơ', REQUEST_MORE: 'Yêu cầu bổ sung', REJECT: 'Từ chối hồ sơ' }
+const EFFECTS = {
+  APPROVE: 'Cửa hàng được bán các nhóm hàng đã cấp, sau khi từng sản phẩm được duyệt.',
+  REQUEST_MORE: 'Người bán đọc được ghi chú này ở kênh người bán và có thể nộp lại hồ sơ.',
+  REJECT: 'Hồ sơ này bị đóng. Người bán đọc được lý do.',
+}
 
 export function Applications() {
-  const [status, setStatus] = useState('PENDING')
+  const { one, set, page, setPage } = useAddress()
+  const status = one('trang-thai', STATUSES)
+  const here = useHere()
   const list = useApplicationQueue(status)
+  const { at, rows } = pageOf(list.data ?? [], page)
   return (
     <div className="wrap">
       <h1>Hồ sơ đăng ký người bán</h1>
-      <label className="inline-field">
-        Trạng thái{' '}
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>{reviewStatus(s)}</option>
-          ))}
-        </select>
-      </label>
-      {list.isLoading && <Loading />}
-      {list.isError && <ErrorState error={list.error} retry={() => list.refetch()} />}
+      <div className="filters-row">
+        <label className="inline-field">
+          Trạng thái{' '}
+          <select value={status} onChange={(e) => set({ 'trang-thai': e.target.value === STATUSES[0] ? null : e.target.value })}>
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>{reviewStatus(s)}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <QueryState q={list} />
       {list.data && list.data.length === 0 && <Empty title="Không có hồ sơ nào ở trạng thái này" />}
-      {list.data && list.data.length > 0 && (
+      {rows.length > 0 && (
         <div className="table-wrap">
-          <table className="data">
-            <thead>
-              <tr><th>Mã hồ sơ</th><th>Cửa hàng</th><th>Vòng</th><th>Loại hình</th><th>Trạng thái</th><th>Nộp lúc</th><th /></tr>
-            </thead>
+          <table className="data cards">
+            <thead><tr><th>Cửa hàng</th><th>Loại hình</th><th>Trạng thái</th><th>Nộp lúc</th></tr></thead>
             <tbody>
-              {list.data.map((a) => (
+              {rows.map((a) => (
                 <tr key={a.application_id}>
-                  <td>#{a.application_id}</td>
-                  <td>{a.shop_name}</td>
-                  <td>{a.round_no}</td>
-                  <td>{businessType(a.business_type)}</td>
-                  <td>{applicationStatus(a.status)}</td>
-                  <td>{when(a.submitted_at)}</td>
-                  <td><Link to={`/admin/ho-so-nguoi-ban/${a.application_id}`}>Xem</Link></td>
+                  <td data-label="Cửa hàng"><span><Link to={`/admin/ho-so-nguoi-ban/${a.application_id}`} state={here}>{a.shop_name}</Link><span className="muted block">Hồ sơ #{a.application_id}, nộp lần {a.round_no}</span></span></td>
+                  <td data-label="Loại hình">{businessType(a.business_type)}</td>
+                  <td data-label="Trạng thái">{applicationStatus(a.status)}</td>
+                  <td data-label="Nộp lúc">{when(a.submitted_at)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      <Pager page={at} pageSize={PAGE_SIZE} total={list.data?.length ?? 0} onPage={setPage} />
     </div>
   )
 }
@@ -66,21 +75,21 @@ function Documents({ app }: { app: ApplicationDetailOut }) {
   const toast = useToast()
   return (
     <div className="table-wrap">
-      <table className="data">
+      <table className="data cards cards-early">
         <thead><tr><th>Loại giấy tờ</th><th>Số</th><th>Nơi cấp</th><th>Hiệu lực</th><th>Tệp</th><th>Kiểm tra</th></tr></thead>
         <tbody>
           {app.documents.map((d) => (
             <tr key={d.document_id}>
-              <td>{d.type_name}{d.application_id !== app.application_id && <span className="muted"> (nộp ở vòng trước)</span>}</td>
-              <td>{d.document_no ?? '—'}</td>
-              <td>{d.issuer}</td>
-              <td>{d.expiry_date ? `đến ${day(d.expiry_date)}` : 'Không thời hạn'}{isPast(d.expiry_date) && <b className="err"> · đã hết hạn</b>}</td>
-              <td>
+              <td data-label="Loại giấy tờ">{d.type_name}{d.application_id !== app.application_id && <span className="muted"> (nộp ở vòng trước)</span>}</td>
+              <td data-label="Số">{d.document_no ?? '—'}</td>
+              <td data-label="Nơi cấp">{d.issuer}</td>
+              <td data-label="Hiệu lực">{d.expiry_date ? `đến ${day(d.expiry_date)}` : 'Không thời hạn'}{isPast(d.expiry_date) && <b className="err"> · đã hết hạn</b>}</td>
+              <td data-label="Tệp">
                 <button type="button" className="linklike" onClick={() => openFile(`/documents/${d.document_id}/file`, staffToken).catch(() => toast('Không mở được tệp.', 'error'))}>
                   Mở tệp
                 </button>
               </td>
-              <td>
+              <td className="wide" data-label="Kiểm tra">
                 {d.check_status === 'UNCHECKED' ? (
                   <DocCheck documentId={d.document_id} typeName={d.type_name} />
                 ) : (
@@ -102,6 +111,7 @@ export function ApplicationDetail() {
   const queries = useQueryClient()
   const toast = useToast()
   const navigate = useNavigate()
+  const back = useBackTo('/admin/ho-so-nguoi-ban')
   const [decision, setDecision] = useState<Decision | null>(null)
   const [chosen, setChosen] = useState<Choices>({})
   const decide = useMutation({
@@ -115,13 +125,16 @@ export function ApplicationDetail() {
     onSuccess: () => {
       queries.invalidateQueries({ queryKey: ['staff'] })
       toast('Đã ghi quyết định.')
-      navigate('/admin/ho-so-nguoi-ban')
+      navigate(back)
     },
-    onError: (e) => { toast(messageOf(e), 'error'); queries.invalidateQueries({ queryKey: ['staff', 'application', id] }) },
+    onError: (e) => {
+      // Decided or withdrawn meanwhile: the form goes away with its dialog, so the reason is also said here.
+      if (e instanceof ApiError && e.status === 409) toast(e.message, 'error')
+      queries.invalidateQueries({ queryKey: ['staff', 'application', id] })
+    },
   })
-  if (detail.isLoading) return <Loading />
-  if (detail.isError) return <ErrorState error={detail.error} retry={() => detail.refetch()} />
-  const a = detail.data!
+  if (!detail.data) return <QueryState q={detail} />
+  const a = detail.data
   const pending = a.status === 'PENDING'
   const wanted = asked(a)
   const held = a.held_categories
@@ -129,7 +142,8 @@ export function ApplicationDetail() {
   const named = (status: string) => wanted.filter((c) => chosen[c.category_id]?.status === status).map((c) => c.category_name)
   return (
     <div className="wrap">
-      <p><Link to="/admin/ho-so-nguoi-ban">← Danh sách hồ sơ</Link></p>
+      <QueryState q={detail} />
+      <p><Link to={back}>← Danh sách hồ sơ</Link></p>
       <h1>Hồ sơ #{a.application_id} · {a.seller.shop_name}</h1>
       <p className="muted">Vòng {a.round_no} · {applicationStatus(a.status)} · nộp {when(a.submitted_at)}</p>
       {pending && a.tax_code_owner && (
@@ -201,13 +215,13 @@ export function ApplicationDetail() {
         </section>
       )}
       {pending ? (
-        <DecisionForm requestLabel="Yêu cầu bổ sung" blocked={applicationBlocked(a)} noteOptional
+        <DecisionForm labels={LABELS} effects={EFFECTS} common={APPLICATION_REASONS} blocked={applicationBlocked(a)} noteOptional
           blockedLink={a.document_needs.length > 0 && <a href="#giay-to">Xem giấy tờ</a>}
           problem={(note) => (decision ? decisionProblem(decision, wanted, chosen, held.length > 0, note) : null)}
           summary={decision && decisionSentence(decision, named('GRANTED'), named('REFUSED'), held.map((c) => c.category_name))}
-          pending={decide.isPending} decision={decision} onDecision={setDecision} onSubmit={(reason) => decide.mutate(reason)} />
+          pending={decide.isPending} decision={decision} error={decide.isError ? messageOf(decide.error) : null} onAsk={decide.reset} onDecision={setDecision} onSubmit={decide.mutate} />
       ) : (
-        <p className="muted">Hồ sơ này không còn ở trạng thái chờ duyệt{a.status === 'SUPERSEDED' ? ': người bán đã nộp vòng mới' : ''}. <Link to="/admin/ho-so-nguoi-ban">Về danh sách hồ sơ</Link></p>
+        <p className="muted">Hồ sơ này không còn ở trạng thái chờ duyệt{a.status === 'SUPERSEDED' ? ': người bán đã nộp vòng mới' : ''}. <Link to={back}>Về danh sách hồ sơ</Link></p>
       )}
     </div>
   )

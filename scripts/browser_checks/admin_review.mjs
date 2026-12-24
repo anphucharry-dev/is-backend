@@ -1,0 +1,196 @@
+// The merged pages of /admin (Hồ sơ người bán, Phiên bản sản phẩm, Khiếu nại): real decisions through their dialogs.
+//   node scripts/browser_checks/admin_review.mjs decide 1440   |   decide 390     one application, version, paper, complaint
+//   node scripts/browser_checks/admin_review.mjs session                          signing out, signing in, typed addresses
+//   node scripts/browser_checks/admin_review.mjs lists                            the lists at 1440, 1024 and 390 px
+// The parts make their own data, so they can run side by side (see admin_lib.mjs).
+import { readFileSync } from 'node:fs'
+import { API, apiAs, audit, complaintAbout, EMAIL, finish, launch, must, ownBuyer, pdf, person } from './admin_lib.mjs'
+
+const [part = 'decide', w = '1440'] = process.argv.slice(2)
+const catalog = JSON.parse(readFileSync(new URL('../../docs/demo-data/demo_catalog.json', import.meta.url), 'utf8'))
+const moderator = await apiAs('staff', EMAIL.moderator)
+const people = []
+const browser = await launch()
+
+async function register(tag) {
+  const get = async (path) => (await fetch(API + path)).json()
+  const model = catalog.sellers.find((s) => s.key === 'coba')
+  const stamp = String(Date.now()).slice(-9)
+  const types = (await get('/document-types')).filter((t) => t.required_for.includes(model.business_type))
+  const cats = Object.fromEntries((await get('/categories')).map((c) => [c.category_name, c.category_id]))
+  const form = new FormData()
+  const shop_name = `Quán Thử ${tag} ${stamp}`
+  form.set('data', JSON.stringify({
+    account: { shop_name, email: `qa.shop.${tag}.${stamp}@example.com`, password: process.env.QA_PASSWORD, phone: '0901234567', pickup_address: model.address },
+    application: { legal_name: `Hộ kinh doanh ${shop_name}`, tax_code: `0${stamp}`, business_type: model.business_type, business_address: model.address, representative_name: 'Người Thử',
+      representative_id_no: model.representative_id_no, attp_exempt_basis: 'Bán lẻ hàng bao gói sẵn', category_ids: [cats[model.scopes[0]]] },
+    documents: types.map((t, i) => ({ doc_type_id: t.doc_type_id, document_no: `QA-${i}`, issuer: 'UBND', issue_date: '2026-01-05', expiry_date: t.has_expiry ? '2028-01-05' : null, review_due_date: null, file_index: i })),
+  }))
+  for (const t of types) form.append('files', pdf(`${t.doc_type_id}.pdf`))
+  const r = await fetch(`${API}/sellers/register`, { method: 'POST', body: form })
+  if (!r.ok) throw new Error(`register: ${r.status} ${(await r.text()).slice(0, 300)}`)
+  const { application_id: id } = await r.json()
+  return { id, shop_name, category: model.scopes[0], detail: () => must(moderator('GET', `/staff/seller-applications/${id}`), 'application') }
+}
+
+/** Open the dialog; one try finds no server; the text is still there; a double press then sends exactly one request. */
+async function confirm(u, label, path, typed) {
+  const kept = () => u.p.evaluate(() => [...document.querySelectorAll('main textarea, dialog[open] textarea, dialog[open] .user-text')].map((e) => e.value ?? e.innerText).join(' | '))
+  for (const f of await audit(u.p, 'dialog[open]')) u.fail(`dialog "${label}": ${f}`)
+  await u.unreachable(() => u.click(label, 'dialog[open]'))
+  const start = Date.now()
+  await u.p.waitForSelector('dialog[open] [role=alert]', { timeout: 15000 }).catch(() => {})
+  u.check((await u.p.$('dialog[open] [role=alert]')) !== null, `"${label}" without a server: the dialog stays and says so (${Date.now() - start} ms after the page was at rest)`)
+  u.check((await kept()).includes(typed), `"${label}" without a server: the text stays`)
+  const sent = await u.twice(label, 'dialog[open]')
+  u.check(sent.length === 1 && sent[0] === `POST ${path}`, `"${label}" pressed twice sends one request (${sent.join(', ')})`)
+  u.check((await u.p.$('dialog[open]')) === null, `"${label}": the dialog is gone`)
+}
+
+async function decide(width) {
+  const refuse = await register(`tu-choi-${width}`), approve = await register(`duyet-${width}`)
+  for (const d of (await approve.detail()).documents) await must(moderator('POST', `/staff/documents/${d.document_id}/check`, { result: 'VALID', verify_source: 'Kiểm thử' }), 'paper')
+  // A second version of a demo product, the way its shop makes one.
+  const item = catalog.products.find((x) => x.barcode === (width === 1440 ? '2000000000350' : '2000000000381'))
+  const seller = await apiAs('seller', catalog.sellers.find((s) => s.key === item.seller).email)
+  const product = (await must(seller('GET', '/sellers/me/products'), 'products')).find((x) => x.latest_version.product_name === item.product_name)
+  if (product.latest_version.review_status === 'PENDING')  // an earlier run stopped half way
+    await must(moderator('POST', `/staff/product-versions/${product.latest_version.version_id}/decision`, { decision: 'APPROVE', reason: 'Chuẩn bị kiểm thử' }), 'approve what is left')
+  // First the order and its complaint: while a new version waits for the Moderator, nobody can buy the product.
+  const buyer = await ownBuyer(`review${width}`)
+  await buyer.cart(product.product_id)
+  const { complaint_id: cid } = await complaintAbout(buyer, seller, 'Hộp bị móp, bánh vỡ hết bên trong')
+  const version = (await must(seller('POST', `/sellers/me/products/${product.product_id}/versions`), 'new version')).version_id
+  await must(seller('POST', `/sellers/me/versions/${version}/submit`), 'submit the version')
+  const state = async () => (await must(moderator('GET', `/staff/product-versions/${version}`), 'version')).review_status
+
+  const u = await person(browser, 'moderator', width); people.push(u)
+  await u.login()
+
+  // A paper is refused, then the application goes back to the shop.
+  await u.open('/admin/ho-so-nguoi-ban')
+  await u.open(`/admin/ho-so-nguoi-ban/${refuse.id}`)
+  for (const f of await audit(u.p)) u.fail(`application: ${f}`)
+  const paper = (await refuse.detail()).documents[0]
+  const why = `Ảnh chụp giấy bị mờ (${width})`
+  await u.click('Không hợp lệ…', 'main')
+  u.check(await u.p.$eval('dialog[open] button[type=submit]', (b) => b.disabled), 'a paper is not refused without a reason')
+  await u.fill('Lý do', why, 'dialog[open]')
+  await u.shot('paper-dialog')
+  await confirm(u, 'Đánh dấu không hợp lệ', `/staff/documents/${paper.document_id}/check`, why)
+  const after = (await refuse.detail()).documents.find((d) => d.document_id === paper.document_id)
+  u.check(after.check_status === 'INVALID' && after.check_reason === why, 'the paper is refused with that reason')
+  u.check((await u.text()).includes(why), 'the page shows the reason')
+  u.check(await u.p.$eval('input[name=decision]', (e) => e.disabled), '"Duyệt" is closed now')
+  await u.choose('Yêu cầu bổ sung', 'main .decide')
+  await u.fill('reason', 'Nộp lại giấy rõ hơn', 'main')
+  await u.click('Yêu cầu bổ sung', 'main form')
+  await u.shot('application-more-dialog')
+  await u.twice('Yêu cầu bổ sung', 'dialog[open]')
+  u.check((await refuse.detail()).status === 'NEED_MORE' && (await u.at()).startsWith('/admin/ho-so-nguoi-ban'), 'the application went back to the shop')
+
+  // An application is approved.
+  await u.open(`/admin/ho-so-nguoi-ban/${approve.id}`)
+  await u.choose('Duyệt', 'main .decide')
+  u.check(await u.p.$$eval('main form button[type=submit]', (b) => b.at(-1).disabled), 'closed until every category has a choice')
+  await u.choose('Cấp', 'main .scope-choice')
+  await u.fill('reason', 'Hồ sơ đủ, chào mừng cửa hàng', 'main')
+  await u.shot('application-ready')
+  await u.click('Duyệt hồ sơ', 'main form')
+  u.check((await u.text('dialog[open]')).includes(approve.category), 'the dialog names the category')
+  await u.shot('application-dialog')
+  await confirm(u, 'Duyệt hồ sơ', `/staff/seller-applications/${approve.id}/decision`, 'Hồ sơ đủ, chào mừng cửa hàng')
+  const done = await approve.detail()
+  u.check(done.status === 'APPROVED' && done.scopes.every((s) => s.scope_status === 'GRANTED') && done.decisions.length === 1, 'approved once, category granted')
+  u.check((await u.at()) === '/admin/ho-so-nguoi-ban', `back at the list (${await u.at()})`)
+
+  // A version is refused.
+  await u.open(`/admin/phien-ban-san-pham/${version}`)
+  for (const f of await audit(u.p)) u.fail(`version: ${f}`)
+  await u.choose('Từ chối', 'main .decide')
+  await u.fill('reason', 'Ảnh nhãn không khớp với khai báo', 'main')
+  await u.shot('version-ready')
+  await u.click('Từ chối sản phẩm', 'main form')
+  await u.shot('version-dialog')
+  await confirm(u, 'Từ chối sản phẩm', `/staff/product-versions/${version}/decision`, 'Ảnh nhãn không khớp với khai báo')
+  u.check((await state()) === 'REJECTED', 'the version is refused')
+  // The next version is approved, so that the shop can be used again by the next run.
+  const next = (await must(seller('POST', `/sellers/me/products/${product.product_id}/versions`), 'next version')).version_id
+  await must(seller('POST', `/sellers/me/versions/${next}/submit`), 'submit the next version')
+  await u.open(`/admin/phien-ban-san-pham/${next}`)
+  await u.choose('Duyệt', 'main .decide')
+  await u.fill('reason', 'Đã đối chiếu nhãn', 'main')
+  await u.click('Duyệt sản phẩm', 'main form')
+  const sent = await u.twice('Duyệt sản phẩm', 'dialog[open]')
+  u.check(sent.length === 1 && (await must(moderator('GET', `/staff/product-versions/${next}`), 'version')).review_status === 'APPROVED', 'the next version is approved with one request')
+
+  // A complaint is concluded.
+  await u.open(`/admin/khieu-nai/${cid}`)
+  const claimed = await u.twice('Nhận xử lý', 'main')
+  u.check(claimed.length === 1, `"Nhận xử lý" pressed twice sends one request (${claimed.join(', ')})`)
+  for (const f of await audit(u.p)) u.fail(`complaint: ${f}`)
+  await u.choose('Khiếu nại đúng', 'main .decide')
+  await u.fill('case-text', 'Đã xem ảnh, hàng hỏng do đóng gói', 'main')
+  await u.shot('complaint-ready')
+  await u.click('Kết luận khiếu nại đúng', 'main form')
+  await u.shot('complaint-dialog')
+  await confirm(u, 'Kết luận khiếu nại đúng', `/staff/complaints/${cid}/resolve`, 'Đã xem ảnh, hàng hỏng do đóng gói')
+  const c = await must(moderator('GET', `/staff/complaints/${cid}`), 'complaint')
+  u.check(c.status === 'RESOLVED' && c.verification === 'CONFIRMED', 'the complaint is concluded')
+  u.check((await u.text()).includes('Đã xem ảnh, hàng hỏng do đóng gói'), 'the page shows the conclusion')
+  await u.shot('complaint-done')
+}
+
+async function session() {
+  const u = await person(browser, 'moderator', 1440); people.push(u)
+  await u.login()
+  await u.open('/admin/phien-ban-san-pham')
+  await u.click('Đăng xuất', 'main')
+  u.check((await u.at()) === '/dang-nhap', `signed out: the login page (${await u.at()})`)
+  await u.signIn('staff', EMAIL.support)
+  u.check((await u.at()) === '/admin', `the next person starts at Tổng quan (${await u.at()})`)
+  u.check(!(await u.text('body')).includes('Bạn không có quyền xem trang này'), 'and sees no refusal')
+  await u.close()
+  for (const [name, address] of [['support', '/admin/khieu-nai?trang-thai=ALL'], ['moderator', '/admin/phien-ban-san-pham?trang-thai=APPROVED']]) {
+    const v = await person(browser, name, 390); people.push(v)
+    await v.open(address)
+    v.check((await v.at()) === '/dang-nhap', 'a typed address asks to sign in first')
+    await v.signIn()
+    v.check((await v.at()) === address, `and comes back to it (${await v.at()})`)
+    await v.close()
+  }
+}
+
+async function lists() {
+  for (const width of [1440, 1024, 390]) {
+    const u = await person(browser, 'moderator', width); people.push(u)
+    await u.login()
+    for (const [name, path, columns] of [['ho-so', '/admin/ho-so-nguoi-ban?trang-thai=APPROVED', 4], ['phien-ban', '/admin/phien-ban-san-pham?trang-thai=APPROVED', 4], ['khieu-nai', '/admin/khieu-nai?trang-thai=ALL', 5]]) {
+      await u.open(path)
+      const t = await u.p.evaluate(() => ({
+        rows: document.querySelectorAll('main table.data tbody tr').length, columns: document.querySelectorAll('main table.data thead th').length,
+        links: [...document.querySelectorAll('main table.data tbody tr')].every((r) => r.cells[0].querySelector('a')), wide: [...document.querySelectorAll('main .table-wrap')].some((e) => e.scrollWidth > e.clientWidth + 1),
+      }))
+      u.check(t.rows > 0 && t.columns === columns && t.links, `${name}: ${t.rows} rows, ${t.columns} columns, the first cell is the link`)
+      u.check(!t.wide, `${name}: the table itself does not scroll sideways`)
+      for (const f of await audit(u.p)) u.fail(`${name}: ${f}`)
+      await u.shot(`list-${name}`)
+      const label = await u.p.$eval('main table.data tbody a', (a) => a.innerText.trim())
+      await u.click(label, 'main table.data tbody')
+      u.check((await u.at()).startsWith(`${path.split('?')[0]}/`), `${name}: the link opens the case (${await u.at()})`)
+      await (name === 'khieu-nai' ? u.click('Khiếu nại', 'main .crumbs') : u.click('←', 'main'))
+      u.check((await u.at()) === path, `${name}: the way back keeps the filter (${await u.at()})`)
+    }
+    await u.close()
+  }
+}
+
+try {
+  if (part === 'decide') await decide(Number(w))
+  else if (part === 'session') await session()
+  else await lists()
+} catch (e) {
+  if (!people.length) throw e
+  people[0].failures.push(`stopped: ${e.stack}`)
+} finally { await browser.close() }
+finish(people)
