@@ -6,9 +6,11 @@ import { openEvidence, useBuyerApi, useComplaint, useComplaints, useOrders, useR
 import type { ComplaintOut } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { Field } from '../components/Field'
+import { LimitedText, WhyClosed } from '../components/LimitedText'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
 import { vnd, when } from '../lib/format'
+import { LIMITS, tooShort } from '../lib/limits'
 import { complaintOpen, complaintStatus, evidenceBy, issueType, refundStatus, verification } from '../lib/labels'
 
 const ISSUES = ['WRONG_DESCRIPTION', 'INGREDIENT', 'DAMAGED', 'NOT_RECEIVED', 'OTHER']
@@ -60,6 +62,7 @@ export function NewComplaint() {
   const [fileError, setFileError] = useState('')
   const eligible = (orders.data ?? []).flatMap((o) => o.shop_orders.filter((s) => ['SHIPPING', 'DELIVERED', 'COMPLETED'].includes(s.status)))
   const chosen = eligible.find((s) => String(s.shop_order_id) === shopOrder)
+  const stop = !shopOrder ? 'Chọn đơn cần khiếu nại.' : tooShort(description, LIMITS.complaint, 'Mô tả')
   const send = useMutation({
     mutationFn: () => {
       const body = new FormData()
@@ -129,9 +132,7 @@ export function NewComplaint() {
               ))}
             </select>
           </Field>
-          <Field label="Mô tả" htmlFor="cp-desc" hint="Nêu rõ điều gì khác với nhãn hoặc mô tả sản phẩm.">
-            <textarea id="cp-desc" value={description} onChange={(e) => setDescription(e.target.value)} required minLength={10} maxLength={2000} rows={5} />
-          </Field>
+          <LimitedText id="cp-desc" label="Mô tả" value={description} onChange={setDescription} limit={LIMITS.complaint} rows={5} hint="Nêu rõ điều gì khác với nhãn hoặc mô tả sản phẩm." />
           <Field label="Ảnh hoặc tệp bằng chứng" htmlFor="cp-files" hint={`PDF, JPG, PNG, WEBP; tối đa ${MAX_FILES} tệp. Không có bằng chứng thì khiếu nại ở trạng thái chờ bổ sung (trừ "chưa nhận được hàng").`} error={fileError}>
             <input id="cp-files" ref={files} type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" />
           </Field>
@@ -140,7 +141,8 @@ export function NewComplaint() {
               {messageOf(send.error)}
             </p>
           )}
-          <button type="submit" className="btn btn-primary" disabled={send.isPending || !shopOrder || description.trim().length < 10}>
+          <WhyClosed id="cp-stop" reason={stop} />
+          <button type="submit" className="btn btn-primary" disabled={send.isPending || !!stop} aria-describedby="cp-stop">
             {send.isPending ? 'Đang gửi…' : 'Gửi khiếu nại'}
           </button>
         </form>

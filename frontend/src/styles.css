@@ -249,7 +249,17 @@ button, input, select { font: inherit; color: inherit; }
 .chip-unknown { background: #e8ece7; color: #44514a; }
 .docs { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
 .docs li { display: flex; flex-direction: column; }
-.stars { color: #b87500; display: inline-flex; gap: 1px; vertical-align: middle; }
+.stars { color: #8a6100; display: inline-flex; gap: 1px; vertical-align: middle; }
+/* A dark outline and a yellow filling: the outline keeps the star visible on white, the filling says how many. */
+.stars .full, .star-input .on svg { fill: var(--yellow); }
+.star-input { border: 0; margin: 0; padding: 0; min-width: 0; }
+.star-input legend { font-weight: 500; padding: 0; }
+.star-row { display: flex; flex-wrap: wrap; }
+.form .star-row label { position: relative; display: grid; place-items: center; width: 48px; height: 48px; color: #8a6100; cursor: pointer; border-radius: var(--r-sm); }
+.star-row label:hover { background: var(--warn-bg); }
+.star-row input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.star-row label:has(:focus-visible) { outline: 2px solid var(--green-dark); }
+.star-word { margin: 0; font-weight: 700; min-height: 21px; }
 .review-sum { display: flex; align-items: center; gap: 8px; }
 .review-sum strong { font-size: 22px; }
 .reviews { list-style: none; padding: 0; display: grid; gap: 16px; margin: 8px 0 0; }
@@ -752,3 +762,21 @@ label.fulfill-tab { cursor: pointer; }
 .note-box textarea { border: 1px solid #c7d3c9; border-radius: var(--r-sm); padding: 8px 12px; font: inherit; width: 100%; }
 .note-box .linklike { justify-self: start; }
 .note-add { font-size: 13px; margin-left: 8px; }
+/* Numbers on tabs */
+.badge { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+.badge .sr-only { left: auto; }
+.why-closed { margin: 0; }
+/* Seller product list and reviews */
+.with-thumb { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; }
+.thumb { width: 64px; height: 64px; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); color: var(--muted); }
+.thumb img { width: 64px; height: 64px; object-fit: contain; background: #fff; }
+.filters-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+.filters-row select { max-width: 100%; min-height: 44px; border: 1px solid #c7d3c9; border-radius: var(--r-sm); padding: 0 8px; background: #fff; }
+.rating-sum { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: center; }
+.rating-sum strong { font-size: 28px; margin-right: 4px; }
+.star-bars li { display: grid; grid-template-columns: 44px minmax(0, 1fr) 32px; gap: 8px; align-items: center; padding: 2px 0; }
+.star-bars b { text-align: right; }
+.bar { height: 10px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--yellow); }
+.user-text { white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .rating-sum { grid-template-columns: 1fr; gap: 12px; } }

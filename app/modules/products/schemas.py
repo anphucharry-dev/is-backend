@@ -7,6 +7,8 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.modules.sellers.schemas import CategoryRef, DocTypeRef, DocumentNeed, DocumentOut
+from app.shared import limits
+from app.shared.limits import limited
 from app.shared.types import ApiDateTime, text
 
 DietTypeIn = Literal["VEGAN", "VEGETARIAN"]
@@ -127,7 +129,7 @@ class FieldNoteIn(_Strict):
 
 class VersionDecisionIn(_Strict):
     decision: Literal["APPROVE", "REQUEST_MORE", "REJECT"]
-    reason: text(500)
+    reason: limited(limits.STAFF_REASON)
     field_notes: list[FieldNoteIn] = Field(default_factory=list, max_length=MAX_NOTES,
                                            description="Ghi chú ngắn cạnh từng ô, ảnh hoặc giấy tờ; chỉ dùng khi REQUEST_MORE hoặc REJECT")
 
@@ -306,6 +308,7 @@ class ProductOut(BaseModel):
     latest_version: VersionSummary
     approved_version_no: int | None
     available_quantity: int = Field(description="Tổng số lượng bán được của các lô bán được")
+    thumbnail_image_id: int | None = Field(description="Ảnh nhỏ: ảnh sản phẩm, không có thì mặt trước nhãn; null khi chưa có ảnh")
     is_purchasable: bool
     purchase_blocks: list[PurchaseBlock] = Field(description="Lý do chưa mua được (rỗng khi is_purchasable)")
 

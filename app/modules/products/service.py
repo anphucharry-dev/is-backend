@@ -213,6 +213,13 @@ def _category_ref(session: Session, category_id: int) -> CategoryRef:
     return CategoryRef(category_id=c.category_id, category_name=c.category_name)
 
 
+def _thumbnail(session: Session, product_id: int) -> int | None:
+    """The newest version that has a photo: its product photo, else its front label."""
+    return session.scalars(select(VersionImage.image_id).join(ProductVersion, ProductVersion.version_id == VersionImage.version_id)
+                           .where(ProductVersion.product_id == product_id, VersionImage.face.in_(("OTHER", "FRONT")))
+                           .order_by(ProductVersion.version_no.desc(), VersionImage.face.desc(), VersionImage.image_id).limit(1)).first()
+
+
 def product_out(session: Session, product: Product, detail: bool = False) -> schemas.ProductOut:
     today = clock.today()
     approved = session.scalars(select(ProductVersion.version_no).where(
@@ -223,7 +230,7 @@ def product_out(session: Session, product: Product, detail: bool = False) -> sch
         current_price=int(product.current_price), seller_hidden=product.seller_hidden, staff_hidden=product.staff_hidden,
         created_at=product.created_at, latest_version=version_summary(rules.latest_version(session, product.product_id)),
         approved_version_no=approved, available_quantity=rules.sellable_quantity(session, product.product_id, today),
-        is_purchasable=not blocks, purchase_blocks=blocks,
+        thumbnail_image_id=_thumbnail(session, product.product_id), is_purchasable=not blocks, purchase_blocks=blocks,
     )
     if not detail:
         return schemas.ProductOut(**base)

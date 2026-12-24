@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react'
+import { LimitedText, WhyClosed } from '../components/LimitedText'
+import { LIMITS, tooShort } from '../lib/limits'
 
 export type Decision = 'APPROVE' | 'REQUEST_MORE' | 'REJECT'
 
@@ -19,7 +21,7 @@ export function DecisionForm({ requestLabel, blocked, problem, extra, pending, d
 }) {
   const [reason, setReason] = useState('')
   const options = [['APPROVE', 'Duyệt'], ['REQUEST_MORE', requestLabel], ['REJECT', 'Từ chối']] as const
-  const stop = decision === null ? 'Chọn một quyết định.' : decision === 'APPROVE' && blocked ? blocked : (problem ?? (reason.trim() ? null : 'Nhập ghi chú gửi người bán.'))
+  const stop = decision === null ? 'Chọn một quyết định.' : decision === 'APPROVE' && blocked ? blocked : (problem ?? tooShort(reason, LIMITS.staff_reason, 'Ghi chú gửi người bán'))
   return (
     <form className="panel form" onSubmit={(e) => { e.preventDefault(); if (!stop) onSubmit(reason.trim()) }}>
       <h2>Quyết định</h2>
@@ -32,10 +34,9 @@ export function DecisionForm({ requestLabel, blocked, problem, extra, pending, d
       </div>
       {blocked && <p className="flag flag-warn" id="approve-blocked">{blocked}</p>}
       {extra}
-      <label htmlFor="reason">Ghi chú gửi người bán (bắt buộc)</label>
-      <textarea id="reason" rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} required />
-      {stop && <p className="muted" id="decision-stop">{stop}</p>}
-      <button type="submit" className="btn btn-primary" disabled={pending || !!stop}>{pending ? 'Đang gửi…' : 'Gửi quyết định'}</button>
+      <LimitedText id="reason" label="Ghi chú gửi người bán (bắt buộc)" value={reason} onChange={setReason} limit={LIMITS.staff_reason} />
+      <WhyClosed id="decision-stop" reason={stop} />
+      <button type="submit" className="btn btn-primary" disabled={pending || !!stop} aria-describedby="decision-stop">{pending ? 'Đang gửi…' : 'Gửi quyết định'}</button>
     </form>
   )
 }

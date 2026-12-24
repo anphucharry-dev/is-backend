@@ -104,7 +104,7 @@ def test_one_unfinished_complaint_per_shop_order_and_line(demo_client, session, 
 def test_file_rules_follow_documents(demo_client, session, fake_ocr):
     p = delivered(demo_client, session, fake_ocr)
     url, h = "/buyers/me/complaints", p["hb"]
-    data = {"shop_order_id": str(p["so1"]), "issue_type": "DAMAGED", "description": "Hộp móp"}
+    data = {"shop_order_id": str(p["so1"]), "issue_type": "DAMAGED", "description": "Hộp bị móp, rỉ nước"}
     txt = [("files", ("a.txt", b"hello", "text/plain"))]
     r = demo_client.post(url, headers=h, data=data, files=txt)
     assert r.status_code == 422 and r.json()["error"]["code"] == "BAD_FILE_TYPE"

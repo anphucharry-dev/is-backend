@@ -69,3 +69,33 @@ def public_page(session: Session, product_id: int, page: int, page_size: int) ->
         average=average, count=count, page=page, page_size=page_size,
         items=[schemas.PublicReviewOut(review_id=r, rating=rt, comment=c, reviewer=mask(n), created_at=at)
                for r, rt, c, at, n in rows])
+
+
+def seller_page(session: Session, seller_id: int, product_id: int | None, rating: int | None, page: int,
+                page_size: int) -> schemas.SellerReviewPage:
+    if product_id is not None:
+        product = session.get(Product, product_id)
+        if product is None or product.seller_id != seller_id:
+            raise NotFound("PRODUCT_NOT_FOUND", "Không tìm thấy sản phẩm.")
+
+    def scoped(*columns):
+        stmt = (select(*columns).select_from(ProductReview).join(OrderLine, OrderLine.line_id == ProductReview.line_id)
+                .join(ProductVersion, ProductVersion.version_id == OrderLine.version_id)
+                .join(ShopOrder, ShopOrder.shop_order_id == OrderLine.shop_order_id)
+                .where(ShopOrder.seller_id == seller_id, ProductReview.is_visible.is_(True)))
+        return stmt if product_id is None else stmt.where(ProductVersion.product_id == product_id)
+
+    found = {int(r): n for r, n in session.execute(scoped(ProductReview.rating, func.count()).group_by(ProductReview.rating))}
+    stars = {n: found.get(n, 0) for n in range(1, 6)}
+    count = sum(stars.values())
+    rows = scoped(ProductReview, ProductVersion.product_id, ProductVersion.product_name, Buyer.full_name).join(
+        Order, Order.order_id == ShopOrder.order_id).join(Buyer, Buyer.buyer_id == Order.buyer_id)
+    if rating is not None:
+        rows = rows.where(ProductReview.rating == rating)
+    rows = rows.order_by(ProductReview.created_at.desc(), ProductReview.review_id.desc()).limit(page_size).offset((page - 1) * page_size)
+    return schemas.SellerReviewPage(
+        average=round(sum(n * c for n, c in stars.items()) / count, 1) if count else None, count=count, stars=stars,
+        matching=count if rating is None else stars[rating], page=page, page_size=page_size,
+        items=[schemas.SellerReviewOut(review_id=r.review_id, rating=r.rating, comment=r.comment, reviewer=mask(name),
+                                       created_at=r.created_at, product_id=pid, product_name=pname)
+               for r, pid, pname, name in session.execute(rows)])

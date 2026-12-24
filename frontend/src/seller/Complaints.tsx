@@ -4,9 +4,11 @@ import { api, messageOf } from '../api/client'
 import { openEvidence } from '../api/buyer'
 import { useShopComplaints, useShopMeasures } from '../api/seller'
 import { useAuth } from '../auth/AuthContext'
+import { LimitedText, WhyClosed } from '../components/LimitedText'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
 import { when } from '../lib/format'
+import { LIMITS, tooShort } from '../lib/limits'
 import { complaintStatus, evidenceBySeller, issueType, measureAction, measureStatus } from '../lib/labels'
 import type { SellerComplaintOut } from '../api/types'
 
@@ -16,6 +18,7 @@ function Explain({ c }: { c: SellerComplaintOut }) {
   const toast = useToast()
   const files = useRef<HTMLInputElement>(null)
   const [text, setText] = useState('')
+  const stop = tooShort(text, LIMITS.explanation, 'Giải trình của cửa hàng')
   const send = useMutation({
     mutationFn: () => {
       const form = new FormData()
@@ -28,11 +31,11 @@ function Explain({ c }: { c: SellerComplaintOut }) {
   })
   return (
     <form className="form" onSubmit={(e) => { e.preventDefault(); send.mutate() }}>
-      <label htmlFor={`ex-${c.complaint_id}`}>Giải trình của cửa hàng</label>
-      <textarea id={`ex-${c.complaint_id}`} value={text} onChange={(e) => setText(e.target.value)} required minLength={10} rows={4} />
+      <LimitedText id={`ex-${c.complaint_id}`} label="Giải trình của cửa hàng" value={text} onChange={setText} limit={LIMITS.explanation} rows={4} />
       <label htmlFor={`exf-${c.complaint_id}`}>Tệp kèm theo (tối đa 5)</label>
       <input id={`exf-${c.complaint_id}`} ref={files} type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" />
-      <button type="submit" className="btn btn-primary" disabled={send.isPending || text.trim().length < 10}>Gửi giải trình</button>
+      <WhyClosed id={`exw-${c.complaint_id}`} reason={stop} />
+      <button type="submit" className="btn btn-primary" disabled={send.isPending || !!stop} aria-describedby={`exw-${c.complaint_id}`}>Gửi giải trình</button>
     </form>
   )
 }

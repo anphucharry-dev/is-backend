@@ -11,6 +11,7 @@ import { vnd } from '../lib/format'
 import { purchaseBlock, reviewStatus } from '../lib/labels'
 import { cleanVersion } from './cleanVersion'
 import type { ScanPhotos } from './LabelScan'
+import { ProductThumb } from './ProductThumb'
 import { PriceField, useHighPrice } from './PriceField'
 import { blankVersion, VersionForm, type VersionValues } from './VersionForm'
 
@@ -28,7 +29,9 @@ export function ShopProducts() {
       {list.length === 0 && <Empty title="Cửa hàng chưa có sản phẩm">Thêm sản phẩm, nộp bản khai báo để nhân viên duyệt, rồi nhập lô hàng để bán.</Empty>}
       <ul className="plain">
         {list.map((p) => (
-          <li key={p.product_id} className="panel">
+          <li key={p.product_id} className="panel with-thumb">
+            <ProductThumb imageId={p.thumbnail_image_id} />
+            <div>
             <div className="order-head">
               <Link to={`/ban-hang/san-pham/${p.product_id}`}><b>{p.latest_version.product_name}</b></Link>
               <span className="status">{p.is_purchasable ? 'Đang bán' : 'Chưa bán được'}</span>
@@ -39,6 +42,7 @@ export function ShopProducts() {
             {!p.is_purchasable && p.purchase_blocks.length > 0 && (
               <p className="flag flag-warn">{p.purchase_blocks.map((b) => purchaseBlock(b)).join('; ')}</p>
             )}
+            </div>
           </li>
         ))}
       </ul>

@@ -10,6 +10,8 @@ from pydantic import (
 )
 
 from app.models.enums import BusinessType
+from app.shared import limits
+from app.shared.limits import limited
 from app.shared.types import ApiDateTime, Email, Password, Phone, text
 
 TaxCode = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{10}(-\d{3})?$")]
@@ -159,14 +161,14 @@ class ScopeDecisionIn(BaseModel):
 
 class DecisionIn(BaseModel):
     decision: Literal["APPROVE", "REQUEST_MORE", "REJECT"]
-    reason: text(500)
+    reason: limited(limits.STAFF_REASON)
     scopes: list[ScopeDecisionIn] | None = None
 
 
 class DocumentCheckIn(BaseModel):
     result: Literal["VALID", "INVALID"]
     verify_source: text(255) | None = None
-    reason: text(500) | None = Field(None, description="Bắt buộc khi INVALID; ghi vào nhật ký, người bán cũng thấy")
+    reason: limited(limits.STAFF_REASON) | None = Field(None, description="Bắt buộc khi INVALID; ghi vào nhật ký, người bán cũng thấy")
 
     @model_validator(mode="after")
     def _source_for_valid(self):

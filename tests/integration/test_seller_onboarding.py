@@ -162,7 +162,7 @@ def test_document_check_records_moderator_source_and_audit(client, session, ref,
     d = session.get(Document, d.document_id)
     assert d.check_status == "VALID" and d.checked_by is not None and d.checked_at and d.verify_source == "Cổng ATTP"
     assert session.scalars(select(AuditLog).where(AuditLog.entity_name == "DOCUMENT")).one().action == "CHECK_VALID"
-    again = client.post(f"/staff/documents/{d.document_id}/check", headers=mod, json={"result": "INVALID", "reason": "x"})
+    again = client.post(f"/staff/documents/{d.document_id}/check", headers=mod, json={"result": "INVALID", "reason": "Ảnh mờ"})
     assert again.status_code == 409 and again.json()["error"]["code"] == "DOCUMENT_ALREADY_CHECKED"
 
 
@@ -199,7 +199,7 @@ def test_the_detail_says_why_each_mandatory_paper_blocks_approval(client, sessio
     url2 = f"/staff/seller-applications/{second['application_id']}"
     assert states(url2) == {ref["dt_household"]: "UNCHECKED", ref["dt_attp"]: "UNCHECKED"}
     household = session.scalars(select(Document).where(Document.doc_type_id == ref["dt_household"])).one()
-    client.post(f"/staff/documents/{household.document_id}/check", headers=mod, json={"result": "INVALID", "reason": "Mờ"})
+    client.post(f"/staff/documents/{household.document_id}/check", headers=mod, json={"result": "INVALID", "reason": "Ảnh mờ"})
     assert states(url2) == {ref["dt_household"]: "INVALID", ref["dt_attp"]: "UNCHECKED"}
     third = submit_round(client, h, ref, [doc(ref["dt_household"], 0)]).json()
     for d in session.scalars(select(Document).where(Document.check_status == "UNCHECKED", Document.expiry_date.is_(None)
@@ -246,7 +246,7 @@ def test_approve_needs_a_decision_for_every_requested_category_and_one_grant(cli
     partial = _approve(client, mod, body["application_id"], ref, grant=("cat_sauce",))
     assert partial.status_code == 422 and partial.json()["error"]["code"] == "SCOPE_DECISION_REQUIRED"
     none = client.post(f"/staff/seller-applications/{body['application_id']}/decision", headers=mod,
-                       json={"decision": "APPROVE", "reason": "x",
+                       json={"decision": "APPROVE", "reason": "Đủ hồ sơ",
                              "scopes": [{"category_id": ref["cat_sauce"], "status": "REFUSED"},
                                         {"category_id": ref["cat_snack"], "status": "REFUSED"}]})
     assert none.status_code == 422 and none.json()["error"]["code"] == "NO_CATEGORY_GRANTED"

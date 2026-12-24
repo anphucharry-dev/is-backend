@@ -5,6 +5,171 @@
     "version": "0.8.0 (M7)"
   },
   "paths": {
+    "/sellers/me/badges": {
+      "get": {
+        "tags": [
+          "tab badges"
+        ],
+        "summary": "Seller Badges",
+        "description": "Số việc cần cửa hàng làm ngay, theo từng tab.",
+        "operationId": "seller_badges_sellers_me_badges_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerBadgesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/staff/badges": {
+      "get": {
+        "tags": [
+          "tab badges"
+        ],
+        "summary": "Staff Badges",
+        "description": "Số việc đang chờ nhân viên, theo từng tab; null khi không có quyền.",
+        "operationId": "staff_badges_staff_badges_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffBadgesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/auth/buyer/login": {
       "post": {
         "tags": [
@@ -9843,6 +10008,191 @@
                       "error": {
                         "code": "REVIEW_EXISTS",
                         "message": "Dòng hàng này đã được đánh giá."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sellers/me/reviews": {
+      "get": {
+        "tags": [
+          "reviews (UC14) seller"
+        ],
+        "summary": "Shop Reviews",
+        "description": "Đánh giá về sản phẩm của chính cửa hàng, mới nhất trước; tên người mua được che như trên trang công khai. Chỉ đọc.",
+        "operationId": "shop_reviews_sellers_me_reviews_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "rating",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 5,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rating"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerReviewPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `PRODUCT_NOT_FOUND`: Không tìm thấy sản phẩm.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "PRODUCT_NOT_FOUND": {
+                    "summary": "Không tìm thấy sản phẩm.",
+                    "value": {
+                      "error": {
+                        "code": "PRODUCT_NOT_FOUND",
+                        "message": "Không tìm thấy sản phẩm."
                       }
                     }
                   }
@@ -23603,7 +23953,7 @@
           "reason": {
             "type": "string",
             "maxLength": 500,
-            "minLength": 1,
+            "minLength": 3,
             "title": "Reason"
           }
         },
@@ -23628,7 +23978,7 @@
           "reason": {
             "type": "string",
             "maxLength": 500,
-            "minLength": 1,
+            "minLength": 3,
             "title": "Reason"
           },
           "scopes": {
@@ -23699,7 +24049,7 @@
               {
                 "type": "string",
                 "maxLength": 500,
-                "minLength": 1
+                "minLength": 3
               },
               {
                 "type": "null"
@@ -24655,7 +25005,7 @@
           "note": {
             "type": "string",
             "maxLength": 500,
-            "minLength": 1,
+            "minLength": 3,
             "title": "Note",
             "description": "Nội dung gửi kèm (yêu cầu bằng chứng, câu hỏi cho shop, lý do chuyển cấp…); ghi vào nhật ký và thông báo"
           }
@@ -24811,7 +25161,7 @@
           "reason": {
             "type": "string",
             "maxLength": 255,
-            "minLength": 1,
+            "minLength": 3,
             "title": "Reason"
           }
         },
@@ -25090,6 +25440,30 @@
         ],
         "title": "OverviewOut"
       },
+      "PaperOut": {
+        "properties": {
+          "type_name": {
+            "type": "string",
+            "title": "Type Name"
+          },
+          "expiry_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Expiry Date"
+          },
+          "expired": {
+            "type": "boolean",
+            "title": "Expired"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type_name",
+          "expiry_date",
+          "expired"
+        ],
+        "title": "PaperOut"
+      },
       "PasswordChangeIn": {
         "properties": {
           "current_password": {
@@ -25343,6 +25717,18 @@
             "title": "Available Quantity",
             "description": "Tổng số lượng bán được của các lô bán được"
           },
+          "thumbnail_image_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Image Id",
+            "description": "Ảnh nhỏ: ảnh sản phẩm, không có thì mặt trước nhãn; null khi chưa có ảnh"
+          },
           "is_purchasable": {
             "type": "boolean",
             "title": "Is Purchasable"
@@ -25405,6 +25791,7 @@
           "latest_version",
           "approved_version_no",
           "available_quantity",
+          "thumbnail_image_id",
           "is_purchasable",
           "purchase_blocks",
           "category_lock",
@@ -25458,6 +25845,18 @@
             "title": "Available Quantity",
             "description": "Tổng số lượng bán được của các lô bán được"
           },
+          "thumbnail_image_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Image Id",
+            "description": "Ảnh nhỏ: ảnh sản phẩm, không có thì mặt trước nhãn; null khi chưa có ảnh"
+          },
           "is_purchasable": {
             "type": "boolean",
             "title": "Is Purchasable"
@@ -25490,6 +25889,7 @@
           "latest_version",
           "approved_version_no",
           "available_quantity",
+          "thumbnail_image_id",
           "is_purchasable",
           "purchase_blocks"
         ],
@@ -25992,7 +26392,7 @@
           "reason": {
             "type": "string",
             "maxLength": 255,
-            "minLength": 1,
+            "minLength": 3,
             "title": "Reason"
           }
         },
@@ -26106,7 +26506,7 @@
           "resolution": {
             "type": "string",
             "maxLength": 1000,
-            "minLength": 1,
+            "minLength": 10,
             "title": "Resolution"
           }
         },
@@ -26688,6 +27088,47 @@
         ],
         "title": "ScopeOut"
       },
+      "SellerBadgesOut": {
+        "properties": {
+          "orders": {
+            "type": "integer",
+            "title": "Orders",
+            "description": "Đơn cần nhận (đơn online: đã thanh toán) hoặc đã nhận mà chưa giao cho đơn vị vận chuyển"
+          },
+          "products": {
+            "type": "integer",
+            "title": "Products",
+            "description": "Sản phẩm có phiên bản mới nhất cần bổ sung hoặc bị từ chối"
+          },
+          "complaints": {
+            "type": "integer",
+            "title": "Complaints",
+            "description": "Khiếu nại đang chờ cửa hàng trả lời"
+          },
+          "overview": {
+            "type": "integer",
+            "title": "Overview",
+            "description": "Hồ sơ cần bổ sung (1) + số giấy tờ trong `papers`"
+          },
+          "papers": {
+            "items": {
+              "$ref": "#/components/schemas/PaperOut"
+            },
+            "type": "array",
+            "title": "Papers",
+            "description": "Giấy tờ của cửa hàng đã hết hạn hoặc hết hạn trong 30 ngày, chưa có bản mới hơn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "orders",
+          "products",
+          "complaints",
+          "overview",
+          "papers"
+        ],
+        "title": "SellerBadgesOut"
+      },
       "SellerComplaintOut": {
         "properties": {
           "complaint_id": {
@@ -26963,6 +27404,118 @@
           "selling_status"
         ],
         "title": "SellerRef"
+      },
+      "SellerReviewOut": {
+        "properties": {
+          "review_id": {
+            "type": "integer",
+            "title": "Review Id"
+          },
+          "rating": {
+            "type": "integer",
+            "title": "Rating"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "reviewer": {
+            "type": "string",
+            "title": "Reviewer",
+            "description": "Tên người mua đã che: chữ cái đầu + ***"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "product_id": {
+            "type": "integer",
+            "title": "Product Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "review_id",
+          "rating",
+          "comment",
+          "reviewer",
+          "created_at",
+          "product_id",
+          "product_name"
+        ],
+        "title": "SellerReviewOut"
+      },
+      "SellerReviewPage": {
+        "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average",
+            "description": "Điểm trung bình của phạm vi đang xem (cả cửa hàng hoặc một sản phẩm), không phụ thuộc lọc theo sao"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "Số đánh giá đang hiển thị trong phạm vi đó"
+          },
+          "stars": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Stars",
+            "description": "Số đánh giá theo từng mức sao 1–5 trong phạm vi đó"
+          },
+          "matching": {
+            "type": "integer",
+            "title": "Matching",
+            "description": "Số đánh giá khớp cả bộ lọc sao (để phân trang)"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SellerReviewOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "average",
+          "count",
+          "stars",
+          "matching",
+          "page",
+          "page_size",
+          "items"
+        ],
+        "title": "SellerReviewPage"
       },
       "SellerRightsOut": {
         "properties": {
@@ -27726,6 +28279,41 @@
         ],
         "title": "SimilarItem"
       },
+      "StaffBadgesOut": {
+        "properties": {
+          "applications": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applications",
+            "description": "Hồ sơ chờ duyệt (SELLER_REVIEW)"
+          },
+          "product_versions": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Versions",
+            "description": "Phiên bản chờ duyệt (PRODUCT_REVIEW)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "applications",
+          "product_versions"
+        ],
+        "title": "StaffBadgesOut",
+        "description": "null: the caller does not hold the permission of that tab."
+      },
       "StaffComplaintOut": {
         "properties": {
           "complaint_id": {
@@ -28444,7 +29032,7 @@
           "reason": {
             "type": "string",
             "maxLength": 500,
-            "minLength": 1,
+            "minLength": 3,
             "title": "Reason"
           },
           "field_notes": {
@@ -29016,7 +29604,7 @@
           "reason": {
             "type": "string",
             "maxLength": 255,
-            "minLength": 1,
+            "minLength": 3,
             "title": "Reason"
           }
         },

@@ -1,12 +1,13 @@
 """Request and response bodies for UC09 (complaints)."""
 
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field
 
+from app.shared import limits
+from app.shared.limits import limited
 from app.shared.types import ApiDateTime
 
-Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 IssueTypeName = Literal["WRONG_DESCRIPTION", "INGREDIENT", "DAMAGED", "NOT_RECEIVED", "OTHER"]
 StatusName = Literal["OPEN", "NEED_EVIDENCE", "AWAITING_SELLER", "ESCALATED", "RESOLVED", "CLOSED"]
 
@@ -20,25 +21,25 @@ class ComplaintIn(_Strict):
     shop_order_id: int
     line_id: int | None = None
     issue_type: IssueTypeName
-    description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+    description: limited(limits.COMPLAINT)
 
 
 class ExplanationIn(_Strict):
-    explanation: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+    explanation: limited(limits.EXPLANATION)
 
 
 class NoteIn(_Strict):
-    note: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)] = Field(
+    note: limited(limits.STAFF_REASON) = Field(
         description="Nội dung gửi kèm (yêu cầu bằng chứng, câu hỏi cho shop, lý do chuyển cấp…); ghi vào nhật ký và thông báo")
 
 
 class ResolveIn(_Strict):
     verification: Literal["CONFIRMED", "NOT_CONFIRMED"]
-    resolution: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+    resolution: limited(limits.RESOLUTION)
 
 
 class CloseIn(_Strict):
-    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    reason: limited(limits.STAFF_REASON)
 
 
 class EvidenceOut(BaseModel):

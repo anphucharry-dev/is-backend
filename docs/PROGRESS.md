@@ -46,3 +46,9 @@
 - Đổi được ngành hàng khi sản phẩm chưa từng được duyệt; giá hiện dạng tiền khi gõ và hỏi lại nếu quá cao; lô hết hạn hoặc bị khóa ghi "bán được 0", sửa được mã lô và hạn dùng khi lô chưa dính đơn.
 - Cảnh báo mạnh khi thành phần, cảnh báo hoặc nhãn có từ chỉ thịt, cá, hải sản, nước mắm, gelatin...; không chặn nộp, không tự từ chối. Cờ "Nhãn mâu thuẫn" dùng cùng cách đọc nhãn với người bán.
 - Không đổi schema. Quy tắc: `docs/business-rules.md`; kết quả trên 42 sản phẩm và ảnh chụp: `docs/qa/FIELD_CHECKS.md`.
+
+## Sao, đánh giá, ảnh nhỏ, bộ đếm chữ, số trên tab (feature/demo-dataset-ocr-qa, 2026-12-24)
+- Đánh giá bằng 5 ngôi sao bấm được (radio thật, vùng bấm 48 px), không chọn sẵn; cùng một kiểu sao ở mọi nơi có điểm đánh giá.
+- Kênh người bán có tab "Đánh giá" (chỉ đọc), ảnh nhỏ trước tên sản phẩm (tải khi cuộn tới), số việc cần làm trên các tab; khu quản trị cũng có số trên tab.
+- Ô có độ dài tối thiểu ghi rõ trước khi gõ và đếm trực tiếp; nút đang đóng nói lý do. Giới hạn giống nhau ở giao diện và máy chủ.
+- Ảnh chụp 1440 và 390 px: `docs/qa/screens/ra-*.png`.

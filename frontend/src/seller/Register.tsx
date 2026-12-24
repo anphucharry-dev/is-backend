@@ -5,6 +5,8 @@ import { useCategories } from '../api/hooks'
 import { useDocumentTypes } from '../api/seller'
 import { api } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
+import { Count, WhyClosed } from '../components/LimitedText'
+import { LIMITS, tooShort } from '../lib/limits'
 import { Field } from '../components/Field'
 import { Loading } from '../components/States'
 import { useToast } from '../components/Toast'
@@ -58,6 +60,7 @@ export function SellerRegister() {
       applyError(rest)
     },
   })
+  const stop = tooShort(f.password, LIMITS.password, 'Mật khẩu', f.password.length) ?? (cats.length === 0 ? 'Chọn ít nhất một ngành hàng.' : null)
   function submit(e: FormEvent) {
     e.preventDefault()
     clearAll()
@@ -100,8 +103,9 @@ export function SellerRegister() {
             <input id="rg-email" type="email" className={fieldErrors.email ? 'border-red-500' : undefined} aria-invalid={!!fieldErrors.email} value={f.email} onChange={set('email')} required autoComplete="off" />
           </Field>
           <Field label="Mật khẩu" htmlFor="rg-pass" hint="Mật khẩu riêng của cửa hàng, khác mật khẩu tài khoản mua hàng." error={fieldErrors.password}>
-            <input id="rg-pass" type="password" className={fieldErrors.password ? 'border-red-500' : undefined} aria-invalid={!!fieldErrors.password} value={f.password} onChange={set('password')} required minLength={8} autoComplete="new-password" />
+            <input id="rg-pass" type="password" className={fieldErrors.password ? 'border-red-500' : undefined} aria-invalid={!!fieldErrors.password} value={f.password} onChange={set('password')} required maxLength={LIMITS.password.max} autoComplete="new-password" />
           </Field>
+          <Count id="rg-pass-count" value={f.password} limit={LIMITS.password} count={f.password.length} />
           <Field label="Điện thoại" htmlFor="rg-phone" error={fieldErrors.phone}>
             <input id="rg-phone" className={fieldErrors.phone ? 'border-red-500' : undefined} aria-invalid={!!fieldErrors.phone} value={f.phone} onChange={set('phone')} required inputMode="tel" />
           </Field>
@@ -123,10 +127,10 @@ export function SellerRegister() {
             {generalError}
           </p>
         )}
-        <button type="submit" className="btn btn-primary" disabled={send.isPending || cats.length === 0}>
+        <WhyClosed id="rg-stop" reason={stop} />
+        <button type="submit" className="btn btn-primary" disabled={send.isPending || !!stop} aria-describedby="rg-stop">
           {send.isPending ? 'Đang gửi hồ sơ…' : 'Gửi hồ sơ đăng ký'}
         </button>
-        {cats.length === 0 && <p className="muted">Chọn ít nhất một ngành hàng.</p>}
       </form>
     </section>
   )

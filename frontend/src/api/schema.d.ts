@@ -4,6 +4,46 @@
  */
 
 export interface paths {
+    "/sellers/me/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Seller Badges
+         * @description Số việc cần cửa hàng làm ngay, theo từng tab.
+         */
+        get: operations["seller_badges_sellers_me_badges_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Staff Badges
+         * @description Số việc đang chờ nhân viên, theo từng tab; null khi không có quyền.
+         */
+        get: operations["staff_badges_staff_badges_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/buyer/login": {
         parameters: {
             query?: never;
@@ -1114,6 +1154,26 @@ export interface paths {
          * @description Đánh giá sản phẩm của một dòng hàng thuộc đơn đã COMPLETED (mỗi dòng một đánh giá).
          */
         post: operations["create_review_buyers_me_order_lines__line_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sellers/me/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shop Reviews
+         * @description Đánh giá về sản phẩm của chính cửa hàng, mới nhất trước; tên người mua được che như trên trang công khai. Chỉ đọc.
+         */
+        get: operations["shop_reviews_sellers_me_reviews_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3848,6 +3908,18 @@ export interface components {
             /** Refunds */
             refunds: components["schemas"]["RefundSummary"][];
         };
+        /** PaperOut */
+        PaperOut: {
+            /** Type Name */
+            type_name: string;
+            /**
+             * Expiry Date
+             * Format: date
+             */
+            expiry_date: string;
+            /** Expired */
+            expired: boolean;
+        };
         /** PasswordChangeIn */
         PasswordChangeIn: {
             /** Current Password */
@@ -3955,6 +4027,11 @@ export interface components {
              * @description Tổng số lượng bán được của các lô bán được
              */
             available_quantity: number;
+            /**
+             * Thumbnail Image Id
+             * @description Ảnh nhỏ: ảnh sản phẩm, không có thì mặt trước nhãn; null khi chưa có ảnh
+             */
+            thumbnail_image_id: number | null;
             /** Is Purchasable */
             is_purchasable: boolean;
             /**
@@ -3996,6 +4073,11 @@ export interface components {
              * @description Tổng số lượng bán được của các lô bán được
              */
             available_quantity: number;
+            /**
+             * Thumbnail Image Id
+             * @description Ảnh nhỏ: ảnh sản phẩm, không có thì mặt trước nhãn; null khi chưa có ảnh
+             */
+            thumbnail_image_id: number | null;
             /** Is Purchasable */
             is_purchasable: boolean;
             /**
@@ -4457,6 +4539,34 @@ export interface components {
             /** Scope Status */
             scope_status: string;
         };
+        /** SellerBadgesOut */
+        SellerBadgesOut: {
+            /**
+             * Orders
+             * @description Đơn cần nhận (đơn online: đã thanh toán) hoặc đã nhận mà chưa giao cho đơn vị vận chuyển
+             */
+            orders: number;
+            /**
+             * Products
+             * @description Sản phẩm có phiên bản mới nhất cần bổ sung hoặc bị từ chối
+             */
+            products: number;
+            /**
+             * Complaints
+             * @description Khiếu nại đang chờ cửa hàng trả lời
+             */
+            complaints: number;
+            /**
+             * Overview
+             * @description Hồ sơ cần bổ sung (1) + số giấy tờ trong `papers`
+             */
+            overview: number;
+            /**
+             * Papers
+             * @description Giấy tờ của cửa hàng đã hết hạn hoặc hết hạn trong 30 ngày, chưa có bản mới hơn
+             */
+            papers: components["schemas"]["PaperOut"][];
+        };
         /**
          * SellerComplaintOut
          * @description What the shop sees: no buyer name, phone or address.
@@ -4551,6 +4661,60 @@ export interface components {
             shop_name: string;
             /** Selling Status */
             selling_status: string;
+        };
+        /** SellerReviewOut */
+        SellerReviewOut: {
+            /** Review Id */
+            review_id: number;
+            /** Rating */
+            rating: number;
+            /** Comment */
+            comment: string | null;
+            /**
+             * Reviewer
+             * @description Tên người mua đã che: chữ cái đầu + ***
+             */
+            reviewer: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Product Id */
+            product_id: number;
+            /** Product Name */
+            product_name: string;
+        };
+        /** SellerReviewPage */
+        SellerReviewPage: {
+            /**
+             * Average
+             * @description Điểm trung bình của phạm vi đang xem (cả cửa hàng hoặc một sản phẩm), không phụ thuộc lọc theo sao
+             */
+            average: number | null;
+            /**
+             * Count
+             * @description Số đánh giá đang hiển thị trong phạm vi đó
+             */
+            count: number;
+            /**
+             * Stars
+             * @description Số đánh giá theo từng mức sao 1–5 trong phạm vi đó
+             */
+            stars: {
+                [key: string]: number;
+            };
+            /**
+             * Matching
+             * @description Số đánh giá khớp cả bộ lọc sao (để phân trang)
+             */
+            matching: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Items */
+            items: components["schemas"]["SellerReviewOut"][];
         };
         /** SellerRightsOut */
         SellerRightsOut: {
@@ -4838,6 +5002,22 @@ export interface components {
              * @description Độ giống 0-1 (ảnh sản phẩm + loại sản phẩm), đã vượt ngưỡng liên quan
              */
             similarity: number;
+        };
+        /**
+         * StaffBadgesOut
+         * @description null: the caller does not hold the permission of that tab.
+         */
+        StaffBadgesOut: {
+            /**
+             * Applications
+             * @description Hồ sơ chờ duyệt (SELLER_REVIEW)
+             */
+            applications: number | null;
+            /**
+             * Product Versions
+             * @description Phiên bản chờ duyệt (PRODUCT_REVIEW)
+             */
+            product_versions: number | null;
         };
         /** StaffComplaintOut */
         StaffComplaintOut: {
@@ -5382,6 +5562,97 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    seller_badges_sellers_me_badges_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerBadgesOut"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    staff_badges_staff_badges_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffBadgesOut"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     buyer_login_auth_buyer_login_post: {
         parameters: {
             query?: never;
@@ -10032,6 +10303,80 @@ export interface operations {
              *     - `REVIEW_EXISTS`: Dòng hàng này đã được đánh giá.
              */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    shop_reviews_sellers_me_reviews_get: {
+        parameters: {
+            query?: {
+                product_id?: number | null;
+                rating?: number | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerReviewPage"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không tìm thấy. Mã lỗi:
+             *     - `PRODUCT_NOT_FOUND`: Không tìm thấy sản phẩm.
+             */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

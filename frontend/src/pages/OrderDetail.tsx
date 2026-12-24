@@ -4,9 +4,12 @@ import { Link, useParams } from 'react-router-dom'
 import { messageOf } from '../api/client'
 import { useBuyerApi, useOrder } from '../api/buyer'
 import type { OrderLineOut, ShopOrderOut } from '../api/types'
+import { LimitedText, WhyClosed } from '../components/LimitedText'
+import { StarInput } from '../components/Stars'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
 import { vnd, when } from '../lib/format'
+import { LIMITS, tooShort } from '../lib/limits'
 import { milestone, paymentMethod, paymentStatus, refundStatus, shopOrderStatus } from '../lib/labels'
 
 function Timeline({ shop: full }: { shop: ShopOrderOut }) {
@@ -41,7 +44,7 @@ function Timeline({ shop: full }: { shop: ShopOrderOut }) {
 function ReviewForm({ line, onDone }: { line: OrderLineOut; onDone: () => void }) {
   const call = useBuyerApi()
   const toast = useToast()
-  const [rating, setRating] = useState(5)
+  const [rating, setRating] = useState<number | null>(null)
   const [comment, setComment] = useState('')
   const send = useMutation({
     mutationFn: () => call(`/buyers/me/order-lines/${line.line_id}/review`, { method: 'POST', json: { rating, comment: comment.trim() || null } }),
@@ -56,14 +59,7 @@ function ReviewForm({ line, onDone }: { line: OrderLineOut; onDone: () => void }
   }
   return (
     <form className="form inline-form" onSubmit={submit}>
-      <label htmlFor={`rt-${line.line_id}`}>Số sao cho {line.product_name}</label>
-      <select id={`rt-${line.line_id}`} value={rating} onChange={(e) => setRating(Number(e.target.value))}>
-        {[5, 4, 3, 2, 1].map((n) => (
-          <option key={n} value={n}>
-            {n} sao
-          </option>
-        ))}
-      </select>
+      <StarInput name={`rt-${line.line_id}`} legend={`Đánh giá ${line.product_name}`} value={rating} onChange={setRating} />
       <label htmlFor={`cm-${line.line_id}`}>Nhận xét (không bắt buộc)</label>
       <textarea id={`cm-${line.line_id}`} value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} rows={3} />
       {send.isError && (
@@ -71,8 +67,9 @@ function ReviewForm({ line, onDone }: { line: OrderLineOut; onDone: () => void }
           {messageOf(send.error)}
         </p>
       )}
+      <WhyClosed id={`rw-${line.line_id}`} reason={rating === null && 'Chọn số sao để gửi đánh giá.'} />
       <div className="actions">
-        <button type="submit" className="btn btn-primary" disabled={send.isPending}>
+        <button type="submit" className="btn btn-primary" disabled={send.isPending || rating === null} aria-describedby={`rw-${line.line_id}`}>
           Gửi đánh giá
         </button>
         <button type="button" className="btn btn-ghost" onClick={onDone}>
@@ -111,6 +108,7 @@ function ShopBlock({ shop, orderId, pickup }: { shop: ShopOrderOut; orderId: num
     },
     onError: (e) => toast(messageOf(e), 'error'),
   })
+  const cancelStop = tooShort(reason, LIMITS.order_reason, 'Lý do hủy')
   const canCancel = shop.status === 'PLACED' || shop.status === 'ACCEPTED'
   const delivered = shop.status === 'DELIVERED' || shop.status === 'COMPLETED'
   const canComplain = delivered || (!pickup && shop.status === 'SHIPPING')
@@ -211,15 +209,15 @@ function ShopBlock({ shop, orderId, pickup }: { shop: ShopOrderOut; orderId: num
             cancel.mutate()
           }}
         >
-          <label htmlFor={`cr-${shop.shop_order_id}`}>Lý do hủy</label>
-          <textarea id={`cr-${shop.shop_order_id}`} value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} maxLength={500} rows={3} />
+          <LimitedText id={`cr-${shop.shop_order_id}`} label="Lý do hủy" value={reason} onChange={setReason} limit={LIMITS.order_reason} />
           {cancel.isError && (
             <p className="err" role="alert">
               {messageOf(cancel.error)}
             </p>
           )}
+          <WhyClosed id={`cw-${shop.shop_order_id}`} reason={cancelStop} />
           <div className="actions">
-            <button type="submit" className="btn btn-primary" disabled={cancel.isPending || reason.trim().length < 3}>
+            <button type="submit" className="btn btn-primary" disabled={cancel.isPending || !!cancelStop} aria-describedby={`cw-${shop.shop_order_id}`}>
               Xác nhận hủy
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => setCancelling(false)}>

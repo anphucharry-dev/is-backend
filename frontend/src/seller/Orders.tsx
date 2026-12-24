@@ -3,9 +3,11 @@ import { useState } from 'react'
 import { messageOf } from '../api/client'
 import { useSellerApi, useShopOrders } from '../api/seller'
 import type { SellerShopOrderOut } from '../api/types'
+import { Count, LimitedText, WhyClosed } from '../components/LimitedText'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
 import { vnd, when } from '../lib/format'
+import { LIMITS, tooShort } from '../lib/limits'
 import { milestone, paymentMethod, shopOrderStatus } from '../lib/labels'
 
 function OrderCard({ order }: { order: SellerShopOrderOut }) {
@@ -38,6 +40,8 @@ function OrderCard({ order }: { order: SellerShopOrderOut }) {
     mutationFn: () => call(`${base}/pickup-confirm`, { method: 'POST', json: { code: code.trim() } }),
     onSuccess: () => { setCode(''); refresh(); toast('Đã xác nhận khách đã nhận hàng.') },
   })
+  const codeStop = tooShort(code, LIMITS.pickup_code, 'Mã nhận hàng')
+  const rejectStop = tooShort(reason, LIMITS.order_reason, 'Lý do từ chối')
   const shipments = order.shipments ?? []
   const live = shipments.find((s) => ['REQUESTED', 'CREATED', 'IN_TRANSIT'].includes(s.status))
   const last = live?.events?.[live.events.length - 1]?.milestone
@@ -81,19 +85,21 @@ function OrderCard({ order }: { order: SellerShopOrderOut }) {
       {pickup && order.status === 'ACCEPTED' && (
         <form className="form inline-form" onSubmit={(e) => { e.preventDefault(); collected.mutate() }}>
           <label htmlFor={`pk-${order.shop_order_id}`}>Mã nhận hàng khách đưa ra</label>
-          <input id={`pk-${order.shop_order_id}`} value={code} onChange={(e) => setCode(e.target.value)} placeholder="PICKUP-..." required minLength={4} maxLength={40} autoComplete="off" />
+          <input id={`pk-${order.shop_order_id}`} value={code} onChange={(e) => setCode(e.target.value)} placeholder="PICKUP-..." required maxLength={LIMITS.pickup_code.max} autoComplete="off" aria-describedby={`pkc-${order.shop_order_id}`} />
+          <Count id={`pkc-${order.shop_order_id}`} value={code} limit={LIMITS.pickup_code} />
           {collected.isError && <p className="err" role="alert">{messageOf(collected.error)}</p>}
-          <button type="submit" className="btn btn-primary" disabled={collected.isPending || code.trim().length < 4}>Xác nhận khách đã nhận</button>
+          <WhyClosed id={`pkw-${order.shop_order_id}`} reason={codeStop} />
+          <button type="submit" className="btn btn-primary" disabled={collected.isPending || !!codeStop} aria-describedby={`pkw-${order.shop_order_id}`}>Xác nhận khách đã nhận</button>
           <p className="muted">{order.payment_method === 'COD' ? 'Thu tiền mặt của khách trước khi xác nhận. ' : ''}Đơn chưa được nhận sau 3 ngày kể từ lúc nhận đơn sẽ tự hủy.</p>
         </form>
       )}
       {rejecting && (
         <form className="form" onSubmit={(e) => { e.preventDefault(); reject.mutate() }}>
-          <label htmlFor={`rj-${order.shop_order_id}`}>Lý do từ chối (người mua sẽ thấy)</label>
-          <textarea id={`rj-${order.shop_order_id}`} value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} rows={3} />
+          <LimitedText id={`rj-${order.shop_order_id}`} label="Lý do từ chối (người mua sẽ thấy)" value={reason} onChange={setReason} limit={LIMITS.order_reason} />
           {reject.isError && <p className="err" role="alert">{messageOf(reject.error)}</p>}
+          <WhyClosed id={`rjw-${order.shop_order_id}`} reason={rejectStop} />
           <div className="actions">
-            <button type="submit" className="btn btn-primary" disabled={reject.isPending || reason.trim().length < 3}>Xác nhận từ chối</button>
+            <button type="submit" className="btn btn-primary" disabled={reject.isPending || !!rejectStop} aria-describedby={`rjw-${order.shop_order_id}`}>Xác nhận từ chối</button>
             <button type="button" className="btn btn-ghost" onClick={() => setRejecting(false)}>Quay lại</button>
           </div>
         </form>

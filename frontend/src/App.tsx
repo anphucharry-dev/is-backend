@@ -26,6 +26,7 @@ import { Dashboard } from './seller/Dashboard'
 import { ShopOrders } from './seller/Orders'
 import { ProductEdit } from './seller/ProductEdit'
 import { NewProduct, ShopProducts } from './seller/Products'
+import { ShopReviews } from './seller/Reviews'
 import { SellerRegister } from './seller/Register'
 import { SellerLayout } from './seller/SellerLayout'
 
@@ -66,6 +67,7 @@ export function App() {
             <Route path="san-pham/:id" element={<ProductEdit />} />
             <Route path="don-hang" element={<ShopOrders />} />
             <Route path="khieu-nai" element={<ShopComplaints />} />
+            <Route path="danh-gia" element={<ShopReviews />} />
             <Route path="bien-phap" element={<ShopMeasures />} />
           </Route>
         </Route>

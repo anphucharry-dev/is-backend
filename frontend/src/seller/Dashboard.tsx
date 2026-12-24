@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useSellerQuery, useShop } from '../api/seller'
+import { useSellerQuery, useShop, useShopBadges } from '../api/seller'
 import type { ApplicationOut, SellerDocumentOut } from '../api/types'
 import { ErrorState, Loading } from '../components/States'
 import { day, when } from '../lib/format'
@@ -11,6 +11,7 @@ export function Dashboard() {
   const [sending, setSending] = useState(false)
   const shop = useShop()
   const rounds = useSellerQuery<ApplicationOut[]>(['applications'], '/sellers/me/applications')
+  const papers = useShopBadges().data?.papers ?? []
   const docs = useSellerQuery<SellerDocumentOut[]>(['documents'], '/sellers/me/documents')
   if (shop.isLoading) return <Loading />
   if (shop.isError) return <ErrorState error={shop.error} retry={() => shop.refetch()} />
@@ -21,8 +22,9 @@ export function Dashboard() {
   const latest = [...(rounds.data ?? [])].sort((a, b) => b.round_no - a.round_no)[0]
   // Only the papers attached to this application round; product papers belong on the product pages.
   const roundDocs = (docs.data ?? []).filter((d) => latest && d.application_id === latest.application_id)
-  // A new round is possible after "Cần bổ sung" or a refusal, and while papers left out at sign-up are still missing.
-  const canResubmit = !!latest && (['NEED_MORE', 'REJECTED'].includes(latest.status) || (latest.status === 'PENDING' && missingDocTypes.length > 0))
+  // A new round is possible after "Cần bổ sung" or a refusal, and while papers left out at sign-up are still missing
+  // or one is about to run out.
+  const canResubmit = !!latest && (['NEED_MORE', 'REJECTED'].includes(latest.status) || (latest.status === 'PENDING' && missingDocTypes.length > 0) || (latest.status === 'APPROVED' && papers.length > 0))
   return (
     <div className="wrap">
       <h1>Tổng quan cửa hàng</h1>
@@ -59,6 +61,11 @@ export function Dashboard() {
           {missingDocTypes.length > 0 && (
             <p className="flag flag-warn">Còn thiếu giấy tờ bắt buộc: {missingDocTypes.map((m) => m.type_name).join('; ')}.</p>
           )}
+          {papers.map((p) => (
+            <p key={p.type_name} className={`flag ${p.expired ? 'flag-bad' : 'flag-warn'}`}>
+              {p.type_name}: {p.expired ? 'đã hết hạn' : 'sắp hết hạn'} ({day(p.expiry_date)}). Nộp bản mới bằng hồ sơ bổ sung.
+            </p>
+          ))}
           <h3>Giấy tờ trong hồ sơ</h3>
           {roundDocs.length === 0 ? (
             <p className="muted">Hồ sơ này chưa kèm giấy tờ nào.</p>

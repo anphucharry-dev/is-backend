@@ -62,7 +62,7 @@ def test_only_the_assignee_can_open_a_refund_and_closed_cases_cannot(demo_client
 def test_a_refund_can_follow_a_resolved_complaint(demo_client, session, fake_ocr):
     c = case(demo_client, session, fake_ocr)
     assert demo_client.post(f"/staff/complaints/{c['cid']}/resolve", headers=c["sp"],
-                            json={"verification": "CONFIRMED", "resolution": "Hoàn tiền"}).status_code == 200
+                            json={"verification": "CONFIRMED", "resolution": "Hoàn tiền cho người mua"}).status_code == 200
     assert open_refund(demo_client, c["sp"], c["cid"], 10000).status_code == 201
 
 
