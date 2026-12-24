@@ -1,9 +1,9 @@
-import { CircleCheck, FileWarning, Info, MessageSquareText, OctagonX, TriangleAlert } from 'lucide-react'
+import { Ban, CircleCheck, FileWarning, Info, MessageSquareText, OctagonX, TriangleAlert } from 'lucide-react'
 import { useContext, useState, type ReactNode } from 'react'
 import { fieldAnchor, issuesId, SEVERITY_TEXT, summarise, summaryTitle, type SummaryItem } from '../lib/fieldIssues'
 import { IssueContext, useFieldIssues } from '../lib/issueContext'
 
-const ICONS = { ERROR: OctagonX, NEEDED: FileWarning, WARNING: TriangleAlert, INFO: Info }
+const ICONS = { ERROR: OctagonX, NEEDED: FileWarning, SERIOUS: Ban, WARNING: TriangleAlert, INFO: Info }
 
 /** What is wrong with one field and how to fix it; nothing when the field is fine. All text is shown as plain text. */
 export function FieldIssues({ field, className = '' }: { field: string; className?: string }) {
@@ -95,13 +95,14 @@ function Lines({ title, items }: { title?: string; items: SummaryItem[] }) {
 export function IssueSummary({ title }: { title?: string }) {
   const { issues, notes } = useContext(IssueContext)
   const s = summarise(issues, notes)
-  if (s.fix.length + s.look.length + s.waiting.length === 0) return null
+  if (s.fix.length + s.serious.length + s.look.length + s.waiting.length === 0) return null
   return (
     <section className="panel issue-summary" aria-labelledby="issue-title">
       <h2 id="issue-title" role="status">
-        {s.fix.length > 0 ? <OctagonX aria-hidden size={18} /> : <CircleCheck aria-hidden size={18} />} {title ? `${title}: ` : ''}{summaryTitle(s)}
+        {s.fix.length + s.serious.length > 0 ? <OctagonX aria-hidden size={18} /> : <CircleCheck aria-hidden size={18} />} {title ? `${title}: ` : ''}{summaryTitle(s)}
       </h2>
       <Lines items={s.fix} />
+      <Lines title="Cảnh báo mạnh (không chặn nộp)" items={s.serious} />
       <Lines title="Nên kiểm tra lại (không chặn nộp)" items={s.look} />
       <Lines title="Đang chờ kiểm duyệt viên" items={s.waiting} />
     </section>

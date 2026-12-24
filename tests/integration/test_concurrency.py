@@ -6,6 +6,7 @@ import threading
 import time
 from datetime import timedelta
 
+import pytest
 from sqlalchemy import func, select
 
 from app.core import clock
@@ -166,6 +167,67 @@ def test_two_moderators_deciding_the_same_version_only_one_wins(client, session,
     errors = [r for r in results if isinstance(r, AppError)]
     assert len(errors) == 1 and errors[0].code == "VERSION_NOT_PENDING"
     assert session.scalar(select(func.count()).select_from(VersionDecision)) == 1
+
+
+def _in_order(monkeypatch, first, second):
+    """Runs both at once with `first` holding the product lock: it sleeps in clock.now(), `second` starts meanwhile."""
+    real, started = clock.now, threading.Event()
+
+    def slow_now():
+        if threading.current_thread().name == "first" and not started.is_set():
+            started.set()
+            time.sleep(0.6)
+        return real()
+
+    monkeypatch.setattr(clock, "now", slow_now)
+    results = {}
+
+    def worker(name, fn):
+        s = new_session()
+        try:
+            results[name] = fn(s)
+            s.commit()
+        except AppError as exc:
+            s.rollback()
+            results[name] = exc
+        finally:
+            s.close()
+
+    a = threading.Thread(target=worker, args=("first", first), name="first")
+    b = threading.Thread(target=worker, args=("second", second), name="second")
+    a.start()
+    assert started.wait(10)
+    b.start()
+    a.join()
+    b.join()
+    return results["first"], results["second"]
+
+
+@pytest.mark.parametrize("decision", ["APPROVE", "REQUEST_MORE", "REJECT"])
+@pytest.mark.parametrize("seller_first", [True, False])
+def test_withdraw_racing_with_a_decision(client, session, fake_ocr, monkeypatch, seller_first, decision):
+    from app.models import ProductVersion, Seller, VersionDecision
+    from app.modules.products import review
+    from app.modules.products import service as product_service
+    from app.modules.products.schemas import VersionDecisionIn
+
+    _, seller_id, _, product_id, version_id = _product_setup(client, session, fake_ocr)
+    mod = create_staff(session, "mod-w@san.vn", ["Moderator"])
+
+    def withdraw(s):
+        return product_service.withdraw(s, s.get(Seller, seller_id), version_id)
+
+    def decide(s):
+        return review.decide(s, Actor.staff(mod), version_id, VersionDecisionIn(decision=decision, reason="Lý do"))
+
+    won, lost = _in_order(monkeypatch, *((withdraw, decide) if seller_first else (decide, withdraw)))
+    assert not isinstance(won, AppError), won
+    assert isinstance(lost, AppError) and lost.code == ("VERSION_WITHDRAWN" if seller_first else "VERSION_NOT_WITHDRAWABLE")
+    session.expire_all()
+    rows = session.scalars(select(ProductVersion).where(ProductVersion.product_id == product_id).order_by(ProductVersion.version_no)).all()
+    decided = {"APPROVE": "APPROVED", "REQUEST_MORE": "NEED_MORE", "REJECT": "REJECTED"}[decision]
+    assert [v.review_status for v in rows] == (["SUPERSEDED", "DRAFT"] if seller_first else [decided])
+    assert session.scalar(select(func.count()).select_from(VersionDecision)) == (0 if seller_first else 1)
 
 
 # --- M4: order confirmation (cart rows, then batches by batch_id, FOR UPDATE) ---------------------

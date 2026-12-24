@@ -5,6 +5,7 @@ It reads the version into a Snapshot; `run` is pure. Severities:
 
 - ERROR    submitting (or saving) is refused today by the rules of §8; nothing here adds a rule.
 - NEEDED   a mandatory paper that still blocks approval; submitting stays possible (Decision A).
+- SERIOUS  a word for meat, fish, gelatin, ... (products/meat.py): shown strongly, whatever the diet; never blocks.
 - WARNING  worth a second look; never blocks.
 - INFO     the photo could not be read, so nothing was compared. Never presented as a mistake.
 
@@ -13,8 +14,7 @@ A suggested value is only offered; the seller applies it with a click. Text is c
 """
 
 import re
-from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from statistics import median
 
@@ -36,10 +36,10 @@ from app.models import (
     VersionDocument,
     VersionImage,
 )
-from app.models.enums import OcrFieldName, ReviewStatus, SellingStatus
-from app.modules.products import label, rules
+from app.models.enums import AvoidStatus, OcrFieldName, ReviewStatus, SellingStatus
+from app.modules.products import label, meat, rules
 
-ERROR, NEEDED, WARNING, INFO = "ERROR", "NEEDED", "WARNING", "INFO"
+ERROR, NEEDED, SERIOUS, WARNING, INFO = "ERROR", "NEEDED", "SERIOUS", "WARNING", "INFO"
 
 CONTENT_LABELS = {
     "product_name": "Tên sản phẩm", "brand": "Thương hiệu", "manufacturer": "Nhà sản xuất", "origin": "Xuất xứ",
@@ -64,6 +64,7 @@ class Avoid:
     is_animal: bool
     is_mandatory: bool
     status: str | None  # None: not declared
+    is_active: bool = True
 
 
 @dataclass(frozen=True)
@@ -98,8 +99,9 @@ class Snapshot:
     expired_papers: list[tuple[int, str, date]]  # papers past their date that approval does not need
     batches: list[Lot]
     category: str
-    categories: tuple[str, ...]
-    category_granted: bool
+    categories: dict[str, int]  # every category, name -> id
+    granted: frozenset[str]  # names of the categories the shop may sell in
+    category_lock: str | None  # rules.category_lock: why the category cannot be changed now
     selling_status: str
     price: int
     usual_price: int | None  # median of the other products on sale in the category; None: too few to say
@@ -120,20 +122,19 @@ class Issue:
 
 # --- what a text says about an item ------------------------------------------------------------------------------
 
-def _any(words: Iterable[str]) -> str:
-    return "|".join(re.escape(w) for w in sorted(set(words), key=len, reverse=True))
-
-
+_any = meat.any_of
 _PUNGENT_WORDS = {w for name in label.FIVE_PUNGENT for w in label.OTHER_KEYWORDS[name]} | {"ngũ vị tân"}
-_WORDS = _PUNGENT_WORDS | {w for group in (label.ANIMAL_KEYWORDS, label.OTHER_KEYWORDS) for ws in group.values() for w in ws}
+_AVOID_WORDS = _PUNGENT_WORDS | {w for group in (label.ANIMAL_KEYWORDS, label.OTHER_KEYWORDS) for ws in group.values() for w in ws}
+_WORDS = _AVOID_WORDS | set(meat.WORDS)
 _NO = r"(?<!\w)(?:không|chẳng|no|free from|without)(?!\w)"
 _GLUE = r"[\s,&/()+-]+|(?:và|hoặc|hay|and|or)(?!\w)"
 # "không chứa A, B và C" denies the whole list, "không hành, tỏi" the pungent ones; "không gluten, sữa bột" only the first.
 _DENIED = re.compile(
-    rf"{_NO}\s+(?:(?:có\s+)?(?:chứa|sử dụng|dùng|thêm|bổ sung|contain)|có)(?!\w)(?:{_GLUE}|(?:{_any(_WORDS)})(?!\w))*"
+    rf"{_NO}\s+(?:(?:có\s+)?(?:chứa|sử dụng|dùng|thêm|bổ sung|ăn|phải(?:\s+là)?|làm từ|contain)|có)(?!\w)(?:{_GLUE}|(?:{_any(_WORDS)})(?!\w))*"
+    rf"|{_NO}\s+(?:{_any(meat.WORDS)})(?!\w)(?:{_GLUE}|(?:{_any(meat.WORDS)})(?!\w))*"
     rf"|{_NO}\s+(?:{_any(_PUNGENT_WORDS)})(?!\w)(?:{_GLUE}|(?:{_any(_PUNGENT_WORDS)})(?!\w))*"
     rf"|{_NO}\s+(?:{_any(_WORDS)})(?!\w)")
-_FLAVOUR = re.compile(rf"(?<!\w)(?<!gia )(?:hương|mùi|vị)(?:\s+(?:liệu|vị))*\s+(?:{_any(_WORDS)})(?!\w)")
+_FLAVOUR = re.compile(rf"(?<!\w)(?<!gia )(?:hương|mùi|vị)(?:\s+(?:liệu|vị))*\s+(?:{_any(_AVOID_WORDS)})(?!\w)")
 _CASSAVA = re.compile(r"(?<!\w)bột mì tinh(?!\w)")  # tapioca starch, not wheat
 _MAY = re.compile(r"(?:có thể\s+(?:còn\s+)?(?:có\s+)?(?:chứa|lẫn|nhiễm|có)|may contain)(?!\w).*")
 _SHARED_LINE = re.compile(r"dây chuyền|cùng (?:nhà máy|cơ sở|xưởng)")
@@ -173,8 +174,9 @@ def _read_field(photos: list[Photo], name: OcrFieldName, face: str | None = None
     return max(found)[1] if found else None
 
 
-_LIST_ON_LABEL = re.compile(r"(?:^|\n)\W*thành phần\W*\n(.+?)(?=\n\W*(?:cảnh báo|lưu ý|dị ứng|nhà sản xuất|nơi sản xuất|xuất xứ|bảo quản|hướng dẫn|"
-                            r"khối lượng|quy cách|nsx|hsd|hạn sử dụng|dữ liệu mô phỏng)(?!\w)|\n\s*\n|$)", re.S)
+_NEXT_PART = (r"\n\W*(?:cảnh báo|lưu ý|dị ứng|nhà sản xuất|nơi sản xuất|xuất xứ|bảo quản|hướng dẫn|khối lượng|quy cách|nsx|hsd|hạn sử dụng|"
+              r"dữ liệu mô phỏng)(?!\w)|\n\s*\n")
+_LIST_ON_LABEL = re.compile(rf"(?:^|\n)\W*thành phần\W*\n(.+?)(?={_NEXT_PART}|$)", re.S)
 # "Chay (có trứng/sữa/mật ong)" names the kind of diet, it does not say that all three are inside.
 _DIET_CLASS = re.compile(r"(?<!\w)chay\s*\([^)\n]*\)?")
 
@@ -190,6 +192,106 @@ def _label_ingredients(photos: list[Photo]) -> str | None:
         if not doubtful and (m := _LIST_ON_LABEL.search(label.norm(p.text or ""))) is not None:
             return m.group(1)
     return None
+
+
+# --- the label against the declaration: one reading for the seller's checks, the moderator's table and the conflict flag ----
+
+@dataclass(frozen=True)
+class LabelSays:
+    listed: list[str]  # words in the ingredient list
+    present: list[str]  # words that show the item is inside, anywhere on the label
+    may: list[str]
+
+
+def _label_says(photos: list[Photo], avoid: list[Avoid]) -> dict[int, LabelSays]:
+    """The whole label text is used only for the animal items: words such as "hành" and "lạc" also stand in addresses and
+    brand names."""
+    in_list = _read(_label_ingredients(photos))
+    whole = _read(_DIET_CLASS.sub(" ", label.norm("\n".join(p.text for p in photos if p.text))))
+    says = {}
+    for a in avoid:
+        words = label.item_keywords(a.name)
+        listed = label.mentions(in_list.present, words)
+        says[a.avoid_item_id] = LabelSays(listed, listed or (label.mentions(whole.present, words) if a.is_animal else []),
+                                          label.mentions(whole.may, words))
+    return says
+
+
+def label_readings(photos: list[Photo], avoid: list[Avoid]) -> dict[int, tuple[str, list[str]]]:
+    """Per item: SEEN or MAY_CONTAIN with the words, NOT_SEEN, or UNREAD when the ingredient list could not be read."""
+    unread = _label_ingredients(photos) is None
+    return {k: ("SEEN", s.present) if s.present else ("MAY_CONTAIN", s.may) if s.may else ("UNREAD" if unread else "NOT_SEEN", [])
+            for k, s in _label_says(photos, avoid).items()}
+
+
+@dataclass
+class LabelCheck:
+    avoid_conflicts: list[label.AvoidConflict] = field(default_factory=list)
+    vegetarian_claims: list[str] = field(default_factory=list)  # set only when diet_type is VEGAN
+
+    @property
+    def conflict_flag(self) -> bool:
+        return bool(self.avoid_conflicts or self.vegetarian_claims)
+
+
+def label_check(photos: list[Photo], diet_type: str, avoid: list[Avoid]) -> LabelCheck:
+    """#22: an animal item the label names although it is declared ABSENT or UNKNOWN, or a vegetarian-only claim on a VEGAN product."""
+    says = _label_says(photos, avoid)
+    conflicts = [label.AvoidConflict(a.avoid_item_id, a.name, a.status, words) for a in avoid
+                 if a.is_animal and a.status in (AvoidStatus.ABSENT.value, AvoidStatus.UNKNOWN.value)
+                 and (words := says[a.avoid_item_id].present or says[a.avoid_item_id].may)]
+    return LabelCheck(conflicts, label.vegetarian_claims([p.text for p in photos if p.text]) if diet_type == "VEGAN" else [])
+
+
+# --- words for meat, fish and the like -----------------------------------------------------------------------------------
+
+# Advice on what to eat it with, whom it does not suit and who makes it say nothing about the contents.
+_USAGE = re.compile(rf"(?<!\w)(?:(?:dùng|ăn|nấu|chế biến|kết hợp|phục vụ)(?:\s+\w+)?\s+(?:kèm|với|cho|để|cùng|chung)|(?<!nước )(?:ướp|chấm)|(?:thích|phù) hợp)(?!\w)"
+                    rf".*?(?=\.|\n\W*thành phần|{_NEXT_PART}|$)", re.S)
+_PEOPLE = re.compile(r"(?<!\w)(?:người|trẻ em|dị ứng với)(?!\w)")
+_MAKER = re.compile(r"(?<!\w)(?:nhà sản xuất|nơi sản xuất|sản xuất bởi|địa chỉ|nhà phân phối|phân phối bởi|nhập khẩu|công ty)(?!\w)[^\n]*")
+
+
+def _animal_words(text: str | None, contents_only: bool = True) -> tuple[list[str], list[str]]:
+    """(words that name such an ingredient, words that only may be inside). contents_only: the text is an ingredient list."""
+    text = label.norm(text or "")
+    if not contents_only:
+        text = _MAKER.sub(" ", _USAGE.sub(" ", _DIET_CLASS.sub(" ", text)))
+        text = ".".join(s for s in re.split(r"[.;]", text) if not _PEOPLE.search(s))
+    said = _read(text)
+    present = meat.find(re.sub(r"\s+", " ", said.present))
+    return present, [w for w in meat.find(re.sub(r"\s+", " ", said.may)) if w not in present]
+
+
+def _blurred(photo: Photo) -> bool:
+    sure = [conf for _, _, conf in photo.fields]
+    return bool(sure) and sum(sure) / len(sure) < MIN_READ
+
+
+def _animal_sources(values: dict[str, str | None], photos: list[Photo]) -> list[tuple[str, str, str, list[str], list[str]]]:
+    """(field, label, where, words, words that only may be inside) for each place that names such an ingredient."""
+    places = [(f, CONTENT_LABELS[f], where, *_animal_words(values.get(f), f == "ingredients_text"))
+              for f, where in (("ingredients_text", "Thành phần"), ("warnings_text", "Phần Cảnh báo"))]
+    for face, name in FACE_LABELS.items():
+        texts = [p for p in photos if p.face == face and p.text and not _blurred(p)]
+        read = [_animal_words(p.text, False) for p in texts] + [_animal_words(_label_ingredients([p])) for p in texts]
+        words = list(dict.fromkeys(w for present, _ in read for w in present))
+        places.append((f"image:{face}", name, "Ảnh nhãn", words, list(dict.fromkeys(w for _, may in read for w in may if w not in words))))
+    return [p for p in places if p[3] or p[4]]
+
+
+def _animal_ingredients(s: Snapshot) -> list[Issue]:
+    issues = []
+    for where_field, name, where, words, may in _animal_sources(s.values, s.photos):
+        fix = "kiểm tra lại ảnh và thành phần" if where_field.startswith("image:") else "ghi rõ, ví dụ “nước mắm chay”"
+        if words:
+            named = ", ".join(f"“{w}”" for w in words)
+            issues.append(Issue(where_field, name, SERIOUS, f"{where} có ghi {named}, là tên nguyên liệu không chay.",
+                                f"Nếu là đồ chay, {fix}. Nếu đúng là thịt, cá hoặc chế phẩm từ động vật, sản phẩm không phù hợp với sàn chay."))
+        else:
+            named = ", ".join(f"“{w}”" for w in may)
+            issues.append(Issue(where_field, name, WARNING, f"{where} ghi có thể lẫn {named}.", "Kiểm tra lại dây chuyền sản xuất và giữ đúng lời cảnh báo in trên nhãn."))
+    return issues
 
 
 # --- the checks ------------------------------------------------------------------------------------------------------
@@ -250,7 +352,7 @@ def _diet(s: Snapshot) -> list[Issue]:
     if animals:
         return [Issue("diet_type", name, WARNING, f"Đang khai Thuần chay nhưng cũng khai có {', '.join(animals)}. Bản khai như vậy sẽ không được duyệt.",
                       "Đổi loại chay thành “Chay”, hoặc sửa lại mục nguyên liệu nếu khai nhầm.", "VEGETARIAN")]
-    claims = label.check([p.text for p in s.photos if p.text], "VEGAN", []).vegetarian_claims
+    claims = label.vegetarian_claims([p.text for p in s.photos if p.text])
     if claims:
         return [Issue("diet_type", name, WARNING, f"Đang khai Thuần chay nhưng nhãn ghi “{claims[0]}”.",
                       "Đổi thành “Chay” nếu sản phẩm có trứng, sữa hoặc mật ong.", "VEGETARIAN")]
@@ -259,21 +361,19 @@ def _diet(s: Snapshot) -> list[Issue]:
 
 def _avoid_checks(s: Snapshot) -> list[Issue]:
     ingredients, warnings = _read(s.values.get("ingredients_text")), _read(s.values.get("warnings_text"), only_contains=True)
-    label_list = _read(_label_ingredients(s.photos))
-    whole_label = _read(_DIET_CLASS.sub(" ", label.norm("\n".join(p.text for p in s.photos if p.text))))
+    says = _label_says(s.photos, s.avoid)
     issues, left_out = [], []
     for a in s.avoid:
         words = label.item_keywords(a.name)
-        in_list = label.mentions(label_list.present, words)
-        if in_list and (s.values.get("ingredients_text") or "").strip() and not label.mentions(ingredients.present, words):
-            left_out += in_list[:1]
-        # (words, where they stand, status they show); the first with a hit speaks. The whole label text is used only for
-        # the animal items: words such as "hành" and "lạc" also stand in addresses and brand names.
+        on_label = says[a.avoid_item_id]
+        if on_label.listed and (s.values.get("ingredients_text") or "").strip() and not label.mentions(ingredients.present, words):
+            left_out += on_label.listed[:1]
+        # (words, where they stand, status they show); the first with a hit speaks.
         sources = [(label.mentions(ingredients.present, words), "Thành phần có ghi", "PRESENT"),
                    (label.mentions(warnings.present, words), "Phần Cảnh báo ghi có chứa", "PRESENT"),
-                   (in_list or (label.mentions(whole_label.present, words) if a.is_animal else []), "Ảnh nhãn có ghi", "PRESENT"),
+                   (on_label.present, "Ảnh nhãn có ghi", "PRESENT"),
                    (label.mentions(ingredients.may + " . " + warnings.may, words), "Phần chữ khai báo ghi có thể chứa", "MAY_CONTAIN"),
-                   (label.mentions(whole_label.may, words), "Ảnh nhãn ghi có thể chứa", "MAY_CONTAIN")]
+                   (on_label.may, "Ảnh nhãn ghi có thể chứa", "MAY_CONTAIN")]
         hits, where, shown = next((x for x in sources if x[0]), ([], "", None))
         if a.status is None:
             if a.is_mandatory:
@@ -324,25 +424,37 @@ _NAME_CATEGORIES = [(re.compile(rf"(?:{p})(?!\w)"), allowed) for p, allowed in (
     (r"bánh quy|bánh tráng|bánh gạo|bánh pía|bánh trung thu|kẹo|mứt", (_SNACK,)))]
 
 
+def price_limit(usual_price: int | None) -> int:
+    """A price above this is called unusually high."""
+    return usual_price * HIGH_PRICE_FACTOR if usual_price else HIGH_PRICE_ALONE
+
+
 def _product_checks(s: Snapshot) -> list[Issue]:
     issues = []
     if s.can_submit and s.selling_status != SellingStatus.ACTIVE.value:
         issues.append(Issue("shop", OTHER_LABELS["shop"], ERROR, "Cửa hàng chưa ở trạng thái được bán nên chưa nộp được sản phẩm.",
                             "Xem trạng thái hồ sơ ở trang Tổng quan của cửa hàng."))
     name = label.norm(s.values.get("product_name") or "").strip()
-    if s.can_submit and not s.category_granted:
+    allowed = next((a for pattern, a in _NAME_CATEGORIES if pattern.match(name)), None)
+    if allowed and "hộp" in name:
+        allowed = (*allowed, _CANNED)
+    known = [c for c in allowed or () if c in s.categories]
+    better = next((c for c in known if c in s.granted), None) if s.category not in known else None  # one the shop may sell in
+    value = str(s.categories[better]) if better and s.category_lock is None else None
+    if s.can_submit and s.category not in s.granted:
+        ask = "Xin thêm ngành hàng trong hồ sơ nhà bán"
         issues.append(Issue("category", OTHER_LABELS["category"], ERROR, "Cửa hàng chưa được cấp quyền bán ngành hàng này nên chưa nộp được.",
-                            "Xin thêm ngành hàng trong hồ sơ nhà bán."))
-    else:
-        allowed = next((a for pattern, a in _NAME_CATEGORIES if pattern.match(name)), None)
-        if allowed and "hộp" in name:
-            allowed = (*allowed, _CANNED)
-        known = [c for c in allowed or () if c in s.categories]
-        if known and s.category not in known:
-            issues.append(Issue("category", OTHER_LABELS["category"], WARNING, f"Tên sản phẩm giống hàng thuộc nhóm “{known[0]}”, trong khi đang chọn “{s.category}”.",
-                                "Ngành hàng không đổi được sau khi tạo. Nếu chọn nhầm, tạo sản phẩm mới ở đúng ngành hàng."))
-    limit = s.usual_price * HIGH_PRICE_FACTOR if s.usual_price else HIGH_PRICE_ALONE
-    if s.price > limit:
+                            f"{ask}, hoặc đổi sang “{better}” nếu chọn nhầm." if value else
+                            f"{ask}." if s.category_lock else f"{ask}, hoặc đổi sang ngành hàng đã được cấp nếu chọn nhầm.", value))
+    elif known and s.category not in known:
+        hint = {"APPROVED": "Sản phẩm đã từng được duyệt nên không đổi được ngành hàng. Nếu chọn nhầm, tạo sản phẩm mới ở đúng ngành hàng.",
+                "PENDING": "Nếu chọn nhầm, bấm “Rút lại để sửa” rồi đổi ngành hàng."}.get(s.category_lock or "")
+        if hint is None:
+            hint = (f"Nếu chọn nhầm, đổi sang “{better}”. Giấy tờ cần nộp sẽ được tính lại." if better else
+                    f"Ngành “{known[0]}” chưa được cấp cho cửa hàng. Nếu chọn nhầm, xin thêm ngành hàng trong hồ sơ nhà bán rồi đổi.")
+        issues.append(Issue("category", OTHER_LABELS["category"], WARNING,
+                            f"Tên sản phẩm giống hàng thuộc nhóm “{better or known[0]}”, trong khi đang chọn “{s.category}”.", hint, value))
+    if s.price > price_limit(s.usual_price):
         usual = f"Giá thường gặp của ngành hàng này khoảng {s.usual_price:,}đ.".replace(",", ".") if s.usual_price else "Giá này rất cao so với thực phẩm đóng gói."
         issues.append(Issue("price", OTHER_LABELS["price"], WARNING, f"Giá {s.price:,}đ cao bất thường. ".replace(",", ".") + usual,
                             "Kiểm tra xem có gõ thừa số 0 không. Nếu giá đúng thì không cần sửa."))
@@ -375,33 +487,55 @@ def run(s: Snapshot) -> list[Issue]:
     """Every issue in the order of the page."""
     order = {f: i for i, f in enumerate(["shop", "category", "price", *CONTENT_LABELS])}
     groups = ["avoid", "image", "doc", "batch"]
-    found = _product_checks(s) + _text_checks(s) + _avoid_checks(s) + _photo_checks(s) + _paper_checks(s) + _batch_checks(s)
+    found = _product_checks(s) + _text_checks(s) + _animal_ingredients(s) + _avoid_checks(s) + _photo_checks(s) + _paper_checks(s) + _batch_checks(s)
     return sorted(found, key=lambda i: order[i.field] if i.field in order else 100 + groups.index(i.field.split(":")[0]))
 
 
 # --- reading a version ---------------------------------------------------------------------------------------------------
 
-def _usual_price(session: Session, product: Product) -> int | None:
+def usual_price(session: Session, category_id: int, except_product_id: int | None = None) -> int | None:
+    """Median price of the other approved products of a category; None while there are too few to say."""
     prices = [int(p) for p in session.scalars(
         select(Product.current_price).join(ProductVersion, ProductVersion.product_id == Product.product_id)
-        .where(Product.category_id == product.category_id, Product.product_id != product.product_id,
+        .where(Product.category_id == category_id, Product.product_id != (except_product_id or 0),
                ProductVersion.review_status == ReviewStatus.APPROVED.value))]
     return round(median(prices)) if len(prices) >= MIN_COMPARED else None
+
+
+def _photos(session: Session, version: ProductVersion) -> list[Photo]:
+    photos = []
+    for image in session.scalars(select(VersionImage).where(VersionImage.version_id == version.version_id).order_by(VersionImage.image_id)).all():
+        fields = session.execute(select(OcrField.field_name, OcrField.read_value, OcrField.confidence)
+                                 .where(OcrField.image_id == image.image_id, OcrField.read_value.is_not(None))).all()
+        photos.append(Photo(image.face, image.ocr_text, [(f, v, float(c or 0)) for f, v, c in fields]))
+    return photos
+
+
+def _avoid(session: Session, version: ProductVersion, statuses: dict[int, str] | None = None) -> list[Avoid]:
+    """Every active item, and the retired ones this version still declares."""
+    declared = dict(session.execute(select(VersionAvoidStatus.avoid_item_id, VersionAvoidStatus.status)
+                                    .where(VersionAvoidStatus.version_id == version.version_id)).all())
+    declared.update(statuses or {})
+    return [Avoid(i.avoid_item_id, i.item_name, i.is_animal_product, i.is_mandatory, declared.get(i.avoid_item_id), i.is_active)
+            for i in session.scalars(select(AvoidItem).order_by(AvoidItem.avoid_item_id)) if i.is_active or i.avoid_item_id in declared]
+
+
+def version_label_check(session: Session, version: ProductVersion) -> tuple[LabelCheck, dict[int, tuple[str, list[str]]]]:
+    """The conflict flag with its reasons, and what the label says about each item."""
+    photos, avoid = _photos(session, version), _avoid(session, version)
+    return label_check(photos, version.diet_type, avoid), label_readings(photos, avoid)
+
+
+def animal_words(session: Session, version: ProductVersion) -> list[str]:
+    """For the moderator's queue: every word of a SERIOUS issue, each once."""
+    values = {f: getattr(version, f) for f in ("ingredients_text", "warnings_text")}
+    return list(dict.fromkeys(w for _, _, _, words, _ in _animal_sources(values, _photos(session, version)) for w in words))
 
 
 def snapshot(session: Session, version: ProductVersion, product: Product, values: dict[str, str | None] | None = None,
              statuses: dict[int, str] | None = None) -> Snapshot:
     """The version as saved, or with the values and statuses still being typed."""
     today = clock.today()
-    declared = dict(session.execute(select(VersionAvoidStatus.avoid_item_id, VersionAvoidStatus.status)
-                                    .where(VersionAvoidStatus.version_id == version.version_id)).all())
-    declared.update(statuses or {})
-    items = session.scalars(select(AvoidItem).order_by(AvoidItem.avoid_item_id))
-    photos = []
-    for image in session.scalars(select(VersionImage).where(VersionImage.version_id == version.version_id).order_by(VersionImage.image_id)).all():
-        fields = session.execute(select(OcrField.field_name, OcrField.read_value, OcrField.confidence)
-                                 .where(OcrField.image_id == image.image_id, OcrField.read_value.is_not(None))).all()
-        photos.append(Photo(image.face, image.ocr_text, [(f, v, float(c or 0)) for f, v, c in fields]))
     papers = session.execute(select(Document, DocumentType).join(VersionDocument, VersionDocument.document_id == Document.document_id)
                              .join(DocumentType, DocumentType.doc_type_id == Document.doc_type_id)
                              .where(VersionDocument.version_id == version.version_id).order_by(Document.document_id)).all()
@@ -416,16 +550,15 @@ def snapshot(session: Session, version: ProductVersion, product: Product, values
                if t.doc_type_id not in needed | current}
     return Snapshot(
         values=values if values is not None else {f: getattr(version, f) for f in CONTENT_LABELS},
-        avoid=[Avoid(i.avoid_item_id, i.item_name, i.is_animal_product, i.is_mandatory, declared.get(i.avoid_item_id))
-               for i in items if i.is_active],
-        photos=photos, needs=needs, expired_papers=list(expired.values()),
+        avoid=[a for a in _avoid(session, version, statuses) if a.is_active], photos=_photos(session, version), needs=needs, expired_papers=list(expired.values()),
         batches=[Lot(b.batch_id, b.batch_code, b.expiry_date, b.quantity_on_hand)
                  for b in session.scalars(select(Batch).where(Batch.product_id == product.product_id).order_by(Batch.batch_id))],
         category=session.get(Category, product.category_id).category_name,
-        categories=tuple(session.scalars(select(Category.category_name))),
-        category_granted=rules.category_granted(session, product.seller_id, product.category_id),
+        categories={name: i for name, i in session.execute(select(Category.category_name, Category.category_id).order_by(Category.category_id))},
+        granted=frozenset(c.category_name for c in rules.seller_rules.granted_categories(session, product.seller_id)),
+        category_lock=rules.category_lock(session, product.product_id),
         selling_status=session.get(Seller, product.seller_id).selling_status,
-        price=int(product.current_price), usual_price=_usual_price(session, product), today=today,
+        price=int(product.current_price), usual_price=usual_price(session, product.category_id, product.product_id), today=today,
         can_submit=version.review_status not in (ReviewStatus.APPROVED.value, ReviewStatus.SUPERSEDED.value))
 
 

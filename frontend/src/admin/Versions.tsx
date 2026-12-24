@@ -1,14 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { messageOf } from '../api/client'
+import { ApiError, messageOf } from '../api/client'
 import { errorMessages } from '../api/errorMessages'
 import { fetchImage, openFile, useStaffApi, useVersion, useVersionQueue } from '../api/staff'
 import { useAuth } from '../auth/AuthContext'
 import { DecisionForm, type Decision } from './DecisionForm'
 import { DocCheck } from './DocCheck'
 import { DocumentNeeds } from './DocumentNeeds'
-import { approveBlocked } from '../lib/reviewView'
+import { approveBlocked, labelReading } from '../lib/reviewView'
 import { Fact, FieldIssues, IssueSummary, NoteEditor } from '../components/FieldIssues'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
@@ -52,6 +52,7 @@ export function Versions() {
                   <td>{v.diet_type === 'VEGAN' ? 'Thuần chay' : v.diet_type === 'VEGETARIAN' ? 'Chay' : v.diet_type}</td>
                   <td>
                     {v.conflict_flag && <span className="status status-rejected">Nhãn mâu thuẫn</span>}{' '}
+                    {v.non_vegetarian_words.length > 0 && <span className="status status-rejected">Có từ không chay: {v.non_vegetarian_words.join(', ')}</span>}{' '}
                     {v.missing_document_count > 0 && <span className="muted">thiếu {v.missing_document_count} giấy tờ</span>}
                   </td>
                   <td>{v.submitted_at ? when(v.submitted_at) : '—'}</td>
@@ -96,7 +97,11 @@ export function VersionDetail() {
       toast('Đã ghi quyết định.')
       navigate('/admin/phien-ban-san-pham')
     },
-    onError: (e) => toast(messageOf(e), 'error'),
+    onError: (e) => {
+      // The seller withdrew it, or somebody else decided: show how the version stands now.
+      if (e instanceof ApiError && e.status === 409) queries.invalidateQueries({ queryKey: ['staff'] })
+      toast(messageOf(e), 'error')
+    },
   })
   if (detail.isLoading) return <Loading />
   if (detail.isError) return <ErrorState error={detail.error} retry={() => detail.refetch()} />
@@ -119,6 +124,11 @@ export function VersionDetail() {
       <p><Link to="/admin/phien-ban-san-pham">← Danh sách phiên bản</Link></p>
       <h1>{v.product_name} <span className="muted">· bản {v.version_no}</span></h1>
       <p className="muted">{v.seller.shop_name} · {v.category.category_name} · {reviewStatus(v.review_status)}{v.submitted_at ? ` · nộp ${when(v.submitted_at)}` : ''}</p>
+      {v.withdrawn_at && (
+        <p className="flag flag-warn" role="alert">
+          Người bán đã rút lại bản này lúc {when(v.withdrawn_at)} để sửa, nên không cần duyệt nữa. Bản sửa sẽ vào hàng chờ khi được nộp lại. <Link to="/admin/phien-ban-san-pham">Về danh sách chờ duyệt</Link>
+        </p>
+      )}
       {v.conflict_flag && (
         <p className="flag flag-warn" role="alert">
           Nhãn có dấu hiệu mâu thuẫn với khai báo
@@ -171,7 +181,7 @@ export function VersionDetail() {
                 <tr key={a.avoid_item_id} id={fieldAnchor(`avoid:${a.avoid_item_id}`)} tabIndex={-1}>
                   <td>{a.item_name}{a.is_animal_product ? ' (có nguồn gốc động vật)' : ''}<FieldIssues field={`avoid:${a.avoid_item_id}`} /><NoteEditor field={`avoid:${a.avoid_item_id}`} label={a.item_name} /></td>
                   <td>{avoidState(a.status)}</td>
-                  <td>{a.label_conflict ? <b className="err">Nhãn có từ khóa</b> : '—'}</td>
+                  <td>{a.label_conflict ? <b className="err">{labelReading(a)}</b> : labelReading(a)}</td>
                 </tr>
               ))}
             </tbody>
@@ -214,7 +224,7 @@ export function VersionDetail() {
         <DecisionForm requestLabel="Cần bổ sung" blocked={blocked} problem={notesProblem}
           extra={<p className="muted">{written.length > 0 ? `Gửi kèm ${written.length} ghi chú ở từng ô.` : 'Có thể bấm “Ghi chú” cạnh từng ô, ảnh hoặc giấy tờ để chỉ rõ chỗ cần sửa.'}</p>} pending={decide.isPending} decision={decision} onDecision={setDecision} onSubmit={(reason) => decide.mutate(reason)} />
       ) : (
-        <p className="muted">Phiên bản này không còn ở trạng thái chờ duyệt.</p>
+        <p className="muted">Phiên bản này không còn ở trạng thái chờ duyệt. <Link to="/admin/phien-ban-san-pham">Về danh sách chờ duyệt</Link></p>
       )}
     </div>
     </IssueContext.Provider>

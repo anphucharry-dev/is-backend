@@ -373,7 +373,7 @@ button, input, select { font: inherit; color: inherit; }
 .seller-nav a { padding: 12px 14px; color: var(--muted); text-decoration: none; font-weight: 500; border-bottom: 3px solid transparent; }
 .seller-nav a.active { color: #0e7490; border-bottom-color: #0e7490; font-weight: 700; }
 .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
-.avoid-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.avoid-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .chips-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .doc-block { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .tabs-4 { grid-template-columns: repeat(4, 1fr); margin-bottom: 12px; }
@@ -735,6 +735,12 @@ label.fulfill-tab { cursor: pointer; }
 .issue-use { min-height: 36px; margin-top: 6px; }
 .issue-error, .issue-needed { background: #fdecea; color: var(--danger); }
 .issue-warning { background: #fff3e4; color: #8a4200; }
+.issue-serious { background: #a3161f; border-color: #5f0a10; color: #fff; }
+.issue-serious .issue-how { color: #fff; }
+/* Scrolled to from code: stays clear of the sticky header. */
+.under-header { scroll-margin-top: 140px; }
+@media (max-width: 760px) { .under-header { scroll-margin-top: 200px; } }
+.price-ask .actions { margin-top: 8px; }
 .issue-info { background: #f1f4f2; color: var(--muted); }
 .issue-done { background: #e8f2ea; color: var(--green-dark); }
 .issue-summary h2 { display: flex; align-items: center; gap: 8px; }

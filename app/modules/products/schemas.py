@@ -88,6 +88,7 @@ class ProductCreateIn(_Strict):
 class ProductPatchIn(_Strict):
     current_price: Price | None = None
     seller_hidden: bool | None = None
+    category_id: int | None = Field(None, description="Chỉ đổi được khi sản phẩm chưa từng được duyệt và không có phiên bản chờ duyệt")
 
 
 class VersionDocumentsIn(_Strict):
@@ -110,6 +111,8 @@ class BatchCreateIn(_Strict):
 
 
 class BatchPatchIn(_Strict):
+    """batch_code and expiry_date only while no reservation or order line uses the batch."""
+    batch_code: text(50) | None = None
     quantity_on_hand: Quantity | None = None
     expiry_date: date | None = None
 
@@ -167,7 +170,10 @@ class AvoidStatusOut(BaseModel):
     item_name: str
     is_animal_product: bool
     status: str
-    label_conflict: bool
+    label_conflict: bool = Field(description="Nhãn có từ khóa của nguyên liệu động vật đang khai ABSENT hoặc UNKNOWN")
+    label_reading: Literal["SEEN", "MAY_CONTAIN", "NOT_SEEN", "UNREAD"] = Field(
+        description="Nhãn có nhắc nguyên liệu này không; UNREAD: không đọc được bảng thành phần trên ảnh")
+    label_words: list[str] = Field(description="Từ đọc được trên nhãn")
 
 
 class OcrFieldOut(BaseModel):
@@ -223,8 +229,8 @@ class VersionSummary(BaseModel):
 class FieldIssueOut(BaseModel):
     field: str = Field(description="Tên ô, avoid:<id>, image:<mặt>, doc:<loại giấy>, batch:<id>, price, category hoặc shop")
     label: str
-    severity: Literal["ERROR", "NEEDED", "WARNING", "INFO"] = Field(
-        description="ERROR chặn nộp; NEEDED cần trước khi được duyệt; WARNING nên xem lại; INFO không đọc được ảnh")
+    severity: Literal["ERROR", "NEEDED", "SERIOUS", "WARNING", "INFO"] = Field(
+        description="ERROR chặn nộp; NEEDED cần trước khi được duyệt; SERIOUS có tên nguyên liệu không chay, không chặn; WARNING nên xem lại; INFO không đọc được ảnh")
     message: str
     suggestion: str
     suggested_value: str | None = Field(None, description="Giá trị gợi ý; chỉ dùng khi người bán bấm chọn")
@@ -277,6 +283,9 @@ class BatchOut(BaseModel):
     quantity_on_hand: int
     reserved_quantity: int
     available_quantity: int = Field(description="quantity_on_hand − phần đã giữ (RESERVED)")
+    sellable_quantity: int = Field(description="Số lượng bán được: available_quantity, hoặc 0 khi lô hết hạn hay bị khóa")
+    correction_block: Literal["RESERVED", "ORDERED"] | None = Field(
+        description="Vì sao không sửa được mã lô và hạn dùng: RESERVED đang giữ hàng cho đơn, ORDERED đã có trong đơn; null: sửa được")
     is_locked: bool
     is_expired: bool
     is_sellable: bool = Field(description="Chưa khóa, chưa hết hạn và còn hàng")
@@ -302,8 +311,15 @@ class ProductOut(BaseModel):
 
 
 class ProductDetailOut(ProductOut):
+    category_lock: Literal["APPROVED", "PENDING"] | None = Field(
+        description="Vì sao không đổi được ngành hàng: APPROVED đã từng được duyệt, PENDING đang chờ duyệt; null: đổi được")
     versions: list[VersionSummary]
     batches: list[BatchOut]
+
+
+class PriceGuideOut(BaseModel):
+    usual_price: int | None = Field(description="Giá trung vị của các sản phẩm khác đã duyệt trong ngành hàng; null khi còn quá ít để so")
+    warn_above: int = Field(description="Giá cao hơn mức này bị cảnh báo cao bất thường (không chặn)")
 
 
 class SellerRef(BaseModel):
@@ -324,12 +340,14 @@ class ReviewQueueItem(BaseModel):
     seller: SellerRef
     category: CategoryRef
     missing_document_count: int
+    non_vegetarian_words: list[str] = Field(description="Từ chỉ nguyên liệu không chay trong thành phần, cảnh báo hoặc nhãn")
 
 
 class ReviewDetail(VersionOut):
     seller: SellerRef
     category: CategoryRef
     current_price: int
+    withdrawn_at: ApiDateTime | None = Field(description="Người bán đã rút lại phiên bản này để sửa vào lúc này")
     approval_blocks: list[str] = Field(description="Mã lỗi APPROVE sẽ trả về nếu duyệt lúc này (rỗng = duyệt được)")
     previous_approved_version_id: int | None
     document_needs: list[DocumentNeed] = Field(description="Giấy bắt buộc còn chặn duyệt, kèm tình trạng")

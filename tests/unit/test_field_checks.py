@@ -34,7 +34,8 @@ GOOD = fc.Snapshot(
             "storage_instructions": "Nơi khô ráo", "diet_type": "VEGAN"},
     avoid=avoid(),
     photos=[photo("FRONT", "AN LẠC\nNước mắm chay\n500 ml", pack_size=read("500 ml")), photo(ingredients=read("nước, muối, đường"))],
-    needs=[], expired_papers=[], batches=[], category="Gia vị và nước chấm", categories=CATEGORIES, category_granted=True,
+    needs=[], expired_papers=[], batches=[], category="Gia vị và nước chấm", categories={c: n for n, c in enumerate(CATEGORIES, 1)}, granted=frozenset(CATEGORIES),
+    category_lock=None,
     selling_status="ACTIVE", price=30_000, usual_price=32_000, today=TODAY, can_submit=True)
 
 
@@ -88,9 +89,9 @@ def test_undeclared_item_gets_the_status_the_text_shows():
 
 
 def test_shop_and_category_block_only_a_version_that_can_be_submitted():
-    assert one(replace(GOOD, category_granted=False), "category").severity == "ERROR"
+    assert one(replace(GOOD, granted=frozenset()), "category").severity == "ERROR"
     assert one(replace(GOOD, selling_status="TEMP_SUSPENDED"), "shop").severity == "ERROR"
-    assert fc.run(replace(GOOD, category_granted=False, selling_status="SUSPENDED", can_submit=False)) == []
+    assert fc.run(replace(GOOD, granted=frozenset(), selling_status="SUSPENDED", can_submit=False)) == []
 
 
 @pytest.mark.parametrize("barcode,bad", [("12AB5678", True), ("1234", True), ("2000000000015", False)])
@@ -245,6 +246,38 @@ def test_vegan_against_a_vegetarian_only_claim_on_the_label():
 def test_name_suggests_another_category(name, category, odd):
     s = replace(values(product_name=name), category=category)
     assert [i.severity for i in found(s, "category")] == (["WARNING"] if odd else [])
+
+
+def test_category_suggestion_only_when_it_can_be_followed():
+    s = replace(values(product_name="Trà hoa cúc"), category="Bánh và đồ ăn vặt")
+    assert one(s, "category").suggested_value == str(s.categories["Đồ uống"])
+    not_granted = one(replace(s, granted=s.granted - {"Đồ uống"}), "category")
+    assert not_granted.suggested_value is None and "chưa được cấp" in not_granted.suggestion
+    approved = one(replace(s, category_lock="APPROVED"), "category")
+    assert approved.suggested_value is None and "sản phẩm mới" in approved.suggestion
+    waiting = one(replace(s, category_lock="PENDING"), "category")
+    assert waiting.suggested_value is None and "Rút lại" in waiting.suggestion
+    refused = one(replace(s, granted=s.granted - {s.category}), "category")  # an error, with the same way out
+    assert refused.severity == "ERROR" and refused.suggested_value == str(s.categories["Đồ uống"])
+
+
+# --- what the label says about each item: the moderator's table and the older conflict flag ----------------------------
+
+def test_label_reading_per_item():
+    s = replace(GOOD, photos=label_photo("nước, bột mì, sữa bột. Có thể chứa trứng"))
+    says = fc.label_readings(s.photos, s.avoid)
+    assert {says[i][0] for i in (MILK, GLUTEN)} == {"SEEN"} and says[MILK][1] == ["sữa"]
+    assert says[EGG] == ("MAY_CONTAIN", ["trứng"]) and says[HONEY] == ("NOT_SEEN", [])
+    unread = fc.label_readings([photo("FRONT", "AN LẠC"), photo(text=None)], s.avoid)
+    assert {r for r, _ in unread.values()} == {"UNREAD"}
+
+
+def test_conflict_flag_uses_the_same_reading():
+    diet_class = photo("FRONT", "CÔ BA\nMứt gừng\nCHAY (CÓ TRỨNG/SỮA/MẬT ONG)")
+    declared = avoid(HONEY="PRESENT")
+    assert not fc.label_check([diet_class, GOOD.photos[1]], "VEGETARIAN", declared).conflict_flag
+    assert fc.label_check([diet_class, GOOD.photos[1]], "VEGAN", declared).vegetarian_claims  # still odd for a vegan product
+    assert fc.label_check(label_photo("bột mì, bơ, bột sữa"), "VEGAN", avoid()).avoid_conflicts[0].item_name == "Sữa"  # p41
 
 
 @pytest.mark.parametrize("price,usual,odd", [(320_000, 32_000, True), (150_000, 32_000, False), (3_000_000, None, True), (900_000, None, False)])

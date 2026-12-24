@@ -151,10 +151,10 @@ def test_required_fields_cannot_be_cleared(client, ref, shop):
     assert r.status_code == 200 and r.json()["brand"] is None
 
 
-def test_category_cannot_be_changed_and_unknown_fields_are_refused(client, ref, shop):
+def test_unknown_fields_are_refused(client, ref, shop):
     _, h = shop
     product = create_product(client, h, ref)
-    r = client.patch(f"/sellers/me/products/{product['product_id']}", headers=h, json={"category_id": ref["cat_snack"]})
+    r = client.patch(f"/sellers/me/products/{product['product_id']}", headers=h, json={"created_at": "2026-01-01"})
     assert r.status_code == 422 and r.json()["error"]["code"] == "VALIDATION_ERROR"
 
 

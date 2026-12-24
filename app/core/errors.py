@@ -88,6 +88,10 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "IMAGE_NOT_FOUND": (404, "Không tìm thấy ảnh nhãn."),
     "UNKNOWN_AVOID_ITEM": (422, "Nguyên liệu cần tránh không tồn tại hoặc đã ngừng dùng."),
     "DRAFT_EXISTS": (409, "Sản phẩm đã có một bản nháp; hãy sửa bản nháp đó."),
+    "VERSION_NOT_WITHDRAWABLE": (409, "Bản này không còn chờ duyệt (đã có kết quả hoặc đã được rút lại) nên không rút lại được."),
+    "VERSION_WITHDRAWN": (409, "Người bán đã rút lại bản này để sửa nên không cần duyệt nữa."),
+    "CATEGORY_LOCKED_APPROVED": (409, "Sản phẩm đã từng được duyệt nên không đổi được ngành hàng. Hãy tạo sản phẩm mới ở đúng ngành hàng."),
+    "CATEGORY_LOCKED_PENDING": (409, "Sản phẩm đang chờ duyệt nên chưa đổi được ngành hàng. Hãy bấm “Rút lại để sửa” trước."),
     "VERSION_NOT_DRAFT": (409, "Chỉ sửa hoặc nộp được phiên bản đang là bản nháp."),
     "SELLER_NOT_ACTIVE": (409, "Shop chưa được quyền bán (trạng thái khác ACTIVE)."),
     "CATEGORY_NOT_GRANTED": (409, "Danh mục của sản phẩm chưa được cấp trong phạm vi bán hiện tại của shop."),
@@ -99,6 +103,7 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "UNKNOWN_NOTE_FIELD": (422, "Ghi chú gắn với một ô không có trong bản khai báo."),
     # UC04 price and batch
     "BATCH_NOT_FOUND": (404, "Không tìm thấy lô hàng."),
+    "BATCH_IN_USE": (409, "Lô này đã có trong đơn hàng nên không sửa được mã lô và hạn dùng. Hãy nhập lô mới nếu cần."),
     "BATCH_CODE_TAKEN": (409, "Mã lô đã có ở sản phẩm này."),
     "QUANTITY_BELOW_RESERVED": (409, "Số lượng tồn không được thấp hơn số lượng đã giữ cho đơn hàng."),
     # cart, quotes and orders (app/modules/orders)

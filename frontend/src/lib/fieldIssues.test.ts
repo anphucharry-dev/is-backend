@@ -17,6 +17,12 @@ describe('summarise', () => {
     expect([s.fix.length, s.look.length, s.waiting.map((i) => i.field)]).toEqual([0, 0, ['doc:7', 'brand']])
     expect(summaryTitle(s)).toBe('Không còn mục nào phải sửa')
   })
+  it('puts words for meat and fish before everything else that does not block', () => {
+    const s = summarise([issue('ingredients_text', 'SERIOUS'), issue('price', 'WARNING')], [note('ingredients_text', false)])
+    expect([s.fix.length, s.serious.length, s.look.length]).toEqual([1, 1, 1])
+    expect(summaryTitle(s)).toBe('Có từ chỉ nguyên liệu không chay. Còn 1 mục cần sửa, 1 mục nên kiểm tra lại')
+    expect(submitBlocked([issue('ingredients_text', 'SERIOUS')], false)).toBeNull()
+  })
   it('lists a changed field as wrong again when it has a new error', () => {
     expect(summarise([issue('brand', 'ERROR')], [note('brand', true)]).fix).toHaveLength(1)
   })

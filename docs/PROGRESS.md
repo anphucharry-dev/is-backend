@@ -40,3 +40,9 @@
 - Trang sản phẩm của người bán và trang duyệt hiện lỗi, giấy còn thiếu và cảnh báo ngay dưới từng ô, kèm cách sửa; đầu trang có "Còn N mục cần sửa", bấm vào mục là tới ô. Đang gõ cũng được kiểm tra (chưa lưu).
 - Kiểm duyệt viên ghi chú ngắn cạnh từng ô, ảnh, giấy tờ khi yêu cầu bổ sung hoặc từ chối; người bán thấy ghi chú cả khi đã mở bản nháp mới, ô đã đổi hiện "Đã sửa, chờ duyệt lại".
 - Không đổi schema: ghi chú nằm trong `AUDIT_LOG.new_value`. Danh sách kiểm tra, kết quả trên 42 sản phẩm và ảnh chụp: `docs/qa/FIELD_CHECKS.md`.
+
+## Rút lại để sửa (feature/demo-dataset-ocr-qa, 2026-12-24)
+- Bản đang chờ duyệt có nút "Rút lại để sửa", bản bị trả lại hoặc từ chối có "Sửa và nộp lại": một lần bấm mở bản nháp đã điền sẵn, ghi "Chưa nộp lại", nộp bằng "Nộp duyệt lại". Kiểm duyệt viên đang mở bản cũ được báo và có đường về danh sách.
+- Đổi được ngành hàng khi sản phẩm chưa từng được duyệt; giá hiện dạng tiền khi gõ và hỏi lại nếu quá cao; lô hết hạn hoặc bị khóa ghi "bán được 0", sửa được mã lô và hạn dùng khi lô chưa dính đơn.
+- Cảnh báo mạnh khi thành phần, cảnh báo hoặc nhãn có từ chỉ thịt, cá, hải sản, nước mắm, gelatin...; không chặn nộp, không tự từ chối. Cờ "Nhãn mâu thuẫn" dùng cùng cách đọc nhãn với người bán.
+- Không đổi schema. Quy tắc: `docs/business-rules.md`; kết quả trên 42 sản phẩm và ảnh chụp: `docs/qa/FIELD_CHECKS.md`.

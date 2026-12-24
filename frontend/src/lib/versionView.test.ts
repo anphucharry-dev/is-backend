@@ -1,14 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import type { SellerDocumentOut } from '../api/types'
-import { reusablePapers, versionStep } from './versionView'
+import { isResubmission, reusablePapers, versionStep } from './versionView'
 
 describe('versionStep', () => {
-  it('offers a new version, not an edit the server refuses, when more is asked (QA Q23)', () => {
-    expect(versionStep('NEED_MORE')).toMatchObject({ editable: false, canOpenNew: true })
+  it('offers one click to a new draft, never an edit the server refuses (QA Q23)', () => {
+    expect(versionStep('NEED_MORE')).toMatchObject({ editable: false, next: 'open', button: 'Sửa và nộp lại' })
     expect(versionStep('NEED_MORE').note).toContain('bổ sung')
-    expect(versionStep('DRAFT')).toMatchObject({ editable: true, canOpenNew: false })
-    expect(versionStep('PENDING')).toMatchObject({ editable: false, canOpenNew: false })
-    expect(versionStep('APPROVED').canOpenNew && versionStep('REJECTED').canOpenNew).toBe(true)
+    expect(versionStep('DRAFT')).toMatchObject({ editable: true, next: null })
+    expect(versionStep('PENDING')).toMatchObject({ editable: false, next: 'withdraw', button: 'Rút lại để sửa' })
+    expect(versionStep('REJECTED')).toMatchObject({ next: 'open', button: 'Sửa và nộp lại' })
+    expect(versionStep('APPROVED')).toMatchObject({ next: 'open', button: 'Tạo phiên bản mới' })
+  })
+})
+
+describe('isResubmission', () => {
+  it('is a draft on top of a version that was not approved', () => {
+    const v = (...s: string[]) => s.map((review_status, i) => ({ version_no: s.length - i, review_status }))
+    for (const before of ['SUPERSEDED', 'NEED_MORE', 'REJECTED']) expect(isResubmission(v('DRAFT', before, 'APPROVED'))).toBe(true)
+    for (const s of [v('DRAFT'), v('DRAFT', 'APPROVED', 'SUPERSEDED'), v('PENDING', 'SUPERSEDED')]) expect(isResubmission(s)).toBe(false)
   })
 })
 

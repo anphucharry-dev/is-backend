@@ -11,6 +11,7 @@ import { vnd } from '../lib/format'
 import { purchaseBlock, reviewStatus } from '../lib/labels'
 import { cleanVersion } from './cleanVersion'
 import type { ScanPhotos } from './LabelScan'
+import { PriceField, useHighPrice } from './PriceField'
 import { blankVersion, VersionForm, type VersionValues } from './VersionForm'
 
 export function ShopProducts() {
@@ -52,6 +53,7 @@ export function NewProduct() {
   const navigate = useNavigate()
   const [category, setCategory] = useState('')
   const [price, setPrice] = useState('')
+  const high = useHighPrice(price)
   const attach = useAttachPhotos()
   const toast = useToast()
   const create = useMutation({
@@ -76,7 +78,7 @@ export function NewProduct() {
       ) : (
         <div className="panel">
           <VersionForm initial={blankVersion} submitLabel="Tạo sản phẩm (bản nháp)" pending={create.isPending} error={create.error}
-            onSubmit={(v, photos) => create.mutate({ v, photos })}
+            onSubmit={(v, photos) => high.check(Number(category), null, () => create.mutate({ v, photos }))} after={high.question}
             before={
               <>
                 <Field label="Ngành hàng" htmlFor="np-cat">
@@ -85,7 +87,7 @@ export function NewProduct() {
                     {cats.map((c) => (<option key={c.category_id} value={c.category_id}>{c.category_name}</option>))}
                   </select>
                 </Field>
-                <Field label="Giá bán (đồng)" htmlFor="np-price"><input id="np-price" type="number" min={1000} step={500} value={price} onChange={(e) => setPrice(e.target.value)} required /></Field>
+                <PriceField id="np-price" label="Giá bán (đồng)" value={price} onChange={setPrice} required />
               </>
             } />
         </div>

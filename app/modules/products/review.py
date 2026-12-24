@@ -4,6 +4,7 @@ Before applying any outcome the marketplace re-checks the current version and th
 rights, then records the decision with moderator, time and reason (AD01). APPROVE also re-checks
 the shop and the category (#29), the mandatory product documents and the vegan rule (§8)."""
 
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -11,10 +12,10 @@ from sqlalchemy.orm import Session
 
 from app.core import clock
 from app.core.errors import Conflict, NotFound
-from app.models import Category, Product, ProductVersion, Seller, VersionDecision
+from app.models import AuditLog, Category, Product, ProductVersion, Seller, VersionDecision
 from app.models.enums import ReviewStatus, SellingStatus, VersionDecisionType
 from app.modules.imagesearch import vectors
-from app.modules.products import review_notes, rules, schemas
+from app.modules.products import field_checks, review_notes, rules, schemas
 from app.modules.products.service import lock_product, version_out
 from app.modules.sellers.schemas import CategoryRef, DocumentNeed
 from app.shared.audit import Actor, record
@@ -65,7 +66,8 @@ def queue(session: Session, actor: Actor, status: str) -> list[schemas.ReviewQue
     today = clock.today()
     return [schemas.ReviewQueueItem(
         version_id=v.version_id, product_id=v.product_id, version_no=v.version_no, product_name=v.product_name,
-        diet_type=v.diet_type, conflict_flag=v.conflict_flag, review_status=v.review_status, submitted_at=v.submitted_at,
+        diet_type=v.diet_type, conflict_flag=field_checks.version_label_check(session, v)[0].conflict_flag,
+        non_vegetarian_words=field_checks.animal_words(session, v), review_status=v.review_status, submitted_at=v.submitted_at,
         seller=_seller_ref(s), category=CategoryRef(category_id=c.category_id, category_name=c.category_name),
         missing_document_count=len(rules.missing_docs_for_approval(session, v.version_id, p.category_id, today)),
     ) for v, p, s, c in rows]
@@ -76,6 +78,13 @@ def _get_submitted(session: Session, version_id: int) -> ProductVersion:
     if version is None or version.review_status == ReviewStatus.DRAFT.value:  # drafts are the seller's own
         raise NotFound("VERSION_NOT_FOUND", "Không tìm thấy phiên bản sản phẩm.")
     return version
+
+
+def _withdrawn_at(session: Session, version: ProductVersion) -> datetime | None:
+    if version.review_status != ReviewStatus.SUPERSEDED.value:
+        return None
+    return session.scalar(select(AuditLog.logged_at).where(
+        AuditLog.entity_name == "PRODUCT_VERSION", AuditLog.entity_id == str(version.version_id), AuditLog.action == "WITHDRAW"))
 
 
 def detail(session: Session, actor: Actor, version_id: int) -> schemas.ReviewDetail:
@@ -92,7 +101,7 @@ def detail(session: Session, actor: Actor, version_id: int) -> schemas.ReviewDet
                        seller=_seller_ref(seller),
                        category=CategoryRef(category_id=category.category_id, category_name=category.category_name),
                        current_price=int(product.current_price), approval_blocks=[code for code, _ in blocks],
-                       previous_approved_version_id=previous,
+                       previous_approved_version_id=previous, withdrawn_at=_withdrawn_at(session, version),
                        document_needs=[DocumentNeed(doc_type_id=t.doc_type_id, type_name=t.type_name, state=state) for t, state in
                                        rules.document_needs(session, version_id, product.category_id, clock.today())])
 
@@ -106,8 +115,10 @@ def decide(session: Session, actor: Actor, version_id: int, data: schemas.Versio
     if version.review_status != ReviewStatus.PENDING.value:
         current = session.scalars(select(ProductVersion.version_id).where(
             ProductVersion.product_id == product_id, ProductVersion.review_status == ReviewStatus.PENDING.value)).first()
-        raise Conflict("VERSION_NOT_PENDING", "Phiên bản này không còn chờ duyệt; hãy mở phiên bản hiện tại.",
-                       {"review_status": version.review_status, "current_pending_version_id": current})
+        details = {"review_status": version.review_status, "current_pending_version_id": current}
+        if _withdrawn_at(session, version) is not None:
+            raise Conflict("VERSION_WITHDRAWN", "Người bán đã rút lại bản này để sửa nên không cần duyệt nữa.", details)
+        raise Conflict("VERSION_NOT_PENDING", "Phiên bản này không còn chờ duyệt; hãy mở phiên bản hiện tại.", details)
 
     if data.decision == "APPROVE":
         blocks = approval_blocks(session, version, product)

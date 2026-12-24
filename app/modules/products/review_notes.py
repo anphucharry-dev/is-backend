@@ -1,7 +1,7 @@
 """Moderator's notes next to single fields of a version (owner's decision 2026-12-24).
 
 There is no column for them: they are written once, as structured JSON, in AUDIT_LOG.new_value of the REQUEST_MORE or
-REJECT decision, next to the values they are about that are not kept in the version (the price). They are read back for
+REJECT decision, next to the values they are about that are not kept in the version (the price and the category). They are read back for
 the refused version and for the versions opened after it, until the next decision. A note counts as handled ("changed")
 when the field now differs from the version the moderator looked at."""
 
@@ -56,7 +56,8 @@ def audit_value(session: Session, notes: list[schemas.FieldNoteIn], product: Pro
     unknown = [n.field for n in notes if field_label(session, n.field) is None]
     if unknown:
         raise Invalid("UNKNOWN_NOTE_FIELD", "Ghi chú gắn với một ô không có trong bản khai báo.", {"fields": unknown})
-    return {"field_notes": [n.model_dump() for n in notes], "current_price": int(product.current_price)}
+    return {"field_notes": [n.model_dump() for n in notes], "current_price": int(product.current_price),
+            "category_id": product.category_id}
 
 
 def _state(session: Session, version: ProductVersion, field: str) -> Any:
@@ -72,10 +73,11 @@ def _state(session: Session, version: ProductVersion, field: str) -> Any:
     return getattr(version, field)
 
 
-def _changed(session: Session, field: str, noted: ProductVersion, version: ProductVersion, product: Product, price_then: int | None) -> bool:
-    if field == "price":
-        return price_then is not None and int(product.current_price) != price_then
-    if field == "category" or noted.version_id == version.version_id:
+def _changed(session: Session, field: str, noted: ProductVersion, version: ProductVersion, product: Product, then: dict[str, Any]) -> bool:
+    now = {"price": ("current_price", int(product.current_price)), "category": ("category_id", product.category_id)}.get(field)
+    if now is not None:  # kept on the product, so compared with what the decision wrote down
+        return then.get(now[0]) is not None and then[now[0]] != now[1]
+    if noted.version_id == version.version_id:
         return False
     return _state(session, noted, field) != _state(session, version, field)
 
@@ -97,5 +99,5 @@ def last_review(session: Session, version: ProductVersion, product: Product) -> 
         version_id=noted.version_id, version_no=noted.version_no, decision_type=decision.decision_type, reason=decision.reason,
         decided_at=decision.decided_at,
         notes=[schemas.FieldNoteOut(field=n["field"], label=field_label(session, n["field"]) or n["field"], note=n["note"],
-                                    changed=_changed(session, n["field"], noted, version, product, data.get("current_price")))
+                                    changed=_changed(session, n["field"], noted, version, product, data))
                for n in data.get("field_notes", [])])

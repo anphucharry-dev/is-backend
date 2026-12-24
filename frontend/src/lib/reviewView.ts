@@ -23,3 +23,11 @@ export function scopesProblem(ids: number[], chosen: Record<number, ScopeChoice 
   if (!ids.some((id) => chosen[id] === 'GRANTED')) return 'Duyệt hồ sơ cần cấp ít nhất một nhóm hàng. Nếu không cấp nhóm nào, hãy chọn Từ chối hồ sơ.'
   return null
 }
+
+/** The moderator's table: what the label photos say about one avoid item, from the same reading as the seller's messages. */
+export function labelReading(a: { label_reading: string; label_words: string[] }): string {
+  const words = a.label_words.map((w) => `“${w}”`).join(', ')
+  if (a.label_reading === 'SEEN') return `Nhãn có ghi ${words}`
+  if (a.label_reading === 'MAY_CONTAIN') return `Nhãn ghi có thể chứa ${words}`
+  return a.label_reading === 'UNREAD' ? 'Không đọc được nhãn' : 'Không thấy trên nhãn'
+}

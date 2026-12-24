@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { approveBlocked, NEED_TEXT, scopesProblem } from './reviewView'
+import { approveBlocked, labelReading, NEED_TEXT, scopesProblem } from './reviewView'
+
+it('says what the label shows about an item, never just a dash', () => {
+  const of = (label_reading: string, ...label_words: string[]) => labelReading({ label_reading, label_words })
+  expect([of('SEEN', 'sữa'), of('MAY_CONTAIN', 'trứng'), of('NOT_SEEN'), of('UNREAD')]).toEqual(
+    ['Nhãn có ghi “sữa”', 'Nhãn ghi có thể chứa “trứng”', 'Không thấy trên nhãn', 'Không đọc được nhãn'])
+})
 
 describe('approveBlocked', () => {
   it('names each paper with its own state, not just "missing" (QA Q03, Q12)', () => {

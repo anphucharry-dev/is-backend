@@ -17,9 +17,19 @@ from app.models import (
     Seller,
     StockReservation,
     VersionAvoidStatus,
+    VersionDecision,
     VersionDocument,
 )
-from app.models.enums import AppliesTo, AvoidStatus, CheckStatus, DietType, ReservationStatus, ReviewStatus, SellingStatus
+from app.models.enums import (
+    AppliesTo,
+    AvoidStatus,
+    CheckStatus,
+    DietType,
+    ReservationStatus,
+    ReviewStatus,
+    SellingStatus,
+    VersionDecisionType,
+)
 from app.modules.sellers import rules as seller_rules
 
 # --- batches ---------------------------------------------------------------------------------
@@ -50,6 +60,18 @@ def is_sellable(batch: Batch, reserved: int, today: date) -> bool:
     return not batch.is_locked and not is_expired(batch, today) and available(batch, reserved) > 0
 
 
+def correction_blocks(session: Session, batch_ids: list[int]) -> dict[int, str]:
+    """Why the code and expiry date of a batch are fixed: RESERVED (an open order holds stock of it) or ORDERED (an order line
+    was ever filled from it; order lines reach a batch only through STOCK_RESERVATION). Batches left out are untouched."""
+    blocks: dict[int, str] = {}
+    if batch_ids:
+        for batch_id, status in session.execute(select(StockReservation.batch_id, StockReservation.status).distinct()
+                                                .where(StockReservation.batch_id.in_(batch_ids))):
+            if status == ReservationStatus.RESERVED.value or batch_id not in blocks:
+                blocks[batch_id] = "RESERVED" if status == ReservationStatus.RESERVED.value else "ORDERED"
+    return blocks
+
+
 def sellable_quantity(session: Session, product_id: int, today: date) -> int:
     batches = session.scalars(select(Batch).where(Batch.product_id == product_id)).all()
     reserved = reserved_quantities(session, [b.batch_id for b in batches])
@@ -69,6 +91,20 @@ def latest_submitted_version(session: Session, product_id: int) -> ProductVersio
 def latest_version(session: Session, product_id: int) -> ProductVersion:
     return session.scalars(select(ProductVersion).where(ProductVersion.product_id == product_id)
                            .order_by(ProductVersion.version_no.desc()).limit(1)).one()
+
+
+def category_lock(session: Session, product_id: int) -> str | None:
+    """#26: APPROVED once any version was ever approved, PENDING while a moderator is looking at one, else None (may change)."""
+    approved = session.scalar(
+        select(ProductVersion.version_id).outerjoin(VersionDecision, VersionDecision.version_id == ProductVersion.version_id)
+        .where(ProductVersion.product_id == product_id,
+               or_(ProductVersion.review_status == ReviewStatus.APPROVED.value,
+                   VersionDecision.decision_type == VersionDecisionType.APPROVE.value)).limit(1))
+    if approved is not None:
+        return "APPROVED"
+    pending = session.scalar(select(ProductVersion.version_id).where(
+        ProductVersion.product_id == product_id, ProductVersion.review_status == ReviewStatus.PENDING.value).limit(1))
+    return "PENDING" if pending is not None else None
 
 
 def category_granted(session: Session, seller_id: int, category_id: int) -> bool:

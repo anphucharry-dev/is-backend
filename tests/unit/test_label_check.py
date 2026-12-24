@@ -7,19 +7,20 @@ import pytest
 from app.integrations.ocr import OcrResult, parse_tsv
 from app.models.enums import OcrFieldName, ReadStatus
 from app.modules.products import label
+from app.modules.products.field_checks import Avoid, Photo, label_check
 from tests.fakes import FakeOcr
 
 EGG, MILK, HONEY, ONION = (1, "Trứng", True), (2, "Sữa", True), (3, "Mật ong", True), (4, "Hành", False)
 
 
-def _declared(status_by_item: dict[tuple, str]) -> list[tuple[int, str, bool, str]]:
-    return [(i, n, a, s) for (i, n, a), s in status_by_item.items()]
+def _declared(status_by_item: dict[tuple, str]) -> list[Avoid]:
+    return [Avoid(i, n, a, True, s) for (i, n, a), s in status_by_item.items()]
 
 
 def _conflict_items(texts, diet="VEGAN", **statuses):
     items = {EGG: statuses.get("egg", "ABSENT"), MILK: statuses.get("milk", "ABSENT"),
              HONEY: statuses.get("honey", "ABSENT"), ONION: statuses.get("onion", "ABSENT")}
-    return label.check(texts, diet, _declared(items))
+    return label_check([Photo("INGREDIENTS", t, []) for t in texts], diet, _declared(items))
 
 
 # --- keywords ---------------------------------------------------------------------------------

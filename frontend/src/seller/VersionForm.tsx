@@ -25,7 +25,7 @@ const STATES = ['PRESENT', 'MAY_CONTAIN', 'ABSENT', 'UNKNOWN']
  *  The label scan fills the empty fields with suggestions; the scanned photos are handed over with the saved values.
  *  `onValues` hears every change, so the page can check values that are not saved yet. In a saved version a mandatory
  *  item without a status stays "Chưa khai báo" until the seller chooses one; a new product starts with "Chưa rõ". */
-export function VersionForm({ initial, submitLabel, pending, error, before, saved = false, onValues, onSubmit }: { initial: VersionValues; submitLabel: string; pending: boolean; error?: unknown; before?: ReactNode; saved?: boolean; onValues?: (v: VersionValues) => void; onSubmit: (v: VersionValues, photos: ScanPhotos) => void }) {
+export function VersionForm({ initial, submitLabel, pending, error, before, after, saved = false, onValues, onSubmit }: { initial: VersionValues; submitLabel: string; pending: boolean; error?: unknown; before?: ReactNode; after?: ReactNode; saved?: boolean; onValues?: (v: VersionValues) => void; onSubmit: (v: VersionValues, photos: ScanPhotos) => void }) {
   const items = useAvoidItems()
   const [v, setV] = useState(initial)
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set())
@@ -119,6 +119,7 @@ export function VersionForm({ initial, submitLabel, pending, error, before, save
           {unmappedMessages.map((m) => <p key={m}>{m}</p>)}
         </div>
       )}
+      {after}
       <button type="submit" className="btn btn-primary" disabled={pending}>{pending ? 'Đang lưu…' : submitLabel}</button>
     </form>
     </IssueContext.Provider>
