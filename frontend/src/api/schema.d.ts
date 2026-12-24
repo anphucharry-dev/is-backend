@@ -428,6 +428,26 @@ export interface paths {
         patch: operations["update_draft_sellers_me_versions__version_id__patch"];
         trace?: never;
     };
+    "/sellers/me/versions/{version_id}/field-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Fields
+         * @description Kiểm tra các giá trị đang gõ, chưa lưu. Không ghi gì vào hệ thống.
+         */
+        post: operations["check_fields_sellers_me_versions__version_id__field_checks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sellers/me/versions/{version_id}/images": {
         parameters: {
             query?: never;
@@ -3281,6 +3301,110 @@ export interface components {
              */
             uploaded_at: string;
         };
+        /**
+         * FieldCheckIn
+         * @description What is in the form now, saved or not. Empty and unfinished values are allowed: finding them is the point.
+         */
+        FieldCheckIn: {
+            /**
+             * Product Name
+             * @default
+             */
+            product_name: string;
+            /** Brand */
+            brand?: string | null;
+            /**
+             * Manufacturer
+             * @default
+             */
+            manufacturer: string;
+            /**
+             * Origin
+             * @default
+             */
+            origin: string;
+            /** Barcode */
+            barcode?: string | null;
+            /**
+             * Pack Size
+             * @default
+             */
+            pack_size: string;
+            /**
+             * Ingredients Text
+             * @default
+             */
+            ingredients_text: string;
+            /** Warnings Text */
+            warnings_text?: string | null;
+            /**
+             * Storage Instructions
+             * @default
+             */
+            storage_instructions: string;
+            /**
+             * Diet Type
+             * @default
+             */
+            diet_type: string;
+            /** Avoid Statuses */
+            avoid_statuses?: components["schemas"]["AvoidStatusIn"][];
+        };
+        /** FieldIssueOut */
+        FieldIssueOut: {
+            /**
+             * Field
+             * @description Tên ô, avoid:<id>, image:<mặt>, doc:<loại giấy>, batch:<id>, price, category hoặc shop
+             */
+            field: string;
+            /** Label */
+            label: string;
+            /**
+             * Severity
+             * @description ERROR chặn nộp; NEEDED cần trước khi được duyệt; WARNING nên xem lại; INFO không đọc được ảnh
+             * @enum {string}
+             */
+            severity: "ERROR" | "NEEDED" | "WARNING" | "INFO";
+            /** Message */
+            message: string;
+            /** Suggestion */
+            suggestion: string;
+            /**
+             * Suggested Value
+             * @description Giá trị gợi ý; chỉ dùng khi người bán bấm chọn
+             */
+            suggested_value?: string | null;
+            /**
+             * Waiting
+             * @description Đang chờ kiểm duyệt viên, người bán chưa cần làm gì
+             * @default false
+             */
+            waiting: boolean;
+        };
+        /** FieldNoteIn */
+        FieldNoteIn: {
+            /**
+             * Field
+             * @description Tên ô (product_name, ...), avoid:<id>, image:<mặt>, doc:<loại giấy>, price hoặc category
+             */
+            field: string;
+            /** Note */
+            note: string;
+        };
+        /** FieldNoteOut */
+        FieldNoteOut: {
+            /** Field */
+            field: string;
+            /** Label */
+            label: string;
+            /** Note */
+            note: string;
+            /**
+             * Changed
+             * @description Người bán đã đổi ô này sau khi có ghi chú
+             */
+            changed: boolean;
+        };
         /** GrantIn */
         GrantIn: {
             /**
@@ -3401,6 +3525,27 @@ export interface components {
             engine_used: string;
             /** Notes */
             notes: string[];
+        };
+        /** LastReviewOut */
+        LastReviewOut: {
+            /** Version Id */
+            version_id: number;
+            /** Version No */
+            version_no: number;
+            /**
+             * Decision Type
+             * @enum {string}
+             */
+            decision_type: "REQUEST_MORE" | "REJECT";
+            /** Reason */
+            reason: string;
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            decided_at: string;
+            /** Notes */
+            notes: components["schemas"]["FieldNoteOut"][];
         };
         /** LoginIn */
         LoginIn: {
@@ -4069,6 +4214,13 @@ export interface components {
              * @description Nguyên liệu bắt buộc chưa khai báo (chặn nộp)
              */
             missing_avoid_items: components["schemas"]["AvoidItemOut"][];
+            /**
+             * Field Issues
+             * @description Điều cần sửa hoặc nên xem lại ở từng ô, theo bản đã lưu
+             */
+            field_issues: components["schemas"]["FieldIssueOut"][];
+            /** @description Lần gần nhất kiểm duyệt viên yêu cầu bổ sung hoặc từ chối, kèm ghi chú từng ô; giữ cả khi đã mở bản nháp mới */
+            last_review: components["schemas"]["LastReviewOut"] | null;
             seller: components["schemas"]["SellerRef"];
             category: components["schemas"]["CategoryRef"];
             /** Current Price */
@@ -4847,6 +4999,11 @@ export interface components {
             decision: "APPROVE" | "REQUEST_MORE" | "REJECT";
             /** Reason */
             reason: string;
+            /**
+             * Field Notes
+             * @description Ghi chú ngắn cạnh từng ô, ảnh hoặc giấy tờ; chỉ dùng khi REQUEST_MORE hoặc REJECT
+             */
+            field_notes?: components["schemas"]["FieldNoteIn"][];
         };
         /** VersionDecisionOut */
         VersionDecisionOut: {
@@ -4918,6 +5075,13 @@ export interface components {
              * @description Nguyên liệu bắt buộc chưa khai báo (chặn nộp)
              */
             missing_avoid_items: components["schemas"]["AvoidItemOut"][];
+            /**
+             * Field Issues
+             * @description Điều cần sửa hoặc nên xem lại ở từng ô, theo bản đã lưu
+             */
+            field_issues: components["schemas"]["FieldIssueOut"][];
+            /** @description Lần gần nhất kiểm duyệt viên yêu cầu bổ sung hoặc từ chối, kèm ghi chú từng ô; giữ cả khi đã mở bản nháp mới */
+            last_review: components["schemas"]["LastReviewOut"] | null;
         };
         /**
          * VersionPatchIn
@@ -7024,6 +7188,81 @@ export interface operations {
             };
         };
     };
+    check_fields_sellers_me_versions__version_id__field_checks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldIssueOut"][];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không tìm thấy. Mã lỗi:
+             *     - `VERSION_NOT_FOUND`: Không tìm thấy phiên bản sản phẩm.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     add_image_sellers_me_versions__version_id__images_post: {
         parameters: {
             query?: never;
@@ -7837,6 +8076,7 @@ export interface operations {
             };
             /**
              * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `UNKNOWN_NOTE_FIELD`: Ghi chú gắn với một ô không có trong bản khai báo.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {

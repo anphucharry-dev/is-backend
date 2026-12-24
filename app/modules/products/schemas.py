@@ -114,9 +114,43 @@ class BatchPatchIn(_Strict):
     expiry_date: date | None = None
 
 
+NOTE_LENGTH, MAX_NOTES = 300, 30  # together at most 54 KB of JSON, inside the 64 KB of AUDIT_LOG.new_value
+
+
+class FieldNoteIn(_Strict):
+    field: str = Field(max_length=40, description="Tên ô (product_name, ...), avoid:<id>, image:<mặt>, doc:<loại giấy>, price hoặc category")
+    note: text(NOTE_LENGTH)
+
+
 class VersionDecisionIn(_Strict):
     decision: Literal["APPROVE", "REQUEST_MORE", "REJECT"]
     reason: text(500)
+    field_notes: list[FieldNoteIn] = Field(default_factory=list, max_length=MAX_NOTES,
+                                           description="Ghi chú ngắn cạnh từng ô, ảnh hoặc giấy tờ; chỉ dùng khi REQUEST_MORE hoặc REJECT")
+
+    @model_validator(mode="after")
+    def _notes_fit_the_decision(self):
+        if self.field_notes and self.decision == "APPROVE":
+            raise ValueError("field_notes only go with REQUEST_MORE or REJECT")
+        fields = [n.field for n in self.field_notes]
+        if len(fields) != len(set(fields)):
+            raise ValueError("each field may have only one note")
+        return self
+
+
+class FieldCheckIn(_Strict):
+    """What is in the form now, saved or not. Empty and unfinished values are allowed: finding them is the point."""
+    product_name: str = Field("", max_length=1000)
+    brand: str | None = Field(None, max_length=1000)
+    manufacturer: str = Field("", max_length=1000)
+    origin: str = Field("", max_length=1000)
+    barcode: str | None = Field(None, max_length=100)
+    pack_size: str = Field("", max_length=1000)
+    ingredients_text: str = Field("", max_length=10_000)
+    warnings_text: str | None = Field(None, max_length=1000)
+    storage_instructions: str = Field("", max_length=1000)
+    diet_type: str = Field("", max_length=20)
+    avoid_statuses: list[AvoidStatusIn] = Field(default_factory=list, max_length=200)
 
 
 # --- responses -----------------------------------------------------------------------------
@@ -186,6 +220,33 @@ class VersionSummary(BaseModel):
     submitted_at: ApiDateTime | None
 
 
+class FieldIssueOut(BaseModel):
+    field: str = Field(description="Tên ô, avoid:<id>, image:<mặt>, doc:<loại giấy>, batch:<id>, price, category hoặc shop")
+    label: str
+    severity: Literal["ERROR", "NEEDED", "WARNING", "INFO"] = Field(
+        description="ERROR chặn nộp; NEEDED cần trước khi được duyệt; WARNING nên xem lại; INFO không đọc được ảnh")
+    message: str
+    suggestion: str
+    suggested_value: str | None = Field(None, description="Giá trị gợi ý; chỉ dùng khi người bán bấm chọn")
+    waiting: bool = Field(False, description="Đang chờ kiểm duyệt viên, người bán chưa cần làm gì")
+
+
+class FieldNoteOut(BaseModel):
+    field: str
+    label: str
+    note: str
+    changed: bool = Field(description="Người bán đã đổi ô này sau khi có ghi chú")
+
+
+class LastReviewOut(BaseModel):
+    version_id: int
+    version_no: int
+    decision_type: Literal["REQUEST_MORE", "REJECT"]
+    reason: str
+    decided_at: ApiDateTime
+    notes: list[FieldNoteOut]
+
+
 class VersionOut(VersionSummary):
     product_id: int
     brand: str | None
@@ -204,6 +265,9 @@ class VersionOut(VersionSummary):
     missing_document_types: list[DocTypeRef] = Field(
         description="Giấy bắt buộc của danh mục chưa được gắn (hoặc chỉ có bản không hợp lệ / hết hạn)")
     missing_avoid_items: list[AvoidItemOut] = Field(description="Nguyên liệu bắt buộc chưa khai báo (chặn nộp)")
+    field_issues: list[FieldIssueOut] = Field(description="Điều cần sửa hoặc nên xem lại ở từng ô, theo bản đã lưu")
+    last_review: LastReviewOut | None = Field(description="Lần gần nhất kiểm duyệt viên yêu cầu bổ sung hoặc từ chối, kèm ghi chú từng ô; "
+                                                          "giữ cả khi đã mở bản nháp mới")
 
 
 class BatchOut(BaseModel):

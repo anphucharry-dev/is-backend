@@ -9,15 +9,9 @@ import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
 import { vnd } from '../lib/format'
 import { purchaseBlock, reviewStatus } from '../lib/labels'
+import { cleanVersion } from './cleanVersion'
 import type { ScanPhotos } from './LabelScan'
 import { blankVersion, VersionForm, type VersionValues } from './VersionForm'
-
-export const cleanVersion = (v: VersionValues) => ({
-  ...v,
-  brand: v.brand.trim() || null,
-  barcode: v.barcode.trim() || null,
-  warnings_text: v.warnings_text.trim() || null,
-})
 
 export function ShopProducts() {
   const products = useShopProducts()

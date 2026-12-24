@@ -1,17 +1,21 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Fragment, useRef, useState } from 'react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useContext, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { messageOf } from '../api/client'
 import { useAttachPhotos, useDocumentTypes, useSellerApi, useSellerQuery, useShopProduct, useShopVersion } from '../api/seller'
-import type { BatchOut, SellerDocumentOut, SellerProductDetail, VersionOut } from '../api/types'
+import type { BatchOut, FieldIssue, SellerDocumentOut, SellerProductDetail, VersionOut } from '../api/types'
 import { Field } from '../components/Field'
+import { Fact, FieldIssues, IssueSummary } from '../components/FieldIssues'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
 import { day, vnd, when } from '../lib/format'
-import { checkStatus, decisionType, imageFace, purchaseBlock, reviewStatus } from '../lib/labels'
+import { fieldAnchor, submitBlocked } from '../lib/fieldIssues'
+import { IssueContext, type IssueState } from '../lib/issueContext'
+import { avoidState, checkStatus, decisionType, imageFace, purchaseBlock, reviewStatus } from '../lib/labels'
+import { useDebounced } from '../lib/useDebounced'
 import type { ScanPhotos } from './LabelScan'
 import { reusablePapers, versionStep } from '../lib/versionView'
-import { cleanVersion } from './Products'
+import { cleanVersion } from './cleanVersion'
 import { VersionForm, type VersionValues } from './VersionForm'
 
 const FACES = ['FRONT', 'INGREDIENTS', 'BARCODE', 'OTHER']
@@ -29,11 +33,16 @@ function toValues(v: VersionOut): VersionValues {
   }
 }
 
+/** The same declaration, whatever the order of the items and the spaces around the text: is there anything to save? */
+const signature = (v: VersionValues) =>
+  JSON.stringify([Object.entries(v).filter(([k]) => k !== 'avoid_statuses').map(([k, x]) => [k, String(x).trim()]).sort(), v.avoid_statuses.map((a) => `${a.avoid_item_id}${a.status}`).sort()])
+
 function Images({ version, onChange }: { version: VersionOut; onChange: () => void }) {
   const call = useSellerApi()
   const toast = useToast()
   const file = useRef<HTMLInputElement>(null)
   const [face, setFace] = useState('FRONT')
+  const { issues, notes } = useContext(IssueContext)
   const editable = versionStep(version.review_status).editable
   const add = useMutation({
     mutationFn: () => {
@@ -58,18 +67,22 @@ function Images({ version, onChange }: { version: VersionOut; onChange: () => vo
     <section className="panel">
       <h2>Ảnh nhãn sản phẩm</h2>
       <p className="muted">Ảnh nhãn là ảnh người mua thấy. Hệ thống đọc chữ trên nhãn để đối chiếu với phần khai báo.</p>
-      {version.images.length === 0 ? <p className="muted">Chưa có ảnh nhãn.</p> : (
-        <ul className="plain">
-          {version.images.map((i) => (
-            <li key={i.image_id} className="order-line">
-              <span>{imageFace(i.face)} · tải lúc {when(i.uploaded_at)}</span>
-              <span className="muted">{i.ocr_text ? `Đọc được ${i.ocr_text.length} ký tự` : 'Chưa đọc được chữ'}</span>
-              <span />
-              {editable && <button type="button" className="btn btn-ghost" onClick={() => remove.mutate(i.image_id)} disabled={remove.isPending}>Xóa</button>}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="plain">
+        {FACES.filter((f) => version.images.some((i) => i.face === f) || issues.some((i) => i.field === `image:${f}`) || notes.some((n) => n.field === `image:${f}`)).map((f) => (
+          <li key={f} id={fieldAnchor(`image:${f}`)} tabIndex={-1}>
+            {version.images.every((i) => i.face !== f) && <span>{imageFace(f)} · <span className="muted">chưa có ảnh</span></span>}
+            {version.images.filter((i) => i.face === f).map((i) => (
+              <div key={i.image_id} className="order-line">
+                <span>{imageFace(i.face)} · tải lúc {when(i.uploaded_at)}</span>
+                <span className="muted">{i.ocr_text ? `Đọc được ${i.ocr_text.length} ký tự` : 'Chưa đọc được chữ'}</span>
+                <span />
+                {editable && <button type="button" className="btn btn-ghost" onClick={() => remove.mutate(i.image_id)} disabled={remove.isPending}>Xóa</button>}
+              </div>
+            ))}
+            <FieldIssues field={`image:${f}`} />
+          </li>
+        ))}
+      </ul>
       {editable && (
         <form className="form inline-form" onSubmit={(e) => { e.preventDefault(); if (file.current?.files?.length) add.mutate() }}>
           <Field label="Mặt nhãn" htmlFor="im-face">
@@ -118,24 +131,38 @@ function Documents({ version, onChange }: { version: VersionOut; onChange: () =>
   const productTypeIds = new Set((types.data ?? []).map((t) => t.doc_type_id))
   // Papers the shop already uploaded for products (not the registration papers) and not yet on this version.
   const reusable = reusablePapers(mine.data ?? [], attachedIds, productTypeIds, new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }))
+  const { issues, notes } = useContext(IssueContext)
+  // One row per kind of paper: those on this version, those still needed and those the moderator wrote about.
+  const rows = [...new Map([
+    ...version.documents.map((d) => [d.doc_type_id, d.type_name] as const),
+    ...[...issues, ...notes].filter((i) => i.field.startsWith('doc:')).map((i) => [Number(i.field.slice(4)), i.label] as const),
+  ])].map(([id, name]) => ({ id, name }))
   return (
     <section className="panel">
       <h2>Giấy tờ sản phẩm</h2>
-      {version.missing_document_types.length > 0 && (
-        <div className="flag flag-warn">
-          Còn thiếu giấy tờ bắt buộc của nhóm hàng này:
-          <ul className="plain">
-            {version.missing_document_types.map((m) => (
-              <li key={m.doc_type_id}>
-                {m.type_name}
-                {editable && <> · <button type="button" className="linklike" onClick={() => setF((x) => ({ ...x, doc_type_id: String(m.doc_type_id) }))}>Tải lên giấy này</button></>}
+      {rows.length === 0 ? <p className="muted">Chưa gắn giấy tờ nào.</p> : (
+        <ul className="plain">
+          {rows.map((t) => {
+            const field = `doc:${t.id}`
+            const papers = version.documents.filter((d) => d.doc_type_id === t.id)
+            return (
+              <li key={t.id} id={fieldAnchor(field)} tabIndex={-1}>
+                <b>{t.name}</b>
+                {papers.map((d) => (
+                  <div key={d.document_id}>
+                    <span className="muted">{checkStatus(d.check_status)}{d.expiry_date ? ` · hết hạn ${day(d.expiry_date)}` : ''}</span>
+                    {d.check_reason && !issues.some((i) => i.field === field && i.severity === 'NEEDED') && <span className="err"> · Lý do: {d.check_reason}</span>}
+                    {editable && <> · <button type="button" className="linklike" disabled={attach.isPending} onClick={() => attach.mutate(attachedIds.filter((id) => id !== d.document_id))}>Gỡ khỏi phiên bản</button></>}
+                  </div>
+                ))}
+                <FieldIssues field={field} />
+                {editable && issues.some((i) => i.field === field && i.severity === 'NEEDED' && !i.waiting) && (
+                  <button type="button" className="linklike" onClick={() => { setF((x) => ({ ...x, doc_type_id: String(t.id) })); file.current?.focus() }}>Tải lên giấy này</button>
+                )}
               </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {version.documents.length === 0 ? <p className="muted">Chưa gắn giấy tờ nào.</p> : (
-        <ul className="plain">{version.documents.map((d) => (<li key={d.document_id}>{d.type_name} · <span className="muted">{checkStatus(d.check_status)}{d.expiry_date ? ` · hết hạn ${day(d.expiry_date)}` : ''}</span>{d.check_reason && <span className="err"> · Lý do: {d.check_reason}</span>}{editable && <> · <button type="button" className="linklike" disabled={attach.isPending} onClick={() => attach.mutate(attachedIds.filter((id) => id !== d.document_id))}>Gỡ khỏi phiên bản</button></>}</li>))}</ul>
+            )
+          })}
+        </ul>
       )}
       {editable && reusable.length > 0 && (
         <div className="doc-block">
@@ -209,7 +236,7 @@ function BatchRow({ batch, onChange }: { batch: BatchOut; onChange: () => void }
     onError: (e) => toast(messageOf(e), 'error'),
   })
   return (
-    <li className="order-line">
+    <li className="order-line" id={fieldAnchor(`batch:${batch.batch_id}`)} tabIndex={-1}>
       <span><b>{batch.batch_code}</b> · hạn {day(batch.expiry_date)}</span>
       <span className="muted">giữ chỗ {batch.reserved_quantity} · bán được {batch.available_quantity}</span>
       <span className={`status ${batch.is_sellable ? '' : 'status-cancelled'}`}>{batch.is_locked ? 'Đã khóa' : batch.is_expired ? 'Hết hạn' : batch.is_sellable ? 'Đang bán' : 'Không bán được'}</span>
@@ -218,6 +245,7 @@ function BatchRow({ batch, onChange }: { batch: BatchOut; onChange: () => void }
         <input id={`q-${batch.batch_id}`} type="number" min={0} value={qty} onChange={(e) => setQty(e.target.value)} />
         <button type="button" className="btn btn-ghost" onClick={() => save.mutate()} disabled={save.isPending || Number(qty) === batch.quantity_on_hand}>Lưu</button>
       </span>
+      <FieldIssues field={`batch:${batch.batch_id}`} className="line-extra" />
     </li>
   )
 }
@@ -232,6 +260,18 @@ export function ProductEdit() {
   const attach = useAttachPhotos()
   const refresh = useRefresh(id)
   const [price, setPrice] = useState('')
+  // Values being typed are checked too, so a message goes away as soon as its field is right.
+  const [typed, setTyped] = useState<{ versionId: number; values: VersionValues } | null>(null)
+  const savedValues = useMemo(() => (version.data ? toValues(version.data) : null), [version.data])
+  const current = typed && typed.versionId === versionId ? typed.values : null
+  const unsaved = version.data?.review_status === 'DRAFT' && !!current && !!savedValues && signature(current) !== signature(savedValues)
+  const settled = useDebounced(current)
+  const live = useQuery({
+    queryKey: ['seller', 'field-checks', versionId, settled && signature(settled)],
+    queryFn: () => call<FieldIssue[]>(`/sellers/me/versions/${versionId}/field-checks`, { method: 'POST', json: cleanVersion(settled!) }),
+    enabled: unsaved && !!settled, placeholderData: keepPreviousData, retry: false,
+  })
+  const onValues = useMemo(() => (values: VersionValues) => { if (versionId !== undefined) setTyped({ versionId, values }) }, [versionId])
   const patchProduct = useMutation({
     mutationFn: (body: object) => call(`/sellers/me/products/${id}`, { method: 'PATCH', json: body }),
     onSuccess: () => { refresh(); toast('Đã lưu.') },
@@ -263,42 +303,62 @@ export function ProductEdit() {
   const v = version.data!
   const step = versionStep(v.review_status)
   const editable = step.editable
+  const underReview = !['APPROVED', 'SUPERSEDED'].includes(v.review_status)
+  const review = v.last_review
+  const issueState: IssueState = { issues: underReview ? (unsaved && live.data ? live.data : v.field_issues) : [], notes: underReview ? (review?.notes ?? []) : [] }
+  const blocked = submitBlocked(issueState.issues, unsaved)
   return (
+    <IssueContext.Provider value={issueState}>
     <div className="wrap narrow">
       <nav className="crumbs" aria-label="Đường dẫn"><Link to="/ban-hang/san-pham">Sản phẩm</Link><span aria-hidden>/</span><span aria-current="page">{v.product_name}</span></nav>
       <h1>{v.product_name}</h1>
+      <IssueSummary />
       <section className="panel">
+        <div id={fieldAnchor('shop')} tabIndex={-1}><FieldIssues field="shop" /></div>
         <dl className="facts wide">
-          <dt>Ngành hàng</dt><dd>{p.category.category_name}</dd>
+          <Fact field="category" label="Ngành hàng">{p.category.category_name}</Fact>
           <dt>Phiên bản mới nhất</dt><dd>{v.version_no} · {reviewStatus(v.review_status)}{v.submitted_at ? ` · nộp ${when(v.submitted_at)}` : ''}</dd>
           <dt>Đang bán</dt><dd>{p.is_purchasable ? `Có, còn ${p.available_quantity}` : p.purchase_blocks.map((b) => purchaseBlock(b)).join('; ')}</dd>
         </dl>
         <form className="form inline-form" onSubmit={(e) => { e.preventDefault(); patchProduct.mutate({ current_price: Number(price) }) }}>
-          <Field label={`Giá bán hiện tại: ${vnd(p.current_price)}`} htmlFor="pe-price"><input id="pe-price" type="number" min={1000} step={500} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Giá mới (đồng)" /></Field>
+          <Field label={`Giá bán hiện tại: ${vnd(p.current_price)}`} name="price" htmlFor="pe-price"><input id="pe-price" type="number" min={1000} step={500} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Giá mới (đồng)" /></Field>
           <button type="submit" className="btn btn-ghost" disabled={!price || patchProduct.isPending}>Đổi giá</button>
         </form>
         <div className="actions">
           <button type="button" className="btn btn-ghost" onClick={() => patchProduct.mutate({ seller_hidden: !p.seller_hidden })} disabled={patchProduct.isPending}>{p.seller_hidden ? 'Hiện lại sản phẩm' : 'Tạm ẩn sản phẩm'}</button>
         </div>
       </section>
+      {editable && review && (
+        <section className="panel">
+          <h2>Kiểm duyệt viên đã trả lại phiên bản {review.version_no}</h2>
+          <p><b>{decisionType(review.decision_type)}</b> · <span className="muted">{when(review.decided_at)}</span><br />{review.reason}</p>
+        </section>
+      )}
       {v.decisions.length > 0 && (
         <section className="panel">
           <h2>Kết quả duyệt</h2>
           <ul className="plain">{v.decisions.map((d, i) => (<li key={i}><b>{decisionType(d.decision_type)}</b> · <span className="muted">{when(d.decided_at)}</span><br />{d.reason}</li>))}</ul>
         </section>
       )}
-      {v.label_check.avoid_conflicts.length > 0 && <p className="flag flag-bad">Chữ trên nhãn khác với phần khai báo ở {v.label_check.avoid_conflicts.length} mục. Hãy kiểm tra lại bản khai báo và ảnh nhãn.</p>}
-      {v.missing_avoid_items.length > 0 && <p className="flag flag-warn">Chưa khai báo: {v.missing_avoid_items.map((m) => m.item_name).join(', ')}.</p>}
       <section className="panel">
         <h2>Bản khai báo (phiên bản {v.version_no})</h2>
         {editable ? (
-          <VersionForm key={v.version_id + v.review_status} initial={toValues(v)} submitLabel="Lưu bản khai báo" pending={saveVersion.isPending} error={saveVersion.error} onSubmit={(v, photos) => saveVersion.mutate({ v, photos })} />
+          <VersionForm key={v.version_id + v.review_status} initial={toValues(v)} saved onValues={onValues} submitLabel="Lưu bản khai báo" pending={saveVersion.isPending} error={saveVersion.error} onSubmit={(v, photos) => saveVersion.mutate({ v, photos })} />
         ) : (
           <>
             {step.note && <p className={v.review_status === 'NEED_MORE' ? 'flag flag-warn' : 'muted'}>{step.note}</p>}
             <dl className="facts wide">
-              <dt>Thành phần</dt><dd>{v.ingredients_text}</dd>
-              {v.avoid_statuses.map((a) => (<Fragment key={a.avoid_item_id}><dt>{a.item_name}</dt><dd>{a.status === 'PRESENT' ? 'Có' : a.status === 'MAY_CONTAIN' ? 'Có thể chứa' : a.status === 'ABSENT' ? 'Không có' : 'Chưa rõ'}</dd></Fragment>))}
+              <Fact field="product_name" label="Tên sản phẩm">{v.product_name}</Fact>
+              <Fact field="brand" label="Thương hiệu">{v.brand ?? '—'}</Fact>
+              <Fact field="manufacturer" label="Nhà sản xuất">{v.manufacturer}</Fact>
+              <Fact field="origin" label="Xuất xứ">{v.origin}</Fact>
+              <Fact field="pack_size" label="Quy cách đóng gói">{v.pack_size}</Fact>
+              <Fact field="barcode" label="Mã vạch (EAN)">{v.barcode ?? '—'}</Fact>
+              <Fact field="diet_type" label="Loại chay">{v.diet_type === 'VEGAN' ? 'Thuần chay (Vegan)' : 'Chay'}</Fact>
+              <Fact field="ingredients_text" label="Thành phần">{v.ingredients_text}</Fact>
+              <Fact field="warnings_text" label="Cảnh báo">{v.warnings_text ?? '—'}</Fact>
+              <Fact field="storage_instructions" label="Hướng dẫn bảo quản">{v.storage_instructions}</Fact>
+              {v.avoid_statuses.map((a) => (<Fact key={a.avoid_item_id} field={`avoid:${a.avoid_item_id}`} label={a.item_name}>{avoidState(a.status)}</Fact>))}
             </dl>
             {step.canOpenNew && (
               <button type="button" className="btn btn-primary" onClick={() => open.mutate()} disabled={open.isPending}>{step.button}</button>
@@ -312,10 +372,12 @@ export function ProductEdit() {
         <section className="panel">
           <h2>Nộp duyệt</h2>
           <p className="muted">Sau khi nộp, bạn không sửa được bản này cho tới khi có kết quả.</p>
-          <button type="button" className="btn btn-primary" onClick={() => submit.mutate()} disabled={submit.isPending}>{submit.isPending ? 'Đang nộp…' : 'Nộp phiên bản để duyệt'}</button>
+          <button type="button" className="btn btn-primary" onClick={() => submit.mutate()} disabled={submit.isPending || !!blocked} aria-describedby={blocked ? 'submit-blocked' : undefined}>{submit.isPending ? 'Đang nộp…' : 'Nộp phiên bản để duyệt'}</button>
+          {blocked && <p className="flag flag-warn" id="submit-blocked">{blocked}</p>}
         </section>
       )}
       <Batches product={p} onChange={refresh} />
     </div>
+    </IssueContext.Provider>
   )
 }

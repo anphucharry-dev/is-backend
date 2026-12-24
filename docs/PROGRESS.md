@@ -35,3 +35,8 @@
 - Bảo mật: `/ocr/autofill` cần đăng nhập người bán; khóa Vision chỉ ở `.env`, gửi qua header.
 - Ảnh chụp kiểm tra: `docs/screenshots/merge/`.
 
+
+## Báo lỗi ngay dưới từng ô (feature/demo-dataset-ocr-qa, 2026-12-24)
+- Trang sản phẩm của người bán và trang duyệt hiện lỗi, giấy còn thiếu và cảnh báo ngay dưới từng ô, kèm cách sửa; đầu trang có "Còn N mục cần sửa", bấm vào mục là tới ô. Đang gõ cũng được kiểm tra (chưa lưu).
+- Kiểm duyệt viên ghi chú ngắn cạnh từng ô, ảnh, giấy tờ khi yêu cầu bổ sung hoặc từ chối; người bán thấy ghi chú cả khi đã mở bản nháp mới, ô đã đổi hiện "Đã sửa, chờ duyệt lại".
+- Không đổi schema: ghi chú nằm trong `AUDIT_LOG.new_value`. Danh sách kiểm tra, kết quả trên 42 sản phẩm và ảnh chụp: `docs/qa/FIELD_CHECKS.md`.

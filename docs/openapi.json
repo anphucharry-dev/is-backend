@@ -3890,6 +3890,157 @@
         }
       }
     },
+    "/sellers/me/versions/{version_id}/field-checks": {
+      "post": {
+        "tags": [
+          "products (UC02, UC04) seller"
+        ],
+        "summary": "Check Fields",
+        "description": "Kiểm tra các giá trị đang gõ, chưa lưu. Không ghi gì vào hệ thống.",
+        "operationId": "check_fields_sellers_me_versions__version_id__field_checks_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldCheckIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FieldIssueOut"
+                  },
+                  "title": "Response Check Fields Sellers Me Versions  Version Id  Field Checks Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `VERSION_NOT_FOUND`: Không tìm thấy phiên bản sản phẩm.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VERSION_NOT_FOUND": {
+                    "summary": "Không tìm thấy phiên bản sản phẩm.",
+                    "value": {
+                      "error": {
+                        "code": "VERSION_NOT_FOUND",
+                        "message": "Không tìm thấy phiên bản sản phẩm."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sellers/me/versions/{version_id}/images": {
       "post": {
         "tags": [
@@ -5689,10 +5840,19 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_NOTE_FIELD`: Ghi chú gắn với một ô không có trong bản khai báo.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "examples": {
+                  "UNKNOWN_NOTE_FIELD": {
+                    "summary": "Ghi chú gắn với một ô không có trong bản khai báo.",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_NOTE_FIELD",
+                        "message": "Ghi chú gắn với một ô không có trong bản khai báo."
+                      }
+                    }
+                  },
                   "VALIDATION_ERROR": {
                     "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
                     "value": {
@@ -23339,6 +23499,211 @@
         ],
         "title": "EvidenceOut"
       },
+      "FieldCheckIn": {
+        "properties": {
+          "product_name": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Product Name",
+            "default": ""
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "manufacturer": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Manufacturer",
+            "default": ""
+          },
+          "origin": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Origin",
+            "default": ""
+          },
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "pack_size": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Pack Size",
+            "default": ""
+          },
+          "ingredients_text": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Ingredients Text",
+            "default": ""
+          },
+          "warnings_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warnings Text"
+          },
+          "storage_instructions": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Storage Instructions",
+            "default": ""
+          },
+          "diet_type": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Diet Type",
+            "default": ""
+          },
+          "avoid_statuses": {
+            "items": {
+              "$ref": "#/components/schemas/AvoidStatusIn"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Avoid Statuses"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "FieldCheckIn",
+        "description": "What is in the form now, saved or not. Empty and unfinished values are allowed: finding them is the point."
+      },
+      "FieldIssueOut": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field",
+            "description": "Tên ô, avoid:<id>, image:<mặt>, doc:<loại giấy>, batch:<id>, price, category hoặc shop"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "ERROR",
+              "NEEDED",
+              "WARNING",
+              "INFO"
+            ],
+            "title": "Severity",
+            "description": "ERROR chặn nộp; NEEDED cần trước khi được duyệt; WARNING nên xem lại; INFO không đọc được ảnh"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "suggestion": {
+            "type": "string",
+            "title": "Suggestion"
+          },
+          "suggested_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Value",
+            "description": "Giá trị gợi ý; chỉ dùng khi người bán bấm chọn"
+          },
+          "waiting": {
+            "type": "boolean",
+            "title": "Waiting",
+            "description": "Đang chờ kiểm duyệt viên, người bán chưa cần làm gì",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "label",
+          "severity",
+          "message",
+          "suggestion"
+        ],
+        "title": "FieldIssueOut"
+      },
+      "FieldNoteIn": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Field",
+            "description": "Tên ô (product_name, ...), avoid:<id>, image:<mặt>, doc:<loại giấy>, price hoặc category"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "note"
+        ],
+        "title": "FieldNoteIn"
+      },
+      "FieldNoteOut": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed",
+            "description": "Người bán đã đổi ô này sau khi có ghi chú"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "label",
+          "note",
+          "changed"
+        ],
+        "title": "FieldNoteOut"
+      },
       "GrantIn": {
         "properties": {
           "max_amount": {
@@ -23630,6 +23995,52 @@
           "notes"
         ],
         "title": "LabelScanOut"
+      },
+      "LastReviewOut": {
+        "properties": {
+          "version_id": {
+            "type": "integer",
+            "title": "Version Id"
+          },
+          "version_no": {
+            "type": "integer",
+            "title": "Version No"
+          },
+          "decision_type": {
+            "type": "string",
+            "enum": [
+              "REQUEST_MORE",
+              "REJECT"
+            ],
+            "title": "Decision Type"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Decided At"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/FieldNoteOut"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version_id",
+          "version_no",
+          "decision_type",
+          "reason",
+          "decided_at",
+          "notes"
+        ],
+        "title": "LastReviewOut"
       },
       "LoginIn": {
         "properties": {
@@ -25348,6 +25759,25 @@
             "title": "Missing Avoid Items",
             "description": "Nguyên liệu bắt buộc chưa khai báo (chặn nộp)"
           },
+          "field_issues": {
+            "items": {
+              "$ref": "#/components/schemas/FieldIssueOut"
+            },
+            "type": "array",
+            "title": "Field Issues",
+            "description": "Điều cần sửa hoặc nên xem lại ở từng ô, theo bản đã lưu"
+          },
+          "last_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastReviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lần gần nhất kiểm duyệt viên yêu cầu bổ sung hoặc từ chối, kèm ghi chú từng ô; giữ cả khi đã mở bản nháp mới"
+          },
           "seller": {
             "$ref": "#/components/schemas/SellerRef"
           },
@@ -25411,6 +25841,8 @@
           "label_check",
           "missing_document_types",
           "missing_avoid_items",
+          "field_issues",
+          "last_review",
           "seller",
           "category",
           "current_price",
@@ -27490,6 +27922,15 @@
             "maxLength": 500,
             "minLength": 1,
             "title": "Reason"
+          },
+          "field_notes": {
+            "items": {
+              "$ref": "#/components/schemas/FieldNoteIn"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Field Notes",
+            "description": "Ghi chú ngắn cạnh từng ô, ảnh hoặc giấy tờ; chỉ dùng khi REQUEST_MORE hoặc REJECT"
           }
         },
         "additionalProperties": false,
@@ -27683,6 +28124,25 @@
             "type": "array",
             "title": "Missing Avoid Items",
             "description": "Nguyên liệu bắt buộc chưa khai báo (chặn nộp)"
+          },
+          "field_issues": {
+            "items": {
+              "$ref": "#/components/schemas/FieldIssueOut"
+            },
+            "type": "array",
+            "title": "Field Issues",
+            "description": "Điều cần sửa hoặc nên xem lại ở từng ô, theo bản đã lưu"
+          },
+          "last_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastReviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lần gần nhất kiểm duyệt viên yêu cầu bổ sung hoặc từ chối, kèm ghi chú từng ô; giữ cả khi đã mở bản nháp mới"
           }
         },
         "type": "object",
@@ -27709,7 +28169,9 @@
           "decisions",
           "label_check",
           "missing_document_types",
-          "missing_avoid_items"
+          "missing_avoid_items",
+          "field_issues",
+          "last_review"
         ],
         "title": "VersionOut"
       },

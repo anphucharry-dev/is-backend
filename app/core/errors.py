@@ -96,6 +96,7 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     # UC02 moderator side
     "VERSION_NOT_PENDING": (409, "Phiên bản này không còn chờ duyệt; hãy mở phiên bản hiện tại."),
     "VEGAN_ANIMAL_PRESENT": (409, "Sản phẩm khai thuần chay nhưng có nguyên liệu động vật ở trạng thái PRESENT."),
+    "UNKNOWN_NOTE_FIELD": (422, "Ghi chú gắn với một ô không có trong bản khai báo."),
     # UC04 price and batch
     "BATCH_NOT_FOUND": (404, "Không tìm thấy lô hàng."),
     "BATCH_CODE_TAKEN": (409, "Mã lô đã có ở sản phẩm này."),

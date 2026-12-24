@@ -14,7 +14,7 @@ from app.core.errors import Conflict, NotFound
 from app.models import Category, Product, ProductVersion, Seller, VersionDecision
 from app.models.enums import ReviewStatus, SellingStatus, VersionDecisionType
 from app.modules.imagesearch import vectors
-from app.modules.products import rules, schemas
+from app.modules.products import review_notes, rules, schemas
 from app.modules.products.service import lock_product, version_out
 from app.modules.sellers.schemas import CategoryRef, DocumentNeed
 from app.shared.audit import Actor, record
@@ -120,6 +120,7 @@ def decide(session: Session, actor: Actor, version_id: int, data: schemas.Versio
             record(session, actor, "PRODUCT_VERSION", old.version_id, "SUPERSEDE", old={"review_status": "APPROVED"},
                    new={"review_status": "SUPERSEDED"}, reason=f"version {version.version_no} approved")
 
+    notes = review_notes.audit_value(session, data.field_notes, product)
     version.review_status = _RESULT[data.decision].value
     if data.decision == "APPROVE":
         vectors.fill_version(session, version_id)  # image search vectors of its photos (no model: stay NULL)
@@ -127,7 +128,7 @@ def decide(session: Session, actor: Actor, version_id: int, data: schemas.Versio
                                 reason=data.reason, decided_at=clock.now()))
     session.flush()
     record(session, actor, "PRODUCT_VERSION", version_id, data.decision, old={"review_status": "PENDING"},
-           new={"review_status": version.review_status}, reason=data.reason)
+           new={"review_status": version.review_status, **notes}, reason=data.reason)
     notify("SELLER", product.seller_id, "PRODUCT_VERSION_DECIDED",
            {"version_id": version_id, "product_id": product_id, "decision": data.decision, "reason": data.reason})
     return detail(session, actor, version_id)

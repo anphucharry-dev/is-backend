@@ -725,3 +725,24 @@ label.fulfill-tab { cursor: pointer; }
 .scope-choice label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; background: #fff; }
 .scope-choice label.on { border-color: #15803d; background: #ecfdf3; font-weight: 600; }
 .scope-choice label.on.no { border-color: var(--danger); background: #fdf0ef; }
+
+/* What is wrong with a field, right under it (components/FieldIssues). Icon and words, never colour alone. */
+.issues { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+.issue { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; padding: 8px 10px; border-left: 3px solid; border-radius: 0 var(--r-sm) var(--r-sm) 0; font-size: 13px; overflow-wrap: anywhere; white-space: normal; }
+.issue svg { margin-top: 2px; }
+.issue p { margin: 0; }
+.issue .issue-how { color: var(--ink); }
+.issue-use { min-height: 36px; margin-top: 6px; }
+.issue-error, .issue-needed { background: #fdecea; color: var(--danger); }
+.issue-warning { background: #fff3e4; color: #8a4200; }
+.issue-info { background: #f1f4f2; color: var(--muted); }
+.issue-done { background: #e8f2ea; color: var(--green-dark); }
+.issue-summary h2 { display: flex; align-items: center; gap: 8px; }
+.issue-summary h2 svg { flex: none; }
+.issue-links { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.issue-links .linklike { font-weight: 700; }
+.note-box { display: grid; gap: 4px; margin-top: 6px; }
+.note-box label { font-weight: 500; font-size: 13px; }
+.note-box textarea { border: 1px solid #c7d3c9; border-radius: var(--r-sm); padding: 8px 12px; font: inherit; width: 100%; }
+.note-box .linklike { justify-self: start; }
+.note-add { font-size: 13px; margin-left: 8px; }

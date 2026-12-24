@@ -111,6 +111,7 @@ export const errorMessages: Record<string, string> = {
   "UNKNOWN_AVOID_ITEM": "Nguyên liệu cần tránh không tồn tại hoặc đã ngừng dùng.",
   "UNKNOWN_CATEGORY": "Danh mục không tồn tại.",
   "UNKNOWN_DOCUMENT_TYPE": "Loại giấy tờ không tồn tại.",
+  "UNKNOWN_NOTE_FIELD": "Ghi chú gắn với một ô không có trong bản khai báo.",
   "VEGAN_ANIMAL_PRESENT": "Sản phẩm khai thuần chay nhưng có nguyên liệu động vật ở trạng thái PRESENT.",
   "VERSION_NOT_DRAFT": "Chỉ sửa hoặc nộp được phiên bản đang là bản nháp.",
   "VERSION_NOT_FOUND": "Không tìm thấy phiên bản sản phẩm.",

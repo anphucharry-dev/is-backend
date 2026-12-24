@@ -368,3 +368,12 @@ Accepted by the owner as extensions after the 39-table design (erd.md §10). PIC
 - **OCR autofill.** `POST /ocr/autofill` needs a signed-in seller (anonymous 401, staff 403 WRONG_ACCOUNT_KIND) and keeps the upload limits (size, image types).
 - **Vision fallback for image search.** `VISION_PROVIDER` defaults to `none`. `VISION_API_KEY` is read only from `.env` as a secret, sent in the `x-goog-api-key` header (never in the URL), and never logged. Image search results may carry `matched_by = VISION`.
 
+
+## Decisions 2026-12-24 (field checks and notes per field)
+
+Asked for by the owner. No status, transition, blocking rule or column changes.
+
+- **One function, both pages.** `field_checks.version_issues` returns `{field, label, severity, message, suggestion, suggested_value, waiting}` for the seller's and the moderator's page (`field_issues`). ERROR repeats only what submitting or saving already refuses; NEEDED repeats what already blocks APPROVE for papers (submitting stays allowed, Decision A); WARNING and INFO never block. VEGAN with an animal item PRESENT is a WARNING although it still blocks APPROVE (§8). Full list: `docs/qa/FIELD_CHECKS.md`.
+- **Suggestions.** A suggested value reaches the form only when the seller clicks "Dùng gợi ý", and is saved only with the form. A photo that cannot be read gives INFO, never a mistake. `POST /sellers/me/versions/{id}/field-checks` checks unsaved values and writes nothing.
+- **Notes per field.** With REQUEST_MORE or REJECT the moderator may add `field_notes` (at most 30, one per field, 300 characters each, next to a field, avoid item, photo side, kind of product paper, price or category). They are kept as JSON in AUDIT_LOG.new_value of that decision, with the price at that moment, and shown as plain text. `last_review` returns the latest such decision with its notes for that version and for the drafts opened after it, until the next decision.
+- **"Đã sửa, chờ duyệt lại".** A note is marked when the field differs from the version the moderator looked at (photos: the files of that side; papers: the papers of that kind; price: the price at the decision). Changing it back removes the mark. The mark says that something changed, not that it is right. The category cannot be changed, so its note is never marked.

@@ -1,15 +1,17 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 export type Decision = 'APPROVE' | 'REQUEST_MORE' | 'REJECT'
 
 /** The decision on a seller application or a product version. Nothing is chosen in advance; "Duyệt" is closed, with
  *  the reason, while something blocks it. */
-export function DecisionForm({ requestLabel, blocked, problem, pending, decision, onDecision, onSubmit }: {
+export function DecisionForm({ requestLabel, blocked, problem, extra, pending, decision, onDecision, onSubmit }: {
   requestLabel: string
   /** Why "Duyệt" is not available, or null. */
   blocked: string | null
   /** What must still be filled in before the chosen decision can be sent, or null. */
   problem?: string | null
+  /** Shown above the reason. */
+  extra?: ReactNode
   pending: boolean
   decision: Decision | null
   onDecision: (d: Decision) => void
@@ -29,6 +31,7 @@ export function DecisionForm({ requestLabel, blocked, problem, pending, decision
         ))}
       </div>
       {blocked && <p className="flag flag-warn" id="approve-blocked">{blocked}</p>}
+      {extra}
       <label htmlFor="reason">Ghi chú gửi người bán (bắt buộc)</label>
       <textarea id="reason" rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} required />
       {stop && <p className="muted" id="decision-stop">{stop}</p>}

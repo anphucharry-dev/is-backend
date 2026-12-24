@@ -141,6 +141,13 @@ def update_draft(version_id: int, body: schemas.VersionPatchIn, seller: Seller =
     return service.update_draft(session, seller, version_id, body)
 
 
+@seller_router.post("/versions/{version_id}/field-checks", response_model=list[schemas.FieldIssueOut],
+                    responses=error_responses(*AUTH_SELLER, "VERSION_NOT_FOUND", VALIDATION))
+def check_fields(version_id: int, body: schemas.FieldCheckIn, seller: Seller = Depends(current_seller), session: Session = _S):
+    """Kiểm tra các giá trị đang gõ, chưa lưu. Không ghi gì vào hệ thống."""
+    return service.check_fields(session, seller, version_id, body)
+
+
 @seller_router.post("/versions/{version_id}/images", status_code=201, response_model=schemas.VersionOut,
                     responses=error_responses(*_DRAFT, "BAD_FILE_TYPE", "BAD_FILE_SIZE", VALIDATION))
 def add_image(version_id: int, face: Literal["FRONT", "INGREDIENTS", "BARCODE", "OTHER"] = Form(...),
@@ -216,6 +223,6 @@ def review_detail(version_id: int, staff: Staff = Depends(current_staff), sessio
 @staff_router.post("/product-versions/{version_id}/decision", response_model=schemas.ReviewDetail,
                    responses=error_responses(*_REVIEW, "VERSION_NOT_FOUND", "VERSION_NOT_PENDING", "SELLER_NOT_ACTIVE",
                                              "CATEGORY_NOT_GRANTED", "MISSING_MANDATORY_DOCUMENTS", "VEGAN_ANIMAL_PRESENT",
-                                             VALIDATION))
+                                             "UNKNOWN_NOTE_FIELD", VALIDATION))
 def review_decide(version_id: int, body: schemas.VersionDecisionIn, staff: Staff = Depends(current_staff), session: Session = _S):
     return review.decide(session, Actor.staff(staff.staff_id), version_id, body)

@@ -29,7 +29,7 @@ from app.models import (
     VersionImage,
 )
 from app.models.enums import AppliesTo, CheckStatus, ImageFace, ReviewStatus, SellingStatus
-from app.modules.products import label, rules, schemas
+from app.modules.products import field_checks, label, review_notes, rules, schemas
 from app.modules.sellers.schemas import CategoryRef, DocTypeRef, DocumentOut
 from app.shared import storage
 from app.shared.audit import Actor, record
@@ -187,8 +187,14 @@ def version_out(session: Session, version: ProductVersion, model: type[schemas.V
         missing_document_types=[_doc_ref(t) for t in
                                 rules.missing_docs_at_submission(session, version.version_id, product.category_id, today)],
         missing_avoid_items=[avoid_item_out(i) for i in rules.missing_avoid_items(session, version.version_id)],
+        field_issues=issues_out(field_checks.version_issues(session, version, product)),
+        last_review=review_notes.last_review(session, version, product),
         **extra,
     )
+
+
+def issues_out(issues: list[field_checks.Issue]) -> list[schemas.FieldIssueOut]:
+    return [schemas.FieldIssueOut(**i.__dict__) for i in issues]
 
 
 def avoid_item_out(i: AvoidItem) -> schemas.AvoidItemOut:
@@ -249,6 +255,14 @@ def get_product(session: Session, seller: Seller, product_id: int) -> schemas.Pr
 
 def get_version(session: Session, seller: Seller, version_id: int) -> schemas.VersionOut:
     return version_out(session, _owned_version(session, seller.seller_id, version_id))
+
+
+def check_fields(session: Session, seller: Seller, version_id: int, data: schemas.FieldCheckIn) -> list[schemas.FieldIssueOut]:
+    """The field checks on values still being typed. Saves nothing."""
+    version = _owned_version(session, seller.seller_id, version_id)
+    values = data.model_dump(exclude={"avoid_statuses"})
+    return issues_out(field_checks.version_issues(session, version, session.get(Product, version.product_id), values,
+                                                  {a.avoid_item_id: a.status for a in data.avoid_statuses}))
 
 
 # --- UC02: product, drafts -------------------------------------------------------------------
