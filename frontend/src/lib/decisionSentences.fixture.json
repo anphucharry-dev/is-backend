@@ -1,0 +1,8 @@
+[
+  { "decision": "APPROVE", "granted": ["Đồ uống", "Đồ hộp"], "refused": [], "kept": [], "text": "Duyệt hồ sơ: cấp Đồ uống, Đồ hộp." },
+  { "decision": "APPROVE", "granted": ["Đồ uống"], "refused": ["Đồ hộp"], "kept": [], "text": "Duyệt hồ sơ: cấp Đồ uống; chưa cấp Đồ hộp." },
+  { "decision": "APPROVE", "granted": ["Đồ uống"], "refused": ["Đồ hộp"], "kept": ["Rau củ"], "text": "Duyệt hồ sơ: cấp Đồ uống; chưa cấp Đồ hộp; giữ nguyên Rau củ." },
+  { "decision": "APPROVE", "granted": [], "refused": [], "kept": ["Rau củ"], "text": "Duyệt hồ sơ: giữ nguyên Rau củ." },
+  { "decision": "REQUEST_MORE", "granted": [], "refused": ["Đồ hộp"], "kept": ["Rau củ"], "text": "Yêu cầu bổ sung hồ sơ: chưa cấp Đồ hộp." },
+  { "decision": "REJECT", "granted": [], "refused": [], "kept": [], "text": "Từ chối hồ sơ." }
+]

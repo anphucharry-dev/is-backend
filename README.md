@@ -141,6 +141,14 @@ Lệnh hỏi gõ lại tên database và đặt một mật khẩu chung cho cá
 .venv\Scripts\python -m scripts.simulate_sales --serve is_backend_history
 ```
 
+### Sửa tồn kho của các lần giao cũ
+
+Từ 2026-12-24, giao hàng tự trừ tồn của lô. Database đã có đơn giao trước đó thì khởi động lại backend bằng mã mới, rồi chạy:
+```powershell
+.venv\Scripts\python -m app.cli correct-batch-stock
+```
+Lệnh liệt kê các lô chưa trừ, chỉ sửa sau khi bạn gõ lại tên database, và chạy lại bao nhiêu lần cũng không trừ hai lần. Lô mà cửa hàng đã tự sửa số sau khi giao chỉ được liệt kê; muốn trừ cả các lô đó thì thêm `--include-edited`. Database khác trên cùng máy chủ: `--database is_backend_history`.
+
 ## Job định kỳ và chế độ demo
 
 - Job tự hủy đơn ONLINE chưa thanh toán sau 30 phút chạy mỗi phút trong app (APScheduler) khi `SCHEDULER_ENABLED=true`. Chạy tay một lần: `.venv\Scripts\python -m app.cli run-jobs`.

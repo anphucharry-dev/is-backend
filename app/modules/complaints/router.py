@@ -140,7 +140,7 @@ def detail(complaint_id: int, staff: Staff = Depends(reader), session: Session =
                    responses=error_responses(*_STAFF, "COMPLAINT_NOT_FOUND", "COMPLAINT_ASSIGNED", "COMPLAINT_STATUS_CONFLICT",
                                              VALIDATION))
 def claim(complaint_id: int, staff: Staff = Depends(handler), session: Session = _S):
-    """Nhận xử lý khiếu nại chưa có người phụ trách. Các thao tác khác chỉ người phụ trách mới làm được."""
+    """Nhận xử lý khiếu nại chưa có người phụ trách, hoặc nhận thay khi tài khoản người phụ trách đã ngừng hoạt động (ghi nhật ký). Các thao tác khác chỉ người phụ trách mới làm được."""
     return service.claim(session, staff.staff_id, complaint_id)
 
 

@@ -335,6 +335,7 @@ button, input, select { font: inherit; color: inherit; }
 .flag { margin: 4px 0 0; font-size: 13px; padding: 6px 10px; border-radius: var(--r-sm); }
 .flag-bad { background: #fdecea; color: var(--danger); }
 .flag-warn { background: var(--warn-bg); color: var(--warn-ink); }
+.flag-info { background: #eef4f8; color: var(--ink); }
 .notice { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; margin: 0 0 12px; background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--r); }
 .choices { display: grid; gap: 8px; margin-bottom: 8px; }
 .choice { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 12px; cursor: pointer; }
@@ -352,7 +353,7 @@ button, input, select { font: inherit; color: inherit; }
 .line-extra { grid-column: 1 / -1; }
 .status { align-self: flex-start; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: #e8f2ea; color: var(--green-dark); white-space: nowrap; }
 .status-cancelled, .status-rejected { background: #fdecea; color: var(--danger); }
-.status-placed, .status-cancel_pending { background: var(--warn-bg); color: var(--warn-ink); }
+.status-placed, .status-cancel_pending, .status-wait { background: var(--warn-bg); color: var(--warn-ink); }
 .timeline { list-style: none; margin: 0; padding: 0 0 0 16px; border-left: 2px solid var(--line); display: grid; gap: 12px; }
 .timeline li { display: grid; position: relative; }
 .timeline li::before { content: ''; position: absolute; left: -22px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
@@ -826,3 +827,6 @@ table.num td:not(:first-child), table.num th:not(:first-child) { text-align: rig
 .form input[type=file] { max-width: 100%; min-width: 0; }
 .form .decide label { margin: 0; padding: 4px 14px; }
 .form .decide input { margin: 0; min-height: 0; width: auto; }
+.scope-reason { flex: 1 0 100%; margin: 0; text-align: left; }
+.scope-row > .status { align-self: center; }
+.scope-choice label { min-height: 44px; }

@@ -221,7 +221,7 @@ export function VersionDetail() {
         </section>
       )}
       {pending ? (
-        <DecisionForm requestLabel="Cần bổ sung" blocked={blocked} problem={notesProblem}
+        <DecisionForm requestLabel="Cần bổ sung" blocked={blocked} problem={() => notesProblem}
           extra={<p className="muted">{written.length > 0 ? `Gửi kèm ${written.length} ghi chú ở từng ô.` : 'Có thể bấm “Ghi chú” cạnh từng ô, ảnh hoặc giấy tờ để chỉ rõ chỗ cần sửa.'}</p>} pending={decide.isPending} decision={decision} onDecision={setDecision} onSubmit={(reason) => decide.mutate(reason)} />
       ) : (
         <p className="muted">Phiên bản này không còn ở trạng thái chờ duyệt. <Link to="/admin/phien-ban-san-pham">Về danh sách chờ duyệt</Link></p>

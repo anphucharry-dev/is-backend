@@ -236,11 +236,10 @@ def product_out(session: Session, product: Product, detail: bool = False) -> sch
         return schemas.ProductOut(**base)
     versions = session.scalars(select(ProductVersion).where(ProductVersion.product_id == product.product_id)
                                .order_by(ProductVersion.version_no.desc())).all()
-    batches = session.scalars(select(Batch).where(Batch.product_id == product.product_id).order_by(Batch.batch_id)).all()
-    reserved = rules.reserved_quantities(session, [b.batch_id for b in batches])
-    fixed = rules.correction_blocks(session, [b.batch_id for b in batches])
+    batches = rules.batches_with_reserved(session, product.product_id)
+    fixed = rules.correction_blocks(session, [b.batch_id for b, _ in batches])
     return schemas.ProductDetailOut(**base, category_lock=rules.category_lock(session, product.product_id), versions=[version_summary(v) for v in versions],
-                                    batches=[batch_out(b, reserved.get(b.batch_id, 0), today, fixed.get(b.batch_id)) for b in batches])
+                                    batches=[batch_out(b, r, today, fixed.get(b.batch_id)) for b, r in batches])
 
 
 # --- reads -----------------------------------------------------------------------------------
@@ -565,10 +564,12 @@ def update_batch(session: Session, seller: Seller, batch_id: int, data: schemas.
     if batch is None or session.get(Product, batch.product_id).seller_id != seller.seller_id:
         raise NotFound("BATCH_NOT_FOUND", "Không tìm thấy lô hàng.")
     lock_product(session, batch.product_id)
-    batch = session.scalars(select(Batch).where(Batch.batch_id == batch_id).with_for_update()
-                            .execution_options(populate_existing=True)).one()
+    batch = rules.lock_batches(session, [batch_id])[0]
+    if data.expected_quantity is not None and data.expected_quantity != batch.quantity_on_hand:
+        raise Conflict("BATCH_QUANTITY_CHANGED", "Tồn kho của lô vừa thay đổi (có đơn vừa giao), hãy xem lại số lượng rồi lưu.",
+                       {"quantity_on_hand": batch.quantity_on_hand})
     reserved = rules.reserved_quantities(session, [batch_id]).get(batch_id, 0)
-    changes = {k: v for k, v in data.model_dump(exclude_unset=True, exclude_none=True).items() if v != getattr(batch, k)}
+    changes = {k: v for k, v in data.model_dump(exclude_unset=True, exclude_none=True, exclude={"expected_quantity"}).items() if v != getattr(batch, k)}
     block = rules.correction_blocks(session, [batch_id]).get(batch_id)
     if block is not None and changes.keys() & {"batch_code", "expiry_date"}:
         raise Conflict("BATCH_IN_USE", "Lô này đã có trong đơn hàng nên không sửa được mã lô và hạn dùng. Hãy nhập lô mới nếu cần.",

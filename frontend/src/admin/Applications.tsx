@@ -11,7 +11,9 @@ import { DocumentNeeds } from './DocumentNeeds'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
 import { day, isPast, when } from '../lib/format'
-import { approveBlocked, scopesProblem, type ScopeChoice } from '../lib/reviewView'
+import { applicationBlocked, asked, decisionProblem, decisionSentence, type Choices } from '../lib/reviewView'
+import { LimitedText } from '../components/LimitedText'
+import { LIMITS } from '../lib/limits'
 import { applicationStatus, businessType, checkStatus, decisionType, reviewStatus, scopeStatus } from '../lib/labels'
 
 const STATUSES = ['PENDING', 'NEED_MORE', 'APPROVED', 'REJECTED']
@@ -101,29 +103,38 @@ export function ApplicationDetail() {
   const toast = useToast()
   const navigate = useNavigate()
   const [decision, setDecision] = useState<Decision | null>(null)
-  const [chosen, setChosen] = useState<Record<number, ScopeChoice | undefined>>({})
+  const [chosen, setChosen] = useState<Choices>({})
   const decide = useMutation({
     mutationFn: (reason: string) => {
-      const scopes = decision === 'APPROVE' ? (detail.data?.scopes ?? []).map((s) => ({ category_id: s.category_id, status: chosen[s.category_id] })) : undefined
-      return call(`/staff/seller-applications/${id}/decision`, { method: 'POST', json: { decision, reason, scopes } })
+      // Without an approval only the reasons are sent: nothing is granted then.
+      const scopes = asked(detail.data!).map((s) => ({ category_id: s.category_id, ...chosen[s.category_id] }))
+        .filter((s) => s.status === 'REFUSED' || (decision === 'APPROVE' && s.status === 'GRANTED'))
+        .map((s) => ({ ...s, reason: s.status === 'REFUSED' ? s.reason!.trim() : null }))
+      return call(`/staff/seller-applications/${id}/decision`, { method: 'POST', json: { decision, reason: reason || null, scopes } })
     },
     onSuccess: () => {
       queries.invalidateQueries({ queryKey: ['staff'] })
       toast('Đã ghi quyết định.')
       navigate('/admin/ho-so-nguoi-ban')
     },
-    onError: (e) => toast(messageOf(e), 'error'),
+    onError: (e) => { toast(messageOf(e), 'error'); queries.invalidateQueries({ queryKey: ['staff', 'application', id] }) },
   })
   if (detail.isLoading) return <Loading />
   if (detail.isError) return <ErrorState error={detail.error} retry={() => detail.refetch()} />
   const a = detail.data!
   const pending = a.status === 'PENDING'
-  const ids = a.scopes.map((s) => s.category_id)
+  const wanted = asked(a)
+  const held = a.held_categories
+  const choose = (cid: number, patch: Partial<Choices[number]>) => setChosen((c) => ({ ...c, [cid]: { ...(c[cid] ?? { reason: '' }), ...patch } }))
+  const named = (status: string) => wanted.filter((c) => chosen[c.category_id]?.status === status).map((c) => c.category_name)
   return (
     <div className="wrap">
       <p><Link to="/admin/ho-so-nguoi-ban">← Danh sách hồ sơ</Link></p>
       <h1>Hồ sơ #{a.application_id} · {a.seller.shop_name}</h1>
       <p className="muted">Vòng {a.round_no} · {applicationStatus(a.status)} · nộp {when(a.submitted_at)}</p>
+      {pending && a.tax_code_owner && (
+        <p className="flag flag-bad" role="alert"><b>Mã số thuế {a.tax_code} đã thuộc về cửa hàng {a.tax_code_owner.shop_name}</b> (đã được duyệt). Không duyệt được hồ sơ này. Người bán không được cho biết là cửa hàng nào, nên đừng ghi tên cửa hàng đó vào ghi chú.</p>
+      )}
       <div className="two-col">
         <section className="panel">
           <h2>Thông tin đăng ký</h2>
@@ -141,30 +152,41 @@ export function ApplicationDetail() {
           <h2>Nhóm hàng xin bán</h2>
           {pending && (
             <p className="muted">
-              Chọn cho từng nhóm khi duyệt hồ sơ.{' '}
-              {ids.length > 1 && <button type="button" className="linklike" onClick={() => setChosen(Object.fromEntries(ids.map((i) => [i, 'GRANTED'])))}>Cấp tất cả</button>}
+              {wanted.length ? 'Chọn cho từng nhóm. ' : 'Hồ sơ này không xin thêm nhóm hàng nào. '}
+              {wanted.length > 1 && <button type="button" className="linklike" onClick={() => setChosen((c) => Object.fromEntries(wanted.map((w) => [w.category_id, { reason: c[w.category_id]?.reason ?? '', status: 'GRANTED' as const }])))}>Cấp tất cả</button>}
             </p>
           )}
           <ul className="plain">
-            {a.scopes.map((s) => (
+            {pending && held.map((c) => (
+              <li key={`h${c.category_id}`} className="scope-row"><span>{c.category_name}</span><span className="muted">Đang được bán, giữ nguyên</span></li>
+            ))}
+            {(pending ? a.scopes.filter((s) => wanted.some((w) => w.category_id === s.category_id)) : a.scopes).map((s) => (
               <li key={s.category_id} className="scope-row">
                 <span>{s.category_name} {!pending && <span className="muted">({scopeStatus(s.scope_status)})</span>}</span>
+                {!pending && s.reason && <p className="err user-text scope-reason">Lý do chưa cấp: {s.reason}</p>}
                 {pending && (
                   <span className="scope-choice" role="radiogroup" aria-label={`Nhóm hàng ${s.category_name}`}>
-                    {([['GRANTED', 'Cấp'], ['REFUSED', 'Từ chối']] as const).map(([v, label]) => (
-                      <label key={v} className={chosen[s.category_id] === v ? `on ${v === 'REFUSED' ? 'no' : ''}` : ''}>
-                        <input type="radio" name={`scope-${s.category_id}`} checked={chosen[s.category_id] === v} onChange={() => setChosen({ ...chosen, [s.category_id]: v })} /> {label}
+                    {([['GRANTED', 'Cấp'], ['REFUSED', 'Chưa cấp']] as const).map(([v, label]) => (
+                      <label key={v} className={chosen[s.category_id]?.status === v ? `on ${v === 'REFUSED' ? 'no' : ''}` : ''}>
+                        <input type="radio" name={`scope-${s.category_id}`} checked={chosen[s.category_id]?.status === v} onChange={() => choose(s.category_id, { status: v })} /> {label}
                       </label>
                     ))}
                   </span>
+                )}
+                {pending && chosen[s.category_id]?.status === 'REFUSED' && (
+                  <div className="scope-reason form">
+                    <LimitedText id={`scope-why-${s.category_id}`} label={`Lý do chưa cấp ${s.category_name} (bắt buộc, người bán đọc được)`} rows={2}
+                      value={chosen[s.category_id].reason} onChange={(reason) => choose(s.category_id, { reason })} limit={LIMITS.staff_reason} />
+                  </div>
                 )}
               </li>
             ))}
           </ul>
         </section>
       </div>
-      <section className="panel">
-        <h2>Giấy tờ trong hồ sơ</h2>
+      <section className="panel" id="giay-to" tabIndex={-1}>
+        <h2>Giấy tờ của cửa hàng</h2>
+        <p className="muted">Giấy tờ dùng chung cho cả cửa hàng, không theo từng nhóm hàng.</p>
         {pending && <DocumentNeeds needs={a.document_needs} />}
         {a.documents.length === 0 ? <p className="muted">Hồ sơ không kèm giấy tờ.</p> : <Documents app={a} />}
       </section>
@@ -179,10 +201,13 @@ export function ApplicationDetail() {
         </section>
       )}
       {pending ? (
-        <DecisionForm requestLabel="Yêu cầu bổ sung" blocked={approveBlocked(a.document_needs)} problem={decision === 'APPROVE' ? scopesProblem(ids, chosen) : null}
+        <DecisionForm requestLabel="Yêu cầu bổ sung" blocked={applicationBlocked(a)} noteOptional
+          blockedLink={a.document_needs.length > 0 && <a href="#giay-to">Xem giấy tờ</a>}
+          problem={(note) => (decision ? decisionProblem(decision, wanted, chosen, held.length > 0, note) : null)}
+          summary={decision && decisionSentence(decision, named('GRANTED'), named('REFUSED'), held.map((c) => c.category_name))}
           pending={decide.isPending} decision={decision} onDecision={setDecision} onSubmit={(reason) => decide.mutate(reason)} />
       ) : (
-        <p className="muted">Hồ sơ này không còn ở trạng thái chờ duyệt.</p>
+        <p className="muted">Hồ sơ này không còn ở trạng thái chờ duyệt{a.status === 'SUPERSEDED' ? ': người bán đã nộp vòng mới' : ''}. <Link to="/admin/ho-so-nguoi-ban">Về danh sách hồ sơ</Link></p>
       )}
     </div>
   )

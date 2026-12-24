@@ -87,4 +87,6 @@ export const measureStatus = pick({ PROPOSED: 'Đề xuất', ESCALATED: 'Đã c
 export const businessType = pick({ HOUSEHOLD: 'Hộ kinh doanh', ENTERPRISE: 'Doanh nghiệp' })
 export const checkStatus = pick({ UNCHECKED: 'Chưa kiểm tra', VALID: 'Hợp lệ', INVALID: 'Không hợp lệ', EXPIRED: 'Hết hạn' })
 export const decisionType = pick({ APPROVE: 'Đã duyệt', REQUEST_MORE: 'Yêu cầu bổ sung', REJECT: 'Từ chối', AUTO_SUSPEND: 'Tự động tạm ngưng', SUSPEND: 'Đình chỉ', RESTORE: 'Khôi phục' })
-export const scopeStatus = pick({ REQUESTED: 'đang xin', GRANTED: 'đã cấp', REFUSED: 'bị từ chối' })
+export const scopeStatus = pick({ REQUESTED: 'đang xin', GRANTED: 'đã cấp', REFUSED: 'chưa cấp' })
+/** Where a category stands for the shop now. */
+export const categoryState = pick({ GRANTED: 'Đang được bán', PENDING: 'Đang chờ duyệt', REFUSED: 'Chưa được cấp', NEED_MORE: 'Cần bổ sung hồ sơ', REJECTED: 'Hồ sơ bị từ chối', NOT_HELD: 'Không còn được bán' })

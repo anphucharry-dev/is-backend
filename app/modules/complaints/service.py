@@ -72,9 +72,12 @@ def _lock(session: Session, complaint_id: int) -> Complaint:
 
 # --- output ------------------------------------------------------------------------------------------------
 
-def _evidence(session: Session, complaint_id: int) -> list[schemas.EvidenceOut]:
-    rows = session.scalars(select(ComplaintEvidence).where(ComplaintEvidence.complaint_id == complaint_id)
-                           .order_by(ComplaintEvidence.evidence_id))
+def _evidence(session: Session, complaint_id: int, audience: str) -> list[schemas.EvidenceOut]:
+    """The files the shop attached to its answer are as hidden from the buyer as the answer itself (#95, #99a)."""
+    stmt = select(ComplaintEvidence).where(ComplaintEvidence.complaint_id == complaint_id).order_by(ComplaintEvidence.evidence_id)
+    if audience == "BUYER":
+        stmt = stmt.where(ComplaintEvidence.submitted_by != EvidenceBy.SELLER.value)
+    rows = session.scalars(stmt)
     return [schemas.EvidenceOut(evidence_id=e.evidence_id, submitted_by=e.submitted_by, uploaded_at=e.uploaded_at) for e in rows]
 
 
@@ -99,7 +102,7 @@ def _common(session: Session, c: Complaint, audience: str) -> dict:
     return dict(complaint_id=c.complaint_id, tracking_code=c.tracking_code, shop_order_id=c.shop_order_id, line_id=c.line_id,
                 issue_type=c.issue_type, description=c.description, status=c.status, verification=c.verification,
                 resolution=c.resolution, submitted_at=c.submitted_at, resolved_at=c.resolved_at,
-                evidence=_evidence(session, c.complaint_id), staff_notes=_notes(session, c.complaint_id, audience))
+                evidence=_evidence(session, c.complaint_id, audience), staff_notes=_notes(session, c.complaint_id, audience))
 
 
 def buyer_out(session: Session, c: Complaint) -> schemas.BuyerComplaintOut:
@@ -171,14 +174,14 @@ def staff_out(session: Session, c: Complaint, staff_id: int) -> schemas.StaffCom
     so = session.get(ShopOrder, c.shop_order_id)
     found = _refunds(session, c.complaint_id)
     collected = refunds.collected(session, so)
-    product_id = None
+    product_id, holder = None, session.get(Staff, c.assigned_to) if c.assigned_to else None
     if c.line_id is not None:
         product_id = session.get(ProductVersion, session.get(OrderLine, c.line_id).version_id).product_id
     return schemas.StaffComplaintOut(
         **_common(session, c, "STAFF"), **_answer(session, c), buyer_id=session.get(Order, so.order_id).buyer_id,
         seller_id=so.seller_id, assigned_to=c.assigned_to, shop_order_status=so.status, product_id=product_id,
         shop_name=session.get(Seller, so.seller_id).shop_name,
-        assigned_name=session.get(Staff, c.assigned_to).full_name if c.assigned_to else None, order=_case_order(session, so),
+        assigned_name=holder.full_name if holder else None, assigned_active=holder.is_active if holder else None, order=_case_order(session, so),
         history=_history(session, c, found), refunds=[refunds.staff_out(session, r) for r in found], collected=collected,
         refund_available=max(collected - refunds.committed(session, so.shop_order_id), 0), viewer=_viewer(session, staff_id))
 
@@ -367,11 +370,12 @@ def require_case_reader(session: Session, staff_id: int, complaint_id: int) -> N
 
 def needs_action(session: Session, staff_id: int):
     """The cases this staff member can move on now, as a WHERE clause; None without a permission. OPEN or ESCALATED and
-    theirs or nobody's; or with a refund they may decide."""
+    theirs or nobody's; or left by a colleague whose account is inactive; or with a refund they may decide."""
     parts = []
     if has_permission(session, staff_id, "COMPLAINT_HANDLE"):
         parts.append(Complaint.status.in_([S.OPEN.value, S.ESCALATED.value])
                      & or_(Complaint.assigned_to.is_(None), Complaint.assigned_to == staff_id))
+        parts.append(Complaint.status.in_(UNFINISHED) & Complaint.assigned_to.in_(select(Staff.staff_id).where(Staff.is_active.is_(False))))
     if has_permission(session, staff_id, "REFUND_APPROVE"):
         parts.append(_has_refund(Refund.status.in_(refunds.decidable(permission_limit(session, staff_id, "REFUND_APPROVE")))))
     return or_(*parts) if parts else None
@@ -381,7 +385,7 @@ def queue(session: Session, staff_id: int, status: str | None, assigned: str, se
           product_id: int | None, todo: bool = False) -> list[schemas.StaffQueueItem]:
     last = aliased(Refund)
     newest = select(func.max(Refund.refund_id)).where(Refund.complaint_id == Complaint.complaint_id).correlate(Complaint).scalar_subquery()
-    stmt = (select(Complaint, ShopOrder.seller_id, Seller.shop_name, Staff.full_name, last.status)
+    stmt = (select(Complaint, ShopOrder.seller_id, Seller.shop_name, Staff.full_name, Staff.is_active, last.status)
             .join(ShopOrder, ShopOrder.shop_order_id == Complaint.shop_order_id).join(Seller, Seller.seller_id == ShopOrder.seller_id)
             .outerjoin(Staff, Staff.staff_id == Complaint.assigned_to).outerjoin(last, last.refund_id == newest)
             .order_by(Complaint.complaint_id))
@@ -402,9 +406,9 @@ def queue(session: Session, staff_id: int, status: str | None, assigned: str, se
                                          ProductVersion.product_id == product_id))
     return [schemas.StaffQueueItem(complaint_id=c.complaint_id, tracking_code=c.tracking_code, shop_order_id=c.shop_order_id,
                                    seller_id=sid, issue_type=c.issue_type, status=c.status, verification=c.verification,
-                                   assigned_to=c.assigned_to, submitted_at=c.submitted_at, shop_name=shop, assigned_name=name,
+                                   assigned_to=c.assigned_to, submitted_at=c.submitted_at, shop_name=shop, assigned_name=name, assigned_active=active,
                                    seller_answered=c.seller_explanation is not None, refund_status=refund)
-            for c, sid, shop, name, refund in session.execute(stmt)]
+            for c, sid, shop, name, active, refund in session.execute(stmt)]
 
 
 def get_for_staff(session: Session, staff_id: int, complaint_id: int) -> schemas.StaffComplaintOut:
@@ -423,7 +427,11 @@ def claim(session: Session, staff_id: int, complaint_id: int) -> schemas.StaffCo
         c.assigned_to = staff_id
         record(session, Actor.staff(staff_id), "COMPLAINT", complaint_id, "CLAIM", new={"assigned_to": staff_id})
     elif c.assigned_to != staff_id:
-        raise Conflict("COMPLAINT_ASSIGNED", "Khiếu nại đã được nhân viên khác nhận.")
+        if session.scalar(select(Staff.is_active).where(Staff.staff_id == c.assigned_to)):
+            raise Conflict("COMPLAINT_ASSIGNED", "Khiếu nại đã được nhân viên khác nhận.")
+        left_by, c.assigned_to = c.assigned_to, staff_id  # nobody else could ever move the case (#99c)
+        record(session, Actor.staff(staff_id), "COMPLAINT", complaint_id, "TAKE_OVER", old={"assigned_to": left_by},
+               new={"assigned_to": staff_id}, reason="Tài khoản của người phụ trách trước đã ngừng hoạt động")
     return staff_out(session, c, staff_id)
 
 
@@ -500,8 +508,8 @@ def evidence_path(session: Session, kind: str, account_id: int, evidence_id: int
     if e is None:
         raise missing
     so = session.get(ShopOrder, session.get(Complaint, e.complaint_id).shop_order_id)
-    if kind == "BUYER" and session.get(Order, so.order_id).buyer_id != account_id:
-        raise missing
+    if kind == "BUYER" and (session.get(Order, so.order_id).buyer_id != account_id or e.submitted_by == EvidenceBy.SELLER.value):
+        raise missing  # the shop's own files: "not found", the same answer as for a stranger's file
     if kind == "SELLER" and so.seller_id != account_id:
         raise missing
     if kind == "STAFF":

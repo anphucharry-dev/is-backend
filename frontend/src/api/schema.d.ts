@@ -1386,7 +1386,7 @@ export interface paths {
         put?: never;
         /**
          * Claim
-         * @description Nhận xử lý khiếu nại chưa có người phụ trách. Các thao tác khác chỉ người phụ trách mới làm được.
+         * @description Nhận xử lý khiếu nại chưa có người phụ trách, hoặc nhận thay khi tài khoản người phụ trách đã ngừng hoạt động (ghi nhật ký). Các thao tác khác chỉ người phụ trách mới làm được.
          */
         post: operations["claim_staff_complaints__complaint_id__claim_post"];
         delete?: never;
@@ -2551,6 +2551,13 @@ export interface components {
             /** Decisions */
             decisions: components["schemas"]["app__modules__sellers__schemas__DecisionOut"][];
             seller: components["schemas"]["SellerSummary"];
+            /**
+             * Held Categories
+             * @description Danh mục cửa hàng đang được bán; duyệt hồ sơ này không lấy lại
+             */
+            held_categories: components["schemas"]["CategoryRef"][];
+            /** @description Cửa hàng khác đã được duyệt với cùng mã số thuế: không duyệt được hồ sơ này */
+            tax_code_owner: components["schemas"]["TaxCodeOwner"] | null;
             /** Representative Id No */
             representative_id_no: string;
             /** Documents */
@@ -2829,6 +2836,11 @@ export interface components {
             quantity_on_hand?: number | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /**
+             * Expected Quantity
+             * @description Số tồn mà trang đang hiển thị. Khác số tồn hiện tại (có đơn vừa giao) thì trả 409 BATCH_QUANTITY_CHANGED thay vì ghi đè
+             */
+            expected_quantity?: number | null;
         };
         /** BlogPostCreateIn */
         BlogPostCreateIn: {
@@ -3419,6 +3431,26 @@ export interface components {
             /** Category Name */
             category_name: string;
         };
+        /**
+         * CategoryStanding
+         * @description Where one category the shop ever asked for stands now.
+         */
+        CategoryStanding: {
+            /** Category Id */
+            category_id: number;
+            /** Category Name */
+            category_name: string;
+            /**
+             * State
+             * @description GRANTED đang được bán, PENDING đang xét, REFUSED chưa cấp, NEED_MORE hồ sơ cần bổ sung, REJECTED hồ sơ bị từ chối, NOT_HELD từng được cấp, không còn trong phạm vi hiện tại
+             * @enum {string}
+             */
+            state: "GRANTED" | "PENDING" | "REFUSED" | "NEED_MORE" | "REJECTED" | "NOT_HELD";
+            /** Reason */
+            reason: string | null;
+            /** Can Ask Again */
+            can_ask_again: boolean;
+        };
         /** CloseIn */
         CloseIn: {
             /** Reason */
@@ -3431,9 +3463,15 @@ export interface components {
              * @enum {string}
              */
             decision: "APPROVE" | "REQUEST_MORE" | "REJECT";
-            /** Reason */
-            reason: string;
-            /** Scopes */
+            /**
+             * Reason
+             * @description Ghi chú chung. Để trống được khi duyệt, hoặc khi có lý do ở ít nhất một danh mục; máy chủ khi đó ghi câu tóm tắt quyết định
+             */
+            reason?: string | null;
+            /**
+             * Scopes
+             * @description Khi duyệt: mọi danh mục đang xin (danh mục đã cấp từ trước thì không cần). Khi yêu cầu bổ sung hoặc từ chối: chỉ các danh mục REFUSED có lý do
+             */
             scopes?: components["schemas"]["ScopeDecisionIn"][] | null;
         };
         /** DocTypeRef */
@@ -4801,6 +4839,11 @@ export interface components {
              * @enum {string}
              */
             status: "GRANTED" | "REFUSED";
+            /**
+             * Reason
+             * @description Bắt buộc khi REFUSED; người bán đọc được
+             */
+            reason?: string | null;
         };
         /** ScopeOut */
         ScopeOut: {
@@ -4810,6 +4853,11 @@ export interface components {
             category_name: string;
             /** Scope Status */
             scope_status: string;
+            /**
+             * Reason
+             * @description Lý do kiểm duyệt viên ghi cho danh mục này (đọc từ nhật ký)
+             */
+            reason?: string | null;
         };
         /** SellerBadgesOut */
         SellerBadgesOut: {
@@ -4937,6 +4985,8 @@ export interface components {
             registered_at: string;
             /** Granted Categories */
             granted_categories: components["schemas"]["CategoryRef"][];
+            /** Category Standing */
+            category_standing: components["schemas"]["CategoryStanding"][];
             /** Missing Document Types */
             missing_document_types: components["schemas"]["DocTypeRef"][];
         };
@@ -5373,6 +5423,11 @@ export interface components {
             shop_name: string;
             /** Assigned Name */
             assigned_name: string | null;
+            /**
+             * Assigned Active
+             * @description false: tài khoản người phụ trách đã ngừng, người khác nhận thay được; null: chưa ai nhận
+             */
+            assigned_active: boolean | null;
             order: components["schemas"]["CaseOrder"];
             /**
              * History
@@ -5487,6 +5542,8 @@ export interface components {
             shop_name: string;
             /** Assigned Name */
             assigned_name: string | null;
+            /** Assigned Active */
+            assigned_active: boolean | null;
             /** Seller Answered */
             seller_answered: boolean;
             /**
@@ -5551,6 +5608,13 @@ export interface components {
             selling_status: string;
             /** Missing Document Types */
             missing_document_types: components["schemas"]["DocTypeRef"][];
+        };
+        /** TaxCodeOwner */
+        TaxCodeOwner: {
+            /** Seller Id */
+            seller_id: number;
+            /** Shop Name */
+            shop_name: string;
         };
         /** TokenOut */
         TokenOut: {
@@ -7164,6 +7228,9 @@ export interface operations {
              *     - `SCOPE_DECISION_REQUIRED`: Cần quyết định cấp hoặc từ chối cho đúng từng danh mục nhà bán xin.
              *     - `NO_CATEGORY_GRANTED`: Duyệt hồ sơ cần cấp ít nhất một danh mục.
              *     - `SCOPES_ONLY_ON_APPROVE`: Chỉ cấp phạm vi danh mục khi duyệt.
+             *     - `SCOPE_REASON_REQUIRED`: Danh mục chưa cấp cần có lý do.
+             *     - `DECISION_REASON_REQUIRED`: Cần ghi chú gửi người bán, hoặc lý do ở ít nhất một danh mục.
+             *     - `CATEGORY_ALREADY_GRANTED`: Danh mục đã cấp cho cửa hàng thì giữ nguyên, không từ chối ở hồ sơ mới.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -8710,6 +8777,7 @@ export interface operations {
              *     - `BATCH_IN_USE`: Lô này đã có trong đơn hàng nên không sửa được mã lô và hạn dùng. Hãy nhập lô mới nếu cần.
              *     - `BATCH_CODE_TAKEN`: Mã lô đã có ở sản phẩm này.
              *     - `QUANTITY_BELOW_RESERVED`: Số lượng tồn không được thấp hơn số lượng đã giữ cho đơn hàng.
+             *     - `BATCH_QUANTITY_CHANGED`: Tồn kho của lô vừa thay đổi (có đơn vừa giao), hãy xem lại số lượng rồi lưu.
              */
             409: {
                 headers: {

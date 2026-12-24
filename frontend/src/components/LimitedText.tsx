@@ -6,7 +6,7 @@ export function Count({ id, value, limit, count }: { id: string; value: string; 
 }
 
 /** A labelled text box with a shortest and a longest length. */
-export function LimitedText({ id, label, value, onChange, limit, rows = 3, hint, placeholder }: {
+export function LimitedText({ id, label, value, onChange, limit, rows = 3, hint, placeholder, optional }: {
   id: string
   label: string
   value: string
@@ -15,11 +15,12 @@ export function LimitedText({ id, label, value, onChange, limit, rows = 3, hint,
   rows?: number
   hint?: string
   placeholder?: string
+  optional?: boolean
 }) {
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <textarea id={id} rows={rows} value={value} onChange={(e) => onChange(e.target.value)} required maxLength={limit.max} placeholder={placeholder}
+      <textarea id={id} rows={rows} value={value} onChange={(e) => onChange(e.target.value)} required={!optional} maxLength={limit.max} placeholder={placeholder}
         aria-describedby={`${hint ? `${id}-hint ` : ''}${id}-count`} />
       {hint && <small className="muted" id={`${id}-hint`}>{hint}</small>}
       <Count id={`${id}-count`} value={value} limit={limit} />

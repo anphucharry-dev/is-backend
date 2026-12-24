@@ -59,3 +59,9 @@
 - Tab "Báo cáo tài chính" của người bán: 7 / 30 / 90 ngày hoặc tự chọn, so với kỳ trước, biểu đồ vẽ bằng SVG/CSS của dự án (không thêm thư viện), bảng cùng số liệu.
 - `scripts/simulate_sales.py`: khoảng 30 ngày bán hàng mô phỏng qua API với đồng hồ mô phỏng, trong một database riêng.
 - Không đổi schema. Database cũ: `python -m app.cli grant-moderator-complaints`. Ảnh chụp: `docs/qa/screens/rb-*.png`.
+
+## Tồn kho khi giao, quyết định theo ngành hàng, nhận thay khiếu nại (feature/demo-dataset-ocr-qa, 2026-12-24)
+- Giao hàng hoặc khách nhận tại cửa hàng thì trừ `BATCH.quantity_on_hand` đúng một lần, trong cùng transaction, có audit; "có thể bán" không tăng lại sau khi giao. Database cũ: `python -m app.cli correct-batch-stock` (liệt kê, hỏi xác nhận, chạy lại được).
+- Hồ sơ người bán: "Cấp" hoặc "Chưa cấp" (kèm lý do) cho từng ngành hàng, ghi chú chung không bắt buộc khi duyệt, câu kết quả ngay trên nút, báo mã số thuế đã thuộc cửa hàng khác. Người bán thấy trạng thái từng ngành và "Xin lại"; ngành đang bán không bao giờ mất khi xin thêm.
+- Tệp trong câu trả lời của cửa hàng ẩn với người mua; vụ của nhân viên đã ngừng hoạt động có thể được nhận thay.
+- Không đổi schema. Ảnh chụp 1440 và 390 px: `docs/qa/screens/rc-*.png`. Dừng thêm tính năng ở nhánh này, chờ chủ dự án duyệt.

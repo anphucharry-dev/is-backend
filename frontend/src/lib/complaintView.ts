@@ -23,13 +23,18 @@ export const ACTION_TEXT: Record<StaffAction, string> = {
   close: 'Lý do đóng (người mua và cửa hàng đều đọc được)',
 }
 
-type Case = Pick<StaffComplaintOut, 'status' | 'assigned_to' | 'assigned_name' | 'seller_explanation' | 'viewer'>
+type Case = Pick<StaffComplaintOut, 'status' | 'assigned_to' | 'assigned_name' | 'assigned_active' | 'seller_explanation' | 'viewer'>
+
+/** Nobody has the case, or the colleague who has it can no longer sign in. */
+export const canClaim = (c: Pick<Case, 'status' | 'assigned_to' | 'assigned_active' | 'viewer'>) =>
+  c.viewer.can_handle && !['RESOLVED', 'CLOSED'].includes(c.status) && (c.assigned_to === null || (c.assigned_active === false && c.assigned_to !== c.viewer.staff_id))
 
 /** The actions that are open now, and in words why the others are not. */
 export function staffActions(c: Case): { open: StaffAction[]; why: string | null } {
   if (!c.viewer.can_handle) return { open: [], why: 'Bạn xem vụ này để quyết định khoản hoàn tiền; kết luận khiếu nại do kiểm duyệt viên phụ trách.' }
   if (['RESOLVED', 'CLOSED'].includes(c.status)) return { open: [], why: 'Khiếu nại đã kết thúc nên không còn thao tác nào.' }
   if (c.assigned_to === null) return { open: [], why: 'Nhận vụ này trước khi xử lý.' }
+  if (canClaim(c)) return { open: [], why: `Tài khoản của ${c.assigned_name ?? 'người phụ trách'} đã ngừng hoạt động. Bạn có thể nhận thay vụ này.` }
   if (c.assigned_to !== c.viewer.staff_id) return { open: [], why: `Vụ này do ${c.assigned_name ?? 'nhân viên khác'} phụ trách; chỉ người đó thao tác được.` }
   if (c.status === 'NEED_EVIDENCE') return { open: ['resume', 'close'], why: 'Đang chờ người mua bổ sung bằng chứng. Muốn kết luận ngay, chọn "Tiếp tục xử lý" trước.' }
   if (c.status === 'AWAITING_SELLER') return { open: ['resume', 'close'], why: 'Đang chờ cửa hàng trả lời. Muốn kết luận ngay, chọn "Tiếp tục xử lý" trước.' }
@@ -91,7 +96,7 @@ export function buyerNext(c: Shared): string {
 
 const EVENTS: Record<string, string> = {
   'COMPLAINT SUBMIT': 'Gửi khiếu nại', 'COMPLAINT EVIDENCE_ADD': 'Bổ sung bằng chứng', 'COMPLAINT WITHDRAW': 'Rút khiếu nại',
-  'COMPLAINT EXPLAIN': 'Cửa hàng trả lời', 'COMPLAINT CLAIM': 'Nhận xử lý', 'COMPLAINT REQUEST_EVIDENCE': 'Yêu cầu bổ sung bằng chứng',
+  'COMPLAINT EXPLAIN': 'Cửa hàng trả lời', 'COMPLAINT CLAIM': 'Nhận xử lý', 'COMPLAINT TAKE_OVER': 'Nhận thay', 'COMPLAINT REQUEST_EVIDENCE': 'Yêu cầu bổ sung bằng chứng',
   'COMPLAINT ASK_SELLER': 'Hỏi cửa hàng', 'COMPLAINT ESCALATE': 'Chuyển cấp', 'COMPLAINT RESUME': 'Tiếp tục xử lý',
   'COMPLAINT RESOLVE': 'Kết luận', 'COMPLAINT CLOSE': 'Đóng khiếu nại', 'REFUND OPEN': 'Đề xuất hoàn tiền', 'REFUND APPROVE': 'Duyệt hoàn tiền',
   'REFUND ESCALATE': 'Chuyển quản trị viên quyết định', 'REFUND REJECT': 'Từ chối hoàn tiền', 'REFUND RETRY': 'Chuyển tiền lại',

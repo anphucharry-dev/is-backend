@@ -204,3 +204,42 @@ def test_the_grant_command_asks_adds_once_and_keeps_a_changed_limit(session, old
     assert grant_moderator_complaints(ask=lambda _: name) == 0
     assert _grants(old_grants)["REFUND_APPROVE"] == Decimal(200000) and "Không có gì mới" in capsys.readouterr().out
     assert len(list(session.scalars(select(AuditLog).where(AuditLog.entity_name == "ROLE_PERMISSION")))) == 2
+
+
+# --- 2026-12-24, open-issues #99 -------------------------------------------------------------------------------
+
+def test_files_of_the_shops_answer_are_hidden_from_the_buyer(demo_client, session, fake_ocr):
+    c = filed(demo_client, session, fake_ocr)
+    shop = demo_client.post(f"/sellers/me/complaints/{c['cid']}/explanation", headers=c["h1"], files=[("files", ("b.png", b"\x89PNG-shop", "image/png"))],
+                            data={"explanation": "Hàng nguyên vẹn khi giao đi", "agrees": "false"}).json()
+    mine = next(e["evidence_id"] for e in shop["evidence"] if e["submitted_by"] == "SELLER")
+    get = lambda h: demo_client.get(f"/complaint-evidence/{mine}/file", headers=h)  # noqa: E731
+    hidden = get(c["hb"])
+    assert (hidden.status_code, hidden.json()["error"]["code"]) == (404, "EVIDENCE_NOT_FOUND")
+    assert get(c["h1"]).status_code == get(c["mod"]).status_code == 200
+    for view in (demo_client.get(f"/buyers/me/complaints/{c['cid']}", headers=c["hb"]).json(),
+                 demo_client.get("/buyers/me/complaints", headers=c["hb"]).json()[0]):
+        assert [e["submitted_by"] for e in view["evidence"]] == ["BUYER"]
+    assert {e["submitted_by"] for e in staff_case(demo_client, c["mod"], c["cid"])["evidence"]} == {"BUYER", "SELLER"}
+
+
+def test_a_case_left_by_an_inactive_colleague_can_be_taken_over(demo_client, session, fake_ocr):
+    from app.models import Staff
+    c = filed(demo_client, session, fake_ocr)
+    sp, cid = support(demo_client, session), c["cid"]
+    assert claim(demo_client, sp, cid).status_code == 200
+    assert claim(demo_client, c["mod"], cid).json()["error"]["code"] == "COMPLAINT_ASSIGNED"  # still active: no
+    act(demo_client, sp, cid, "request-evidence")  # also while the case waits for somebody
+    todo = lambda: [x["complaint_id"] for x in demo_client.get("/staff/complaints?todo=true", headers=c["mod"]).json()]  # noqa: E731
+    assert todo() == [] and staff_case(demo_client, c["mod"], cid)["assigned_active"] is True
+    left = session.scalars(select(Staff).where(Staff.email == "sp@san.vn")).one()
+    left.is_active, left_id = False, left.staff_id
+    session.commit()
+    assert todo() == [cid] and staff_case(demo_client, c["mod"], cid)["assigned_active"] is False
+    assert claim(demo_client, nobody(demo_client, session), cid).status_code == 403
+    r = claim(demo_client, c["mod"], cid)
+    assert r.status_code == 200 and r.json()["assigned_to"] == r.json()["viewer"]["staff_id"] and r.json()["assigned_active"] is True
+    assert r.json()["history"][-1]["action"] == "TAKE_OVER"
+    row = session.scalars(select(AuditLog).where(AuditLog.action == "TAKE_OVER")).one()
+    assert str(left_id) in row.old_value and row.staff_id == r.json()["assigned_to"]
+    assert act(demo_client, c["mod"], cid, "resume").status_code == 200

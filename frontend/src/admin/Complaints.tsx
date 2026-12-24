@@ -9,7 +9,7 @@ import { EvidenceList } from '../components/CaseBits'
 import { LimitedText, WhyClosed } from '../components/LimitedText'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
-import { ACTION_LABEL, ACTION_TEXT, eventLabel, proposeClosed, refundStep, staffActions, type StaffAction } from '../lib/complaintView'
+import { ACTION_LABEL, ACTION_TEXT, canClaim, eventLabel, proposeClosed, refundStep, staffActions, type StaffAction } from '../lib/complaintView'
 import { day, vnd, when } from '../lib/format'
 import { LIMITS, tooShort } from '../lib/limits'
 import { complaintStatus, evidenceByStaff, issueType, paymentMethod, refundStatus, shopOrderStatus, verification } from '../lib/labels'
@@ -60,7 +60,7 @@ export function StaffComplaints() {
                   <td>{complaintStatus(c.status)}{c.status === 'RESOLVED' && <span className="muted"> · {verification(c.verification)}</span>}</td>
                   <td>{c.seller_answered ? 'Đã trả lời' : 'Chưa'}</td>
                   <td>{c.refund_status ? refundStatus(c.refund_status) : '—'}</td>
-                  <td>{name(c.assigned_to, c.assigned_name)}</td>
+                  <td>{name(c.assigned_to, c.assigned_name)}{c.assigned_active === false && <span className="muted"> (đã ngừng hoạt động)</span>}</td>
                   <td>{when(c.submitted_at)}</td>
                   <td><Link to={`/admin/khieu-nai/${c.complaint_id}`}>Xem</Link></td>
                 </tr>
@@ -106,8 +106,8 @@ function Act({ c }: { c: StaffComplaintOut }) {
     <section className="panel form" aria-label="Xử lý khiếu nại">
       <h2>Xử lý</h2>
       {why && <p className="flag flag-warn" id="act-why">{why}</p>}
-      {c.viewer.can_handle && c.assigned_to === null && !['RESOLVED', 'CLOSED'].includes(c.status) && (
-        <button type="button" className="btn btn-primary" disabled={claim.isPending} onClick={() => claim.mutate({ path: `${base}/claim` })}>Nhận xử lý</button>
+      {canClaim(c) && (
+        <button type="button" className="btn btn-primary" disabled={claim.isPending} onClick={() => claim.mutate({ path: `${base}/claim` })}>{c.assigned_to === null ? 'Nhận xử lý' : 'Nhận thay vụ này'}</button>
       )}
       {open.length > 0 && (
         <form className="form" onSubmit={(e) => { e.preventDefault(); submit() }}>
@@ -249,7 +249,7 @@ export function StaffComplaintDetail() {
               <dt>Mã đơn</dt><dd>#{c.shop_order_id} · {shopOrderStatus(c.shop_order_status)}</dd>
               <dt>Đặt lúc</dt><dd>{when(c.order.placed_at)}</dd>
               <dt>Thanh toán</dt><dd>{paymentMethod(c.order.payment_method)}</dd>
-              <dt>Phụ trách</dt><dd>{c.assigned_name ?? 'Chưa ai nhận'}</dd>
+              <dt>Phụ trách</dt><dd>{c.assigned_name ?? 'Chưa ai nhận'}{c.assigned_active === false && ' (đã ngừng hoạt động)'}</dd>
             </dl>
             <ul className="plain case-lines">
               {c.order.lines.map((l) => (

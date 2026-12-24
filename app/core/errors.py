@@ -76,6 +76,9 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "SCOPE_DECISION_REQUIRED": (422, "Cần quyết định cấp hoặc từ chối cho đúng từng danh mục nhà bán xin."),
     "NO_CATEGORY_GRANTED": (422, "Duyệt hồ sơ cần cấp ít nhất một danh mục."),
     "SCOPES_ONLY_ON_APPROVE": (422, "Chỉ cấp phạm vi danh mục khi duyệt."),
+    "SCOPE_REASON_REQUIRED": (422, "Danh mục chưa cấp cần có lý do."),
+    "DECISION_REASON_REQUIRED": (422, "Cần ghi chú gửi người bán, hoặc lý do ở ít nhất một danh mục."),
+    "CATEGORY_ALREADY_GRANTED": (422, "Danh mục đã cấp cho cửa hàng thì giữ nguyên, không từ chối ở hồ sơ mới."),
     "DOCUMENT_NOT_FOUND": (404, "Không tìm thấy giấy tờ."),
     "DOCUMENT_ALREADY_CHECKED": (409, "Giấy tờ này đã được kiểm tra."),
     "DOCUMENT_EXPIRED": (409, "Giấy tờ đã hết hạn, không thể xác nhận hợp lệ."),
@@ -103,6 +106,7 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "UNKNOWN_NOTE_FIELD": (422, "Ghi chú gắn với một ô không có trong bản khai báo."),
     # UC04 price and batch
     "BATCH_NOT_FOUND": (404, "Không tìm thấy lô hàng."),
+    "BATCH_QUANTITY_CHANGED": (409, "Tồn kho của lô vừa thay đổi (có đơn vừa giao), hãy xem lại số lượng rồi lưu."),
     "BATCH_IN_USE": (409, "Lô này đã có trong đơn hàng nên không sửa được mã lô và hạn dùng. Hãy nhập lô mới nếu cần."),
     "BATCH_CODE_TAKEN": (409, "Mã lô đã có ở sản phẩm này."),
     "QUANTITY_BELOW_RESERVED": (409, "Số lượng tồn không được thấp hơn số lượng đã giữ cho đơn hàng."),

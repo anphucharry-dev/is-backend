@@ -138,6 +138,7 @@ class StaffComplaintOut(SellerComplaintOut):
     product_id: int | None
     shop_name: str
     assigned_name: str | None
+    assigned_active: bool | None = Field(description="false: tài khoản người phụ trách đã ngừng, người khác nhận thay được; null: chưa ai nhận")
     order: CaseOrder
     history: list[CaseEvent] = Field(description="Diễn biến của khiếu nại và các khoản hoàn, cũ nhất trước")
     refunds: list[StaffRefundOut]
@@ -158,5 +159,6 @@ class StaffQueueItem(BaseModel):
     submitted_at: ApiDateTime
     shop_name: str
     assigned_name: str | None
+    assigned_active: bool | None
     seller_answered: bool
     refund_status: str | None = Field(description="Trạng thái của khoản hoàn mới nhất từ khiếu nại này")

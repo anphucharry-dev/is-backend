@@ -4,11 +4,12 @@ import { useSellerQuery, useShop, useShopBadges } from '../api/seller'
 import type { ApplicationOut, SellerDocumentOut } from '../api/types'
 import { ErrorState, Loading } from '../components/States'
 import { day, when } from '../lib/format'
-import { applicationStatus, checkStatus, decisionType, sellingStatus } from '../lib/labels'
+import { applicationStatus, categoryState, checkStatus, decisionType, sellingStatus } from '../lib/labels'
 import { ResubmitForm } from './ResubmitForm'
 
 export function Dashboard() {
   const [sending, setSending] = useState(false)
+  const [ask, setAsk] = useState<number | null>(null)
   const shop = useShop()
   const rounds = useSellerQuery<ApplicationOut[]>(['applications'], '/sellers/me/applications')
   const papers = useShopBadges().data?.papers ?? []
@@ -17,7 +18,7 @@ export function Dashboard() {
   if (shop.isError) return <ErrorState error={shop.error} retry={() => shop.refetch()} />
   const s = shop.data
   if (!s) return null
-  const grantedCategories = s.granted_categories ?? []
+  const held = s.granted_categories.map((c) => c.category_id)
   const missingDocTypes = s.missing_document_types ?? []
   const latest = [...(rounds.data ?? [])].sort((a, b) => b.round_no - a.round_no)[0]
   // Only the papers attached to this application round; product papers belong on the product pages.
@@ -39,10 +40,23 @@ export function Dashboard() {
             <dt>Nơi lấy hàng</dt><dd>{s.pickup_address}</dd>
             <dt>Pháp nhân</dt><dd>{s.legal_name ?? 'Chưa có'}</dd>
             <dt>Mã số thuế</dt><dd>{s.tax_code ?? 'Chưa có'}</dd>
-            <dt>Ngành hàng được bán</dt>
-            <dd>{grantedCategories.length ? grantedCategories.map((c) => c.category_name).join(', ') : 'Chưa được cấp ngành hàng nào'}</dd>
             <dt>Đăng ký lúc</dt><dd>{when(s.registered_at)}</dd>
           </dl>
+          <h3>Ngành hàng</h3>
+          {s.category_standing.length === 0 ? <p className="muted">Chưa xin ngành hàng nào.</p> : (
+            <ul className="plain">
+              {s.category_standing.map((c) => (
+                <li key={c.category_id} className="scope-row">
+                  <span>{c.category_name}</span>
+                  <span className={`status ${c.state === 'GRANTED' ? '' : c.state === 'PENDING' ? 'status-wait' : 'status-cancelled'}`}>{categoryState(c.state)}</span>
+                  {c.reason && <p className="err user-text scope-reason">Lý do: {c.reason}</p>}
+                  {c.can_ask_again && (
+                    <button type="button" className="linklike scope-reason" onClick={() => { setAsk(c.category_id); setSending(true) }} aria-label={`Xin lại ngành hàng ${c.category_name}`}>Xin lại</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
         <section className="panel">
           <h2>Hồ sơ đăng ký</h2>
@@ -80,14 +94,16 @@ export function Dashboard() {
             </ul>
           )}
           {canResubmit && !sending && (
-            <button type="button" className="btn btn-primary" onClick={() => setSending(true)}>Nộp hồ sơ bổ sung</button>
+            <button type="button" className="btn btn-primary" onClick={() => { setAsk(null); setSending(true) }}>Nộp hồ sơ bổ sung</button>
           )}
         </section>
       </div>
-      {canResubmit && sending && latest && (
+      {sending && latest && (
         <section className="panel" aria-labelledby="resubmit-title">
           <h2 id="resubmit-title">Hồ sơ bổ sung (vòng {latest.round_no + 1})</h2>
-          <ResubmitForm key={latest.application_id} latest={latest} onDone={() => setSending(false)} />
+          {latest.status === 'PENDING' && <p className="flag flag-warn">Vòng {latest.round_no} đang chờ duyệt. Hồ sơ mới sẽ thay cho vòng đó.</p>}
+          {held.length > 0 && <p className="muted">Ngành hàng đang được bán vẫn bán bình thường trong lúc chờ duyệt.</p>}
+          <ResubmitForm key={`${latest.application_id}-${ask}`} latest={latest} held={held} ask={ask} onDone={() => { setSending(false); setAsk(null) }} />
         </section>
       )}
       <p>

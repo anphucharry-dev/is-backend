@@ -21,7 +21,8 @@ export const useStaffMe = () => useStaffQuery<StaffMeOut>(['me'], '/staff/me')
 /** Numbers on the tabs: every minute, and after every action (main.tsx). */
 export const useStaffBadges = () => useStaffQuery<StaffBadges>(['badges'], '/staff/badges', undefined, 60_000)
 export const useApplicationQueue = (status: string) => useStaffQuery<ApplicationQueueItem[]>(['applications', status], '/staff/seller-applications', { status })
-export const useApplication = (id: number) => useStaffQuery<ApplicationDetailOut>(['application', id], `/staff/seller-applications/${id}`)
+/** Read again while the page is open: a paper may expire, another shop may be approved with the same tax code, the shop may send a new round. */
+export const useApplication = (id: number) => useStaffQuery<ApplicationDetailOut>(['application', id], `/staff/seller-applications/${id}`, undefined, 30_000)
 export const useVersionQueue = (status: string) => useStaffQuery<ReviewQueueItem[]>(['versions', status], '/staff/product-versions', { status })
 export const useVersion = (id: number) => useStaffQuery<ReviewDetailOut>(['version', id], `/staff/product-versions/${id}`)
 export const useStaffComplaints = (query: Record<string, string>) => useStaffQuery<StaffComplaintItem[]>(['complaints', query], '/staff/complaints', query)

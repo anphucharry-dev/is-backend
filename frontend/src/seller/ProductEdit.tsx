@@ -232,10 +232,11 @@ function BatchRow({ batch, onChange }: { batch: BatchOut; onChange: () => void }
   const call = useSellerApi()
   const toast = useToast()
   const [qty, setQty] = useState(String(batch.quantity_on_hand))
+  useEffect(() => setQty(String(batch.quantity_on_hand)), [batch.quantity_on_hand])  // a delivery lowers it: never save the old number
   const save = useMutation({
-    mutationFn: () => call(`/sellers/me/batches/${batch.batch_id}`, { method: 'PATCH', json: { quantity_on_hand: Number(qty) } }),
+    mutationFn: () => call(`/sellers/me/batches/${batch.batch_id}`, { method: 'PATCH', json: { quantity_on_hand: Number(qty), expected_quantity: batch.quantity_on_hand } }),
     onSuccess: () => { onChange(); toast('Đã cập nhật số lượng.') },
-    onError: (e) => toast(messageOf(e), 'error'),
+    onError: (e) => { onChange(); toast(messageOf(e), 'error') },
   })
   const [fix, setFix] = useState<{ batch_code: string; expiry_date: string } | null>(null)
   const correct = useMutation({
@@ -247,7 +248,7 @@ function BatchRow({ batch, onChange }: { batch: BatchOut; onChange: () => void }
   return (
     <li className="order-line" id={fieldAnchor(`batch:${batch.batch_id}`)} tabIndex={-1}>
       <span><b>{batch.batch_code}</b> · hạn {day(batch.expiry_date)}</span>
-      <span className="muted">giữ chỗ {batch.reserved_quantity} · bán được {batch.sellable_quantity}</span>
+      <span className="muted">tồn {batch.quantity_on_hand} · giữ chỗ {batch.reserved_quantity} · bán được {batch.sellable_quantity}</span>
       <span className={`status ${batch.is_sellable ? '' : 'status-cancelled'}`}>{batch.is_locked ? 'Đã khóa' : batch.is_expired ? 'Hết hạn' : batch.is_sellable ? 'Đang bán' : 'Không bán được'}</span>
       <span className="qty-edit">
         <label className="sr-only" htmlFor={`q-${batch.batch_id}`}>Số lượng tồn của lô {batch.batch_code}</label>

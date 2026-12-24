@@ -144,8 +144,7 @@ class History:
                 batches = self.call("GET", f"/sellers/me/products/{p['product_id']}", h)["batches"]
                 if any(date.fromisoformat(b["expiry_date"]) <= self.end.date() + timedelta(days=7) for b in batches):
                     continue  # a batch that expires during the history would make "sold after expiry" possible
-                # Orders take the batch that expires first, and delivery does not lower quantity_on_hand (open-issues #97):
-                # staying within that batch keeps "sold" at or below what the shop entered.
+                # Orders take the batch that expires first; staying within it keeps every product on sale to the last day.
                 soonest = min((b for b in batches if b["is_sellable"]), key=lambda b: b["expiry_date"])
                 goods.append({"id": p["product_id"], "left": soonest["available_quantity"], "weight": self.rnd.uniform(0.3, 3) ** 2})
             if goods:
@@ -322,8 +321,11 @@ def problems(session, end: datetime) -> list[str]:
         "lô hàng âm": "SELECT COUNT(*) FROM batch WHERE quantity_on_hand < 0",
         "giữ hàng vượt tồn của lô": """SELECT COUNT(*) FROM (SELECT b.batch_id, b.quantity_on_hand AS have, SUM(r.quantity) AS held FROM batch b
             JOIN stock_reservation r ON r.batch_id = b.batch_id AND r.status = 'RESERVED' GROUP BY b.batch_id, b.quantity_on_hand) t WHERE held > have""",
-        "lô bán ra nhiều hơn số đã nhập": """SELECT COUNT(*) FROM (SELECT b.batch_id, b.quantity_on_hand AS have, SUM(r.quantity) AS sold FROM batch b
-            JOIN stock_reservation r ON r.batch_id = b.batch_id AND r.status <> 'RELEASED' GROUP BY b.batch_id, b.quantity_on_hand) t WHERE sold > have""",
+        # the number of the BATCH / CREATE audit row; batches the shop recounted by hand have no such simple sum
+        "lô có tồn khác số đã nhập trừ số đã giao": """SELECT COUNT(*) FROM batch b JOIN audit_log a ON a.entity_name = 'BATCH' AND a.action = 'CREATE'
+            AND a.entity_id = CAST(b.batch_id AS CHAR) WHERE b.quantity_on_hand <> CAST(JSON_EXTRACT(a.new_value, '$.quantity_on_hand') AS SIGNED)
+            - (SELECT COALESCE(SUM(r.quantity), 0) FROM stock_reservation r WHERE r.batch_id = b.batch_id AND r.status = 'FULFILLED')
+            AND NOT EXISTS (SELECT 1 FROM audit_log u WHERE u.entity_name = 'BATCH' AND u.action IN ('UPDATE', 'CORRECT_STOCK') AND u.entity_id = a.entity_id)""",
         "bán lô đã hết hạn lúc đặt": """SELECT COUNT(*) FROM stock_reservation r JOIN batch b ON b.batch_id = r.batch_id
             JOIN order_line l ON l.line_id = r.line_id JOIN shop_order so ON so.shop_order_id = l.shop_order_id
             JOIN orders o ON o.order_id = so.order_id WHERE b.expiry_date < DATE(o.placed_at)""",

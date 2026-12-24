@@ -53,11 +53,12 @@ export function splitDocErrors(err: unknown, chosen: ChosenDoc[], needed: Docume
 }
 
 /** Business details, categories and papers of one application round: the sign-up page and "Nộp hồ sơ bổ sung" share them. */
-export function ApplicationFields({ f, set, fieldErrors, cats, toggle, needed, docs, setDoc, docErrors, docNote }: {
+export function ApplicationFields({ f, set, fieldErrors, cats, held = [], toggle, needed, docs, setDoc, docErrors, docNote }: {
   f: Business
   set: (k: keyof Business) => (e: { target: { value: string } }) => void
   fieldErrors: Record<string, string>
   cats: number[]
+  held?: number[]
   toggle: (id: number) => void
   needed: DocumentTypeOut[]
   docs: Record<number, Doc>
@@ -100,7 +101,7 @@ export function ApplicationFields({ f, set, fieldErrors, cats, toggle, needed, d
           <div className="chips-row">
             {(categories.data ?? []).map((c) => (
               <label key={c.category_id} className="check">
-                <input type="checkbox" checked={cats.includes(c.category_id)} onChange={() => toggle(c.category_id)} /> {c.category_name}
+                <input type="checkbox" checked={cats.includes(c.category_id)} disabled={held.includes(c.category_id)} onChange={() => toggle(c.category_id)} /> {c.category_name}{held.includes(c.category_id) && <span className="muted"> (đang được bán)</span>}
               </label>
             ))}
           </div>

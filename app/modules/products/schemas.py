@@ -117,6 +117,8 @@ class BatchPatchIn(_Strict):
     batch_code: text(50) | None = None
     quantity_on_hand: Quantity | None = None
     expiry_date: date | None = None
+    expected_quantity: Quantity | None = Field(None, description="Số tồn mà trang đang hiển thị. Khác số tồn hiện tại (có đơn vừa giao) "
+                                                                 "thì trả 409 BATCH_QUANTITY_CHANGED thay vì ghi đè")
 
 
 NOTE_LENGTH, MAX_NOTES = 300, 30  # together at most 54 KB of JSON, inside the 64 KB of AUDIT_LOG.new_value

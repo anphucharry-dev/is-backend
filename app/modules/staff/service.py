@@ -1,12 +1,14 @@
 """UC01 moderator side (AD06): work queue, document check, decision on the current round."""
 
-from pydantic import BaseModel
-from sqlalchemy import func, select
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core import clock
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import (
+    Category,
     Document,
     DocumentType,
     Seller,
@@ -21,7 +23,7 @@ from app.models.enums import (
     SellerDecisionType,
     SellingStatus,
 )
-from app.modules.sellers import rules, schemas
+from app.modules.sellers import decision_text, rules, schemas
 from app.modules.sellers import service as seller_service
 from app.shared.audit import Actor, record
 from app.shared.notify import notify
@@ -53,8 +55,15 @@ class SellerSummary(BaseModel):
     selling_status: str
 
 
+class TaxCodeOwner(BaseModel):
+    seller_id: int
+    shop_name: str
+
+
 class ApplicationDetail(schemas.ApplicationOut):
     seller: SellerSummary
+    held_categories: list[schemas.CategoryRef] = Field(description="Danh mục cửa hàng đang được bán; duyệt hồ sơ này không lấy lại")
+    tax_code_owner: TaxCodeOwner | None = Field(description="Cửa hàng khác đã được duyệt với cùng mã số thuế: không duyệt được hồ sơ này")
     representative_id_no: str
     documents: list[schemas.DocumentOut]
     missing_document_types: list[schemas.DocTypeRef]
@@ -84,10 +93,14 @@ def detail(session: Session, actor: Actor, application_id: int) -> ApplicationDe
     seller = session.get(Seller, application.seller_id)
     missing = rules.missing_for_approval(session, seller.seller_id, application.business_type, clock.today())
     base = seller_service.application_out(session, application)
+    owner = rules.tax_code_owner(session, application.tax_code, seller.seller_id)
     return ApplicationDetail(
         **base.model_dump(),
         seller=SellerSummary(seller_id=seller.seller_id, shop_name=seller.shop_name, email=seller.email, phone=seller.phone,
                              selling_status=seller.selling_status),
+        held_categories=[schemas.CategoryRef(category_id=c.category_id, category_name=c.category_name)
+                         for c in rules.granted_categories(session, seller.seller_id)],
+        tax_code_owner=TaxCodeOwner(seller_id=owner.seller_id, shop_name=owner.shop_name) if owner else None,
         representative_id_no=application.representative_id_no,
         documents=seller_service.documents_out(session, seller.seller_id),
         missing_document_types=[schemas.DocTypeRef(doc_type_id=t.doc_type_id, type_name=t.type_name) for t in missing],
@@ -125,15 +138,34 @@ def check_document(session: Session, actor: Actor, document_id: int, data: schem
         verify_source=document.verify_source, check_reason=data.reason if data.result == "INVALID" else None)
 
 
-def _validate_scopes(session: Session, application_id: int, decisions: list[schemas.ScopeDecisionIn] | None) -> dict[int, str]:
-    requested = set(session.scalars(select(SellerScope.category_id).where(SellerScope.application_id == application_id)))
-    given = {s.category_id: s.status for s in decisions or []}
-    if set(given) != requested:
-        raise Invalid("SCOPE_DECISION_REQUIRED", "Cần quyết định cấp hoặc từ chối cho đúng từng danh mục nhà bán xin.",
-                      {"requested": sorted(requested), "given": sorted(given)})
-    if ScopeStatus.GRANTED.value not in given.values():
-        raise Invalid("NO_CATEGORY_GRANTED", "Duyệt hồ sơ cần cấp ít nhất một danh mục; nếu không, hãy từ chối hoặc yêu cầu bổ sung.")
+def _validate_scopes(requested: set[int], held: set[int], data: schemas.DecisionIn) -> dict[int, schemas.ScopeDecisionIn]:
+    """The moderator's choice per category, checked. `held` are the categories the shop already sells in: a new round never
+    takes them back, so they need no choice and cannot be refused here (a measure or a suspension does that)."""
+    given = {s.category_id: s for s in data.scopes or []}
+    refused = [c for c, s in given.items() if s.status == ScopeStatus.REFUSED.value]
+    if data.decision == "APPROVE":
+        if not requested - held <= set(given) <= requested:
+            raise Invalid("SCOPE_DECISION_REQUIRED", "Cần quyết định cấp hoặc từ chối cho đúng từng danh mục nhà bán xin.",
+                          {"requested": sorted(requested - held), "given": sorted(given)})
+        if len(refused) == len(given) and not held:
+            raise Invalid("NO_CATEGORY_GRANTED", "Duyệt hồ sơ cần cấp ít nhất một danh mục; nếu không, hãy từ chối hoặc yêu cầu bổ sung.")
+    elif len(refused) != len(given):
+        raise Invalid("SCOPES_ONLY_ON_APPROVE", "Chỉ cấp phạm vi danh mục khi duyệt.")
+    elif not set(given) <= requested:
+        raise Invalid("SCOPE_DECISION_REQUIRED", "Danh mục không có trong hồ sơ này.", {"requested": sorted(requested), "given": sorted(given)})
+    if set(refused) & held:
+        raise Invalid("CATEGORY_ALREADY_GRANTED", "Danh mục đã cấp cho cửa hàng thì giữ nguyên, không từ chối ở hồ sơ mới.",
+                      {"category_ids": sorted(set(refused) & held)})
+    silent = sorted(c for c in refused if given[c].reason is None)
+    if silent:
+        raise Invalid("SCOPE_REASON_REQUIRED", "Danh mục chưa cấp cần có lý do.", {"category_ids": silent})
+    if data.decision != "APPROVE" and data.reason is None and not refused:
+        raise Invalid("DECISION_REASON_REQUIRED", "Cần ghi chú gửi người bán, hoặc lý do ở ít nhất một danh mục.")
     return given
+
+
+def _tax_code_taken() -> Conflict:
+    return Conflict("TAX_CODE_TAKEN", "Mã số thuế đã thuộc về một nhà bán khác.")
 
 
 def decide_application(session: Session, actor: Actor, application_id: int, data: schemas.DecisionIn) -> schemas.ApplicationOut:
@@ -148,25 +180,31 @@ def decide_application(session: Session, actor: Actor, application_id: int, data
     if application.status != ApplicationStatus.PENDING.value:
         raise Conflict("APPLICATION_NOT_PENDING", "Hồ sơ này không còn chờ xét; hãy mở vòng hồ sơ hiện tại.",
                        {"status": application.status})
-    if data.decision != "APPROVE" and data.scopes:
-        raise Invalid("SCOPES_ONLY_ON_APPROVE", "Chỉ cấp phạm vi danh mục khi duyệt.")
+    scopes = {s.category_id: s for s in session.scalars(select(SellerScope).where(SellerScope.application_id == application_id))}
+    held = {c.category_id for c in rules.granted_categories(session, seller_id)}
+    given = _validate_scopes(set(scopes), held, data)
+    names = dict(session.execute(select(Category.category_id, Category.category_name).where(Category.category_id.in_(set(scopes) | held))).all())
+    label = lambda ids: [names[c] for c in sorted(ids)]  # noqa: E731
+    refused = {c for c, s in given.items() if s.status == ScopeStatus.REFUSED.value}
+    reason = data.reason or decision_text.sentence(data.decision, label(set(given) - refused - held), label(refused), label(held))
 
     today = clock.today()
     valid_until = None
     old_status = seller.selling_status
     if data.decision == "APPROVE":
-        scope_result = _validate_scopes(session, application_id, data.scopes)
         missing = rules.missing_for_approval(session, seller_id, application.business_type, today)
         if missing:
             raise Conflict("MISSING_MANDATORY_DOCUMENTS", "Chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.",
                            [{"doc_type_id": t.doc_type_id, "type_name": t.type_name} for t in missing])
-        taken = session.scalar(select(func.count()).select_from(Seller).where(
-            Seller.tax_code == application.tax_code, Seller.seller_id != seller_id))
-        if taken:
-            raise Conflict("TAX_CODE_TAKEN", "Mã số thuế đã thuộc về một nhà bán khác.")
+        if rules.tax_code_owner(session, application.tax_code, seller_id) is not None:
+            raise _tax_code_taken()
         valid_until = rules.valid_until(session, seller_id, application.business_type, today)
-        for scope in session.scalars(select(SellerScope).where(SellerScope.application_id == application_id)):
-            scope.scope_status = scope_result[scope.category_id]
+        # The current scope is the GRANTED rows of the latest approved round, so what the shop already holds is granted in this
+        # round too, also when the shop did not name it: asking for one more category never takes another one away.
+        for category_id in held - set(scopes):
+            session.add(SellerScope(application_id=application_id, category_id=category_id, scope_status=ScopeStatus.GRANTED.value))
+        for category_id, scope in scopes.items():
+            scope.scope_status = ScopeStatus.REFUSED.value if category_id in refused else ScopeStatus.GRANTED.value
         old_profile = {"legal_name": seller.legal_name, "tax_code": seller.tax_code, "business_type": seller.business_type,
                        "representative_name": seller.representative_name}
         seller.legal_name = application.legal_name
@@ -175,8 +213,12 @@ def decide_application(session: Session, actor: Actor, application_id: int, data
         seller.representative_name = application.representative_name
         if seller.selling_status in (SellingStatus.PENDING.value, SellingStatus.REJECTED.value):
             seller.selling_status = SellingStatus.ACTIVE.value
+        try:
+            session.flush()
+        except IntegrityError as exc:  # another shop with the same tax code was approved at this very moment
+            raise _tax_code_taken() from exc
         record(session, actor, "SELLER", seller_id, "PROFILE_FROM_ROUND", old=old_profile,
-               new={**{k: getattr(seller, k) for k in old_profile}, "application_id": application_id}, reason=data.reason)
+               new={**{k: getattr(seller, k) for k in old_profile}, "application_id": application_id}, reason=reason)
     elif data.decision == "REJECT":
         # A first-time applicant becomes REJECTED; an ACTIVE seller keeps selling on the old data (B2).
         if seller.selling_status == SellingStatus.PENDING.value:
@@ -184,14 +226,15 @@ def decide_application(session: Session, actor: Actor, application_id: int, data
 
     application.status = _RESULT_STATUS[data.decision].value
     session.add(SellerDecision(seller_id=seller_id, application_id=application_id, staff_id=actor.id,
-                               decision_type=SellerDecisionType(data.decision).value, reason=data.reason,
+                               decision_type=SellerDecisionType(data.decision).value, reason=reason,
                                valid_until=valid_until, decided_at=clock.now()))
     session.flush()
     record(session, actor, "SELLER_APPLICATION", application_id, data.decision,
-           old={"status": "PENDING"}, new={"status": application.status, "valid_until": valid_until}, reason=data.reason)
+           old={"status": "PENDING"}, new={"status": application.status, "valid_until": valid_until, "kept_category_ids": sorted(held),
+                "categories": [{"category_id": c, "status": x.status, "reason": x.reason} for c, x in sorted(given.items())]}, reason=reason)
     if seller.selling_status != old_status:
         record(session, actor, "SELLER", seller_id, "STATUS_CHANGE",
-               old={"selling_status": old_status}, new={"selling_status": seller.selling_status}, reason=data.reason)
+               old={"selling_status": old_status}, new={"selling_status": seller.selling_status}, reason=reason)
     notify("SELLER", seller_id, "SELLER_APPLICATION_DECIDED",
-           {"application_id": application_id, "decision": data.decision, "reason": data.reason})
+           {"application_id": application_id, "decision": data.decision, "reason": reason})
     return seller_service.application_out(session, application)

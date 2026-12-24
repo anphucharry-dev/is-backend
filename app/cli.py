@@ -18,7 +18,11 @@ computes VERSION_IMAGE.image_vector for the photos of approved versions (only th
 
     .venv\\Scripts\\python -m app.cli grant-moderator-complaints
 runs db/seed/04_moderator_complaints.sql on the database of DATABASE_URL: the Moderator role may handle complaints and
-approve refunds up to 500 000 đ (owner's decision 2026-12-24). Repeatable; nothing else changes."""
+approve refunds up to 500 000 đ (owner's decision 2026-12-24). Repeatable; nothing else changes.
+
+    .venv\\Scripts\\python -m app.cli correct-batch-stock [--database NAME] [--include-edited]
+lists the batches whose past deliveries were never subtracted from the stock, then corrects them after a confirmation.
+Repeatable: every delivery is subtracted once, also those made after the app started doing it itself."""
 
 import argparse
 import getpass
@@ -141,6 +145,47 @@ def grant_moderator_complaints(ask=input) -> int:
     return 0
 
 
+def correct_batch_stock(database: str | None = None, include_edited: bool = False, ask=input) -> int:
+    import os
+
+    from sqlalchemy import text
+    from sqlalchemy.engine import make_url
+
+    from app.core.config import get_settings
+    from app.core.db import reset_engine
+    from app.modules.orders import stock
+
+    if database:
+        os.environ["DATABASE_URL"] = make_url(get_settings().database_url).set(database=database).render_as_string(hide_password=False)
+        get_settings.cache_clear()
+        reset_engine()
+    with new_session() as s:
+        name = s.scalar(text("SELECT DATABASE()"))
+        found = stock.find_corrections(s, include_edited)
+        todo, skipped = [c for c in found if c.missing], [c for c in found if c.counted]
+        shops = stock.shop_names(s, [c.product_id for c in found])
+        print(f"Database '{name}': {len(todo)} lô có hàng đã giao nhưng chưa trừ khỏi tồn.")
+        for c in todo:
+            print(f"  Lô {c.batch_code} (#{c.batch_id}, {shops[c.product_id]}): tồn {c.on_hand}, đã giao chưa trừ {c.missing}, "
+                  f"đang giữ {c.reserved} -> {c.corrected}" + (f"  (đã bán vượt {c.oversold})" if c.oversold else ""))
+        if skipped:
+            print("Không đụng tới các đơn giao TRƯỚC lần cửa hàng tự nhập lại số tồn, vì số đó có thể đã trừ rồi:")
+            for c in skipped:
+                print(f"  Lô {c.batch_code} (#{c.batch_id}, {shops[c.product_id]}): tồn {c.on_hand}, đã giao trước đó {c.counted}")
+            print("  Nếu chắc chắn chưa trừ, chạy lại với --include-edited.")
+        s.rollback()  # nothing stays locked or read while the question waits
+        if not todo:
+            print("Không có gì để sửa.")
+            return 0
+        if ask(f"Gõ đúng tên database ({name}) để sửa: ").strip() != name:
+            print("Đã hủy, không thay đổi gì.")
+            return 1
+        changed = stock.apply_corrections(s, include_edited)
+        s.commit()
+    print(f"Đã sửa {len(changed)} lô, trừ {sum(c.missing for c in changed)} sản phẩm. Mỗi lô có một dòng trong nhật ký.")
+    return 0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -153,6 +198,9 @@ def main() -> None:
     sub.add_parser("run-jobs", help="Chạy các job định kỳ một lần (hủy đơn ONLINE chưa thanh toán sau 30 phút)")
     sub.add_parser("download-image-model", help="Tải mô hình tìm kiếm bằng ảnh (OpenCLIP ViT-B/32, ~350 MB) vào IMAGE_MODEL_DIR")
     sub.add_parser("grant-moderator-complaints", help="Cấp quyền xử lý khiếu nại và hoàn tiền cho Moderator (db/seed/04)")
+    st = sub.add_parser("correct-batch-stock", help="Trừ tồn cho các đơn đã giao trước khi hệ thống tự trừ (xem trước, hỏi rồi mới sửa)")
+    st.add_argument("--database", metavar="TÊN", help="database khác trên cùng máy chủ, ví dụ is_backend_history (mặc định: DATABASE_URL)")
+    st.add_argument("--include-edited", action="store_true", help="tính cả đơn giao trước lần cửa hàng tự nhập lại số tồn")
     rv = sub.add_parser("rebuild-image-vectors", help="Tính lại image_vector cho ảnh của các phiên bản đã duyệt")
     rv.add_argument("--all", action="store_true", help="tính lại cả những ảnh đã có vector")
     args = parser.parse_args()
@@ -164,6 +212,8 @@ def main() -> None:
         return
     if args.cmd == "grant-moderator-complaints":
         sys.exit(grant_moderator_complaints())
+    if args.cmd == "correct-batch-stock":
+        sys.exit(correct_batch_stock(args.database, args.include_edited))
     if args.cmd == "export-openapi":
         print(f"Đã ghi {export_openapi(args.out)}")
     elif args.cmd == "run-jobs":

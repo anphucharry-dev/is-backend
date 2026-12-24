@@ -2527,7 +2527,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `SCOPE_DECISION_REQUIRED`: Cần quyết định cấp hoặc từ chối cho đúng từng danh mục nhà bán xin.\n- `NO_CATEGORY_GRANTED`: Duyệt hồ sơ cần cấp ít nhất một danh mục.\n- `SCOPES_ONLY_ON_APPROVE`: Chỉ cấp phạm vi danh mục khi duyệt.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `SCOPE_DECISION_REQUIRED`: Cần quyết định cấp hoặc từ chối cho đúng từng danh mục nhà bán xin.\n- `NO_CATEGORY_GRANTED`: Duyệt hồ sơ cần cấp ít nhất một danh mục.\n- `SCOPES_ONLY_ON_APPROVE`: Chỉ cấp phạm vi danh mục khi duyệt.\n- `SCOPE_REASON_REQUIRED`: Danh mục chưa cấp cần có lý do.\n- `DECISION_REASON_REQUIRED`: Cần ghi chú gửi người bán, hoặc lý do ở ít nhất một danh mục.\n- `CATEGORY_ALREADY_GRANTED`: Danh mục đã cấp cho cửa hàng thì giữ nguyên, không từ chối ở hồ sơ mới.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "examples": {
@@ -2555,6 +2555,33 @@
                       "error": {
                         "code": "SCOPES_ONLY_ON_APPROVE",
                         "message": "Chỉ cấp phạm vi danh mục khi duyệt."
+                      }
+                    }
+                  },
+                  "SCOPE_REASON_REQUIRED": {
+                    "summary": "Danh mục chưa cấp cần có lý do.",
+                    "value": {
+                      "error": {
+                        "code": "SCOPE_REASON_REQUIRED",
+                        "message": "Danh mục chưa cấp cần có lý do."
+                      }
+                    }
+                  },
+                  "DECISION_REASON_REQUIRED": {
+                    "summary": "Cần ghi chú gửi người bán, hoặc lý do ở ít nhất một danh mục.",
+                    "value": {
+                      "error": {
+                        "code": "DECISION_REASON_REQUIRED",
+                        "message": "Cần ghi chú gửi người bán, hoặc lý do ở ít nhất một danh mục."
+                      }
+                    }
+                  },
+                  "CATEGORY_ALREADY_GRANTED": {
+                    "summary": "Danh mục đã cấp cho cửa hàng thì giữ nguyên, không từ chối ở hồ sơ mới.",
+                    "value": {
+                      "error": {
+                        "code": "CATEGORY_ALREADY_GRANTED",
+                        "message": "Danh mục đã cấp cho cửa hàng thì giữ nguyên, không từ chối ở hồ sơ mới."
                       }
                     }
                   },
@@ -5822,7 +5849,7 @@
             }
           },
           "409": {
-            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `BATCH_IN_USE`: Lô này đã có trong đơn hàng nên không sửa được mã lô và hạn dùng. Hãy nhập lô mới nếu cần.\n- `BATCH_CODE_TAKEN`: Mã lô đã có ở sản phẩm này.\n- `QUANTITY_BELOW_RESERVED`: Số lượng tồn không được thấp hơn số lượng đã giữ cho đơn hàng.",
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `BATCH_IN_USE`: Lô này đã có trong đơn hàng nên không sửa được mã lô và hạn dùng. Hãy nhập lô mới nếu cần.\n- `BATCH_CODE_TAKEN`: Mã lô đã có ở sản phẩm này.\n- `QUANTITY_BELOW_RESERVED`: Số lượng tồn không được thấp hơn số lượng đã giữ cho đơn hàng.\n- `BATCH_QUANTITY_CHANGED`: Tồn kho của lô vừa thay đổi (có đơn vừa giao), hãy xem lại số lượng rồi lưu.",
             "content": {
               "application/json": {
                 "examples": {
@@ -5850,6 +5877,15 @@
                       "error": {
                         "code": "QUANTITY_BELOW_RESERVED",
                         "message": "Số lượng tồn không được thấp hơn số lượng đã giữ cho đơn hàng."
+                      }
+                    }
+                  },
+                  "BATCH_QUANTITY_CHANGED": {
+                    "summary": "Tồn kho của lô vừa thay đổi (có đơn vừa giao), hãy xem lại số lượng rồi lưu.",
+                    "value": {
+                      "error": {
+                        "code": "BATCH_QUANTITY_CHANGED",
+                        "message": "Tồn kho của lô vừa thay đổi (có đơn vừa giao), hãy xem lại số lượng rồi lưu."
                       }
                     }
                   }
@@ -11995,7 +12031,7 @@
           "complaints (UC09) support"
         ],
         "summary": "Claim",
-        "description": "Nhận xử lý khiếu nại chưa có người phụ trách. Các thao tác khác chỉ người phụ trách mới làm được.",
+        "description": "Nhận xử lý khiếu nại chưa có người phụ trách, hoặc nhận thay khi tài khoản người phụ trách đã ngừng hoạt động (ghi nhật ký). Các thao tác khác chỉ người phụ trách mới làm được.",
         "operationId": "claim_staff_complaints__complaint_id__claim_post",
         "security": [
           {
@@ -22056,6 +22092,25 @@
           "seller": {
             "$ref": "#/components/schemas/SellerSummary"
           },
+          "held_categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryRef"
+            },
+            "type": "array",
+            "title": "Held Categories",
+            "description": "Danh mục cửa hàng đang được bán; duyệt hồ sơ này không lấy lại"
+          },
+          "tax_code_owner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaxCodeOwner"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cửa hàng khác đã được duyệt với cùng mã số thuế: không duyệt được hồ sơ này"
+          },
           "representative_id_no": {
             "type": "string",
             "title": "Representative Id No"
@@ -22097,6 +22152,8 @@
           "scopes",
           "decisions",
           "seller",
+          "held_categories",
+          "tax_code_owner",
           "representative_id_no",
           "documents",
           "missing_document_types",
@@ -22799,6 +22856,20 @@
               }
             ],
             "title": "Expiry Date"
+          },
+          "expected_quantity": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Quantity",
+            "description": "Số tồn mà trang đang hiển thị. Khác số tồn hiện tại (có đơn vừa giao) thì trả 409 BATCH_QUANTITY_CHANGED thay vì ghi đè"
           }
         },
         "additionalProperties": false,
@@ -24391,6 +24462,56 @@
         ],
         "title": "CategoryRef"
       },
+      "CategoryStanding": {
+        "properties": {
+          "category_id": {
+            "type": "integer",
+            "title": "Category Id"
+          },
+          "category_name": {
+            "type": "string",
+            "title": "Category Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "GRANTED",
+              "PENDING",
+              "REFUSED",
+              "NEED_MORE",
+              "REJECTED",
+              "NOT_HELD"
+            ],
+            "title": "State",
+            "description": "GRANTED đang được bán, PENDING đang xét, REFUSED chưa cấp, NEED_MORE hồ sơ cần bổ sung, REJECTED hồ sơ bị từ chối, NOT_HELD từng được cấp, không còn trong phạm vi hiện tại"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "can_ask_again": {
+            "type": "boolean",
+            "title": "Can Ask Again"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category_id",
+          "category_name",
+          "state",
+          "reason",
+          "can_ask_again"
+        ],
+        "title": "CategoryStanding",
+        "description": "Where one category the shop ever asked for stands now."
+      },
       "CloseIn": {
         "properties": {
           "reason": {
@@ -24419,10 +24540,18 @@
             "title": "Decision"
           },
           "reason": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 3,
-            "title": "Reason"
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Ghi chú chung. Để trống được khi duyệt, hoặc khi có lý do ở ít nhất một danh mục; máy chủ khi đó ghi câu tóm tắt quyết định"
           },
           "scopes": {
             "anyOf": [
@@ -24436,13 +24565,13 @@
                 "type": "null"
               }
             ],
-            "title": "Scopes"
+            "title": "Scopes",
+            "description": "Khi duyệt: mọi danh mục đang xin (danh mục đã cấp từ trước thì không cần). Khi yêu cầu bổ sung hoặc từ chối: chỉ các danh mục REFUSED có lý do"
           }
         },
         "type": "object",
         "required": [
-          "decision",
-          "reason"
+          "decision"
         ],
         "title": "DecisionIn"
       },
@@ -27756,6 +27885,20 @@
               "REFUSED"
             ],
             "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Bắt buộc khi REFUSED; người bán đọc được"
           }
         },
         "type": "object",
@@ -27778,6 +27921,18 @@
           "scope_status": {
             "type": "string",
             "title": "Scope Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Lý do kiểm duyệt viên ghi cho danh mục này (đọc từ nhật ký)"
           }
         },
         "type": "object",
@@ -28084,6 +28239,13 @@
             "type": "array",
             "title": "Granted Categories"
           },
+          "category_standing": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryStanding"
+            },
+            "type": "array",
+            "title": "Category Standing"
+          },
           "missing_document_types": {
             "items": {
               "$ref": "#/components/schemas/DocTypeRef"
@@ -28106,6 +28268,7 @@
           "selling_status",
           "registered_at",
           "granted_categories",
+          "category_standing",
           "missing_document_types"
         ],
         "title": "SellerMeOut"
@@ -29223,6 +29386,18 @@
             ],
             "title": "Assigned Name"
           },
+          "assigned_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Active",
+            "description": "false: tài khoản người phụ trách đã ngừng, người khác nhận thay được; null: chưa ai nhận"
+          },
           "order": {
             "$ref": "#/components/schemas/CaseOrder"
           },
@@ -29274,6 +29449,7 @@
           "product_id",
           "shop_name",
           "assigned_name",
+          "assigned_active",
           "order",
           "history",
           "collected",
@@ -29520,6 +29696,17 @@
             ],
             "title": "Assigned Name"
           },
+          "assigned_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Active"
+          },
           "seller_answered": {
             "type": "boolean",
             "title": "Seller Answered"
@@ -29550,6 +29737,7 @@
           "submitted_at",
           "shop_name",
           "assigned_name",
+          "assigned_active",
           "seller_answered",
           "refund_status"
         ],
@@ -29700,6 +29888,24 @@
           "missing_document_types"
         ],
         "title": "SubmissionOut"
+      },
+      "TaxCodeOwner": {
+        "properties": {
+          "seller_id": {
+            "type": "integer",
+            "title": "Seller Id"
+          },
+          "shop_name": {
+            "type": "string",
+            "title": "Shop Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seller_id",
+          "shop_name"
+        ],
+        "title": "TaxCodeOwner"
       },
       "TokenOut": {
         "properties": {

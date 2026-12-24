@@ -214,7 +214,8 @@ def create_batch(product_id: int, body: schemas.BatchCreateIn, seller: Seller = 
 
 
 @seller_router.patch("/batches/{batch_id}", response_model=schemas.BatchOut,
-                     responses=error_responses(*_WRITE, "BATCH_NOT_FOUND", "BATCH_IN_USE", "BATCH_CODE_TAKEN", "QUANTITY_BELOW_RESERVED", VALIDATION))
+                     responses=error_responses(*_WRITE, "BATCH_NOT_FOUND", "BATCH_IN_USE", "BATCH_CODE_TAKEN", "QUANTITY_BELOW_RESERVED",
+                                               "BATCH_QUANTITY_CHANGED", VALIDATION))
 def update_batch(batch_id: int, body: schemas.BatchPatchIn, seller: Seller = Depends(current_seller), session: Session = _S):
     """Sửa số lượng tồn; mã lô và hạn dùng chỉ sửa được khi chưa có giữ hàng hay đơn hàng nào dùng lô này."""
     return service.update_batch(session, seller, batch_id, body)

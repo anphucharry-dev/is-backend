@@ -43,7 +43,8 @@ def detail(application_id: int, staff: Staff = Depends(current_staff), session: 
 @router.post("/seller-applications/{application_id}/decision", response_model=schemas.ApplicationOut,
              responses=error_responses(*AUTH_STAFF, "PERMISSION_DENIED", "APPLICATION_NOT_FOUND", "APPLICATION_NOT_PENDING",
                                        "MISSING_MANDATORY_DOCUMENTS", "TAX_CODE_TAKEN", "SCOPE_DECISION_REQUIRED",
-                                       "NO_CATEGORY_GRANTED", "SCOPES_ONLY_ON_APPROVE", VALIDATION))
+                                       "NO_CATEGORY_GRANTED", "SCOPES_ONLY_ON_APPROVE", "SCOPE_REASON_REQUIRED",
+                                       "DECISION_REASON_REQUIRED", "CATEGORY_ALREADY_GRANTED", VALIDATION))
 def decide(application_id: int, body: schemas.DecisionIn, staff: Staff = Depends(current_staff),
            session: Session = Depends(get_session, scope="function")):
     return service.decide_application(session, Actor.staff(staff.staff_id), application_id, body)

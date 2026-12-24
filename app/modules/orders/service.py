@@ -322,8 +322,8 @@ def place_order(session: Session, buyer_id: int, data: schemas.OrderIn) -> tuple
         raise Conflict("QUOTE_REQUIRED", "Cần lấy lại phí giao hàng cho giỏ hàng và địa chỉ này.", details=missing)
 
     product_ids = [i.product_id for i in items]
-    batches = list(session.scalars(select(Batch).where(Batch.product_id.in_(product_ids))
-                                   .order_by(Batch.batch_id).with_for_update()))  # 2nd lock: batches by batch_id
+    batches = rules.lock_batches(session, list(session.scalars(  # 2nd lock: batches by batch_id, read again after the lock
+        select(Batch.batch_id).where(Batch.product_id.in_(product_ids)))))
     reserved = rules.reserved_quantities(session, [b.batch_id for b in batches])
     plans, short = {}, []
     for item in items:

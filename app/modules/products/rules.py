@@ -46,6 +46,25 @@ def reserved_quantities(session: Session, batch_ids: list[int]) -> dict[int, int
     return {b: int(q) for b, q in rows}
 
 
+def lock_batches(session: Session, batch_ids: list[int]) -> list[Batch]:
+    """The BATCH rows locked in ascending batch_id and read again after the lock. Checkout, delivery, the shop's own edit
+    and the stock correction all lock batches here: one order everywhere, and never a quantity read before the wait."""
+    if not batch_ids:
+        return []
+    return list(session.scalars(select(Batch).where(Batch.batch_id.in_(batch_ids)).order_by(Batch.batch_id).with_for_update()
+                                .execution_options(populate_existing=True)))
+
+
+def batches_with_reserved(session: Session, product_id: int) -> list[tuple[Batch, int]]:
+    """Every batch of the product with its RESERVED quantity, in one statement: read apart, a delivery committed in between
+    would show the goods as neither reserved nor gone, and the available quantity would jump up."""
+    held = (select(func.coalesce(func.sum(StockReservation.quantity), 0))
+            .where(StockReservation.batch_id == Batch.batch_id, StockReservation.status == ReservationStatus.RESERVED.value)
+            .correlate(Batch).scalar_subquery())
+    return [(b, int(r)) for b, r in session.execute(select(Batch, held).where(Batch.product_id == product_id).order_by(Batch.batch_id)
+                                                    .execution_options(populate_existing=True))]
+
+
 def is_expired(batch: Batch, today: date) -> bool:
     return batch.expiry_date < today
 
@@ -73,9 +92,7 @@ def correction_blocks(session: Session, batch_ids: list[int]) -> dict[int, str]:
 
 
 def sellable_quantity(session: Session, product_id: int, today: date) -> int:
-    batches = session.scalars(select(Batch).where(Batch.product_id == product_id)).all()
-    reserved = reserved_quantities(session, [b.batch_id for b in batches])
-    return sum(available(b, reserved.get(b.batch_id, 0)) for b in batches if is_sellable(b, reserved.get(b.batch_id, 0), today))
+    return sum(available(b, r) for b, r in batches_with_reserved(session, product_id) if is_sellable(b, r, today))
 
 
 # --- versions --------------------------------------------------------------------------------

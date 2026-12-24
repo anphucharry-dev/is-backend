@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { buyerNext, proposeClosed, refundStep, sellerNext, staffActions } from './complaintView'
+import { buyerNext, canClaim, proposeClosed, refundStep, sellerNext, staffActions } from './complaintView'
 
 const viewer = { staff_id: 7, can_handle: true, can_decide_refund: true, refund_limit: 500000, can_settle_payout: false }
-const base = { status: 'OPEN', assigned_to: 7, assigned_name: 'Mai', seller_explanation: null as string | null, viewer, refund_available: 50000, collected: 50000 }
+const base = { status: 'OPEN', assigned_to: 7, assigned_name: 'Mai', assigned_active: true as boolean | null, seller_explanation: null as string | null, viewer, refund_available: 50000, collected: 50000 }
 
 describe('staffActions', () => {
   it('opens every step of an open case, and not the second question to the shop', () => {
@@ -16,6 +16,11 @@ describe('staffActions', () => {
     expect(staffActions({ ...base, assigned_to: 9 }).why).toContain('Mai')
     expect(staffActions({ ...base, status: 'RESOLVED' }).open).toEqual([])
     expect(staffActions({ ...base, viewer: { ...viewer, can_handle: false } }).why).toContain('hoàn tiền')
+  })
+  it('lets a colleague take over a case only when the account of its assignee is inactive', () => {
+    const left = { ...base, assigned_to: 9, assigned_active: false }
+    expect([canClaim(left), canClaim({ ...left, assigned_active: true }), canClaim({ ...left, status: 'RESOLVED' }), canClaim({ ...left, viewer: { ...viewer, can_handle: false } })]).toEqual([true, false, false, false])
+    expect(staffActions(left)).toEqual({ open: [], why: 'Tài khoản của Mai đã ngừng hoạt động. Bạn có thể nhận thay vụ này.' })
   })
   it('offers only to go on or to close while waiting', () => {
     for (const status of ['NEED_EVIDENCE', 'AWAITING_SELLER']) expect(staffActions({ ...base, status }).open).toEqual(['resume', 'close'])

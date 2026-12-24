@@ -58,7 +58,7 @@ def test_shop_signup_request_more_resubmit_check_approve(client, session):
     r = client.post(url, headers=staff, json={"decision": "APPROVE", "reason": "Thử"})
     assert r.status_code == 422 and r.json()["error"]["code"] == "SCOPE_DECISION_REQUIRED"
     r = client.post(url, headers=staff, json={"decision": "APPROVE", "reason": "Thử", "scopes": [
-        {"category_id": 1, "status": "GRANTED"}, {"category_id": 6, "status": "REFUSED"}]})
+        {"category_id": 1, "status": "GRANTED"}, {"category_id": 6, "status": "REFUSED", "reason": "Chưa có phiếu kiểm nghiệm"}]})
     assert r.status_code == 409 and r.json()["error"]["code"] == "MISSING_MANDATORY_DOCUMENTS"
     assert [d["doc_type_id"] for d in r.json()["error"]["details"]] == [1]
 
@@ -95,13 +95,13 @@ def test_shop_signup_request_more_resubmit_check_approve(client, session):
     assert r.status_code == 200 and r.json()["check_status"] == "VALID"
     r = client.post(f"/staff/seller-applications/{application_id}/decision", headers=staff, json={
         "decision": "APPROVE", "reason": "Hồ sơ đầy đủ.",
-        "scopes": [{"category_id": 1, "status": "GRANTED"}, {"category_id": 6, "status": "REFUSED"}]})
+        "scopes": [{"category_id": 1, "status": "GRANTED"}, {"category_id": 6, "status": "REFUSED", "reason": "Chưa có phiếu kiểm nghiệm"}]})
     assert r.status_code == 200, r.text
     assert r.json()["status"] == "APPROVED"
     assert {s["category_id"]: s["scope_status"] for s in r.json()["scopes"]} == {1: "GRANTED", 6: "REFUSED"}
     again = client.post(f"/staff/seller-applications/{application_id}/decision", headers=staff,
                         json={"decision": "APPROVE", "reason": "Lần nữa", "scopes": [{"category_id": 1, "status": "GRANTED"},
-                                                                                    {"category_id": 6, "status": "REFUSED"}]})
+                                                                                    {"category_id": 6, "status": "REFUSED", "reason": "Chưa có phiếu kiểm nghiệm"}]})
     assert again.status_code == 409 and again.json()["error"]["code"] == "APPLICATION_NOT_PENDING"
 
     # 8. Shop is ACTIVE and may sell in category 1.

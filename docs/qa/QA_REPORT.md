@@ -63,3 +63,13 @@ The API has these; the site has no page for them, so staff still use Swagger:
 - **Label scan mistakes are sometimes confident**, for example "Ơặng Ty" for "Công ty" in capitals; the form asks the seller to check each suggestion.
 - **The buyer does not see the shop's answer to a complaint**: deliberate, the explanation is for Support (owner's decision, `docs/open-issues.md` #95).
 - A test case of mine was wrong, not the site: five cases shared one tax code, and a tax code belongs to one approved shop. They now have their own papers.
+
+## Retest 2026-12-24: stock at delivery, decision per category, taking over a case
+
+Real browser at 1440 and 390 px on a simulated 30-day history (own test database); pictures `screens/rc-*.png`. No page error, no sideways scrolling.
+
+- **Moderator, application:** nothing chosen in advance; "Cấp tất cả"; "Chưa cấp" opens its reason; an unchecked paper and a tax code of another shop close "Duyệt" before the click, with the reason; the sentence above the button is the one the shop reads. HTML in a reason is shown as text.
+- **Shop:** status per category, reason in red, "Xin lại" keeps the categories it sells in; a second round that is refused again takes nothing away. The identity number is typed again in each round (as before).
+- **Stock:** available stays the same when an order is delivered; a page opened before the delivery cannot overwrite the new number.
+- **Complaint:** the buyer does not see the file of the shop's answer; a case of an inactive colleague shows "Nhận thay vụ này".
+- **Simulated history:** 45 batches, 14 270 entered, 360 delivered, 13 910 on hand: every batch equals entered minus delivered. `correct-batch-stock` finds nothing to correct there.

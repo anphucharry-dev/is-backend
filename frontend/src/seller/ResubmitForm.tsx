@@ -8,7 +8,14 @@ import { ApplicationFields, BUSINESS_FIELDS, chosenDocs, emptyDoc, neededTypes, 
 
 /** The next application round (UC01): sent after "Cần bổ sung" or a refusal, or to add papers left out at sign-up.
  *  Papers already accepted stay with the shop, so only the ones that are missing or were refused are needed. */
-export function ResubmitForm({ latest, onDone }: { latest: ApplicationOut; onDone: () => void }) {
+export function ResubmitForm({ latest, held, ask, onDone }: {
+  latest: ApplicationOut
+  /** Categories the shop sells in now: always part of the next round, so it cannot lose one by asking for another. */
+  held: number[]
+  /** The category the shop pressed "Xin lại" on. */
+  ask: number | null
+  onDone: () => void
+}) {
   const types = useDocumentTypes('SELLER')
   const call = useSellerApi()
   const queries = useQueryClient()
@@ -17,7 +24,7 @@ export function ResubmitForm({ latest, onDone }: { latest: ApplicationOut; onDon
     legal_name: latest.legal_name, tax_code: latest.tax_code, business_type: latest.business_type, business_address: latest.business_address,
     representative_name: latest.representative_name, representative_id_no: '', attp_exempt_basis: latest.attp_exempt_basis ?? '',
   })
-  const [cats, setCats] = useState<number[]>(latest.scopes.map((s) => s.category_id))
+  const [cats, setCats] = useState<number[]>([...new Set([...held, ...latest.scopes.map((s) => s.category_id), ...(ask === null ? [] : [ask])])])
   const [docs, setDocs] = useState<Record<number, Doc>>({})
   const [docErrors, setDocErrors] = useState<Record<string, string>>({})
   const { fieldErrors, unmappedErrors, generalError, clearAll, clearField, applyError } = useFormErrors({ knownFields: BUSINESS_FIELDS })
@@ -48,6 +55,7 @@ export function ResubmitForm({ latest, onDone }: { latest: ApplicationOut; onDon
         set={(k) => (e) => { clearField(k); setF((s) => ({ ...s, [k]: e.target.value })) }}
         fieldErrors={fieldErrors}
         cats={cats}
+        held={held}
         toggle={(id) => { clearField('category_ids'); setCats((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id])) }}
         needed={needed}
         docs={docs}

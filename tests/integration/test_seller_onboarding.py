@@ -225,7 +225,7 @@ def test_approve_activates_seller_copies_profile_grants_scope(client, session, r
         f"/staff/seller-applications/{body['application_id']}/decision", headers=mod,
         json={"decision": "APPROVE", "reason": "Đủ hồ sơ",
               "scopes": [{"category_id": ref["cat_sauce"], "status": "GRANTED"},
-                         {"category_id": ref["cat_snack"], "status": "REFUSED"}]})
+                         {"category_id": ref["cat_snack"], "status": "REFUSED", "reason": "Chưa có phiếu kiểm nghiệm"}]})
     assert r.status_code == 200, r.text
     session.expire_all()
     seller = session.get(Seller, body["seller_id"])
@@ -333,7 +333,7 @@ def test_active_seller_new_round_keeps_old_data_until_approved(client, session, 
     assert seller.selling_status == "ACTIVE" and seller.tax_code == "0312345678"
 
 
-def test_active_seller_new_round_approved_replaces_profile_and_scope(client, session, ref, mod):
+def test_active_seller_new_round_approved_replaces_the_profile_and_keeps_the_scope(client, session, ref, mod):
     body, seller_h = _seller(client, ref)
     _validate_all_docs(client, mod, session, body["seller_id"])
     _approve(client, mod, body["application_id"], ref)
@@ -342,7 +342,7 @@ def test_active_seller_new_round_approved_replaces_profile_and_scope(client, ses
     session.expire_all()
     assert session.get(Seller, body["seller_id"]).tax_code == "0399999999"
     me = client.get("/sellers/me", headers=seller_h).json()
-    assert [c["category_id"] for c in me["granted_categories"]] == [ref["cat_snack"]]
+    assert [c["category_id"] for c in me["granted_categories"]] == [ref["cat_sauce"], ref["cat_snack"]]  # updated 2026-12-24: never taken away
 
 
 def test_tax_code_already_used_by_another_seller_blocks_approval(client, session, ref, mod):
