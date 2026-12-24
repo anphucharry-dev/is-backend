@@ -4,6 +4,46 @@
  */
 
 export interface paths {
+    "/sellers/me/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Seller Badges
+         * @description Số việc cần cửa hàng làm ngay, theo từng tab.
+         */
+        get: operations["seller_badges_sellers_me_badges_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Staff Badges
+         * @description Số việc đang chờ nhân viên, theo từng tab; null khi không có quyền.
+         */
+        get: operations["staff_badges_staff_badges_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/buyer/login": {
         parameters: {
             query?: never;
@@ -385,9 +425,29 @@ export interface paths {
         head?: never;
         /**
          * Update Product
-         * @description UC04: đổi giá (không cần duyệt lại) và tự ẩn / hiện sản phẩm.
+         * @description UC04: đổi giá (không cần duyệt lại) và tự ẩn / hiện sản phẩm. Ngành hàng chỉ đổi được trước lần duyệt đầu tiên.
          */
         patch: operations["update_product_sellers_me_products__product_id__patch"];
+        trace?: never;
+    };
+    "/sellers/me/price-guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Price Guide
+         * @description Giá thường gặp của ngành hàng và mức giá sẽ bị cảnh báo cao bất thường.
+         */
+        get: operations["price_guide_sellers_me_price_guide_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/sellers/me/products/{product_id}/versions": {
@@ -410,6 +470,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sellers/me/versions/{version_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw
+         * @description Rút lại để sửa: phiên bản đang chờ duyệt (PENDING) thành SUPERSEDED, trả về bản nháp mới chép từ nó.
+         */
+        post: operations["withdraw_sellers_me_versions__version_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sellers/me/versions/{version_id}": {
         parameters: {
             query?: never;
@@ -426,6 +506,26 @@ export interface paths {
         head?: never;
         /** Update Draft */
         patch: operations["update_draft_sellers_me_versions__version_id__patch"];
+        trace?: never;
+    };
+    "/sellers/me/versions/{version_id}/field-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Fields
+         * @description Kiểm tra các giá trị đang gõ, chưa lưu. Không ghi gì vào hệ thống.
+         */
+        post: operations["check_fields_sellers_me_versions__version_id__field_checks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/sellers/me/versions/{version_id}/images": {
@@ -557,7 +657,7 @@ export interface paths {
         head?: never;
         /**
          * Update Batch
-         * @description Sửa số lượng tồn và hạn dùng; mã lô không đổi được.
+         * @description Sửa số lượng tồn; mã lô và hạn dùng chỉ sửa được khi chưa có giữ hàng hay đơn hàng nào dùng lô này.
          */
         patch: operations["update_batch_sellers_me_batches__batch_id__patch"];
         trace?: never;
@@ -1060,6 +1160,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sellers/me/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shop Reviews
+         * @description Đánh giá về sản phẩm của chính cửa hàng, mới nhất trước; tên người mua được che như trên trang công khai. Chỉ đọc.
+         */
+        get: operations["shop_reviews_sellers_me_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/products/{product_id}/reviews": {
         parameters: {
             query?: never;
@@ -1207,7 +1327,8 @@ export interface paths {
         put?: never;
         /**
          * Explain
-         * @description Shop giải trình khi được hỏi (khiếu nại AWAITING_SELLER → OPEN), có thể kèm tệp.
+         * @description Shop trả lời một lần khi khiếu nại OPEN hoặc AWAITING_SELLER (→ OPEN): đồng ý hay không, giải thích, có thể kèm tệp.
+         *     Đồng ý không tự hoàn tiền; nhân viên vẫn là người quyết định.
          */
         post: operations["explain_sellers_me_complaints__complaint_id__explanation_post"];
         delete?: never;
@@ -1225,7 +1346,8 @@ export interface paths {
         };
         /**
          * Queue
-         * @description Hàng đợi khiếu nại; lọc theo trạng thái, người phụ trách (ALL/ME/NONE), shop hoặc sản phẩm.
+         * @description Hàng đợi khiếu nại; lọc theo trạng thái, người phụ trách (ALL/ME/NONE), shop hoặc sản phẩm. Người chỉ có
+         *     REFUND_APPROVE thấy những vụ đã có khoản hoàn.
          */
         get: operations["queue_staff_complaints_get"];
         put?: never;
@@ -1264,7 +1386,7 @@ export interface paths {
         put?: never;
         /**
          * Claim
-         * @description Nhận xử lý khiếu nại chưa có người phụ trách. Các thao tác khác chỉ người phụ trách mới làm được.
+         * @description Nhận xử lý khiếu nại chưa có người phụ trách, hoặc nhận thay khi tài khoản người phụ trách đã ngừng hoạt động (ghi nhật ký). Các thao tác khác chỉ người phụ trách mới làm được.
          */
         post: operations["claim_staff_complaints__complaint_id__claim_post"];
         delete?: never;
@@ -1304,7 +1426,7 @@ export interface paths {
         put?: never;
         /**
          * Ask Seller
-         * @description OPEN → AWAITING_SELLER: nhờ shop giải trình.
+         * @description OPEN → AWAITING_SELLER: nhờ shop giải trình; không hỏi lại khi shop đã trả lời.
          */
         post: operations["ask_seller_staff_complaints__complaint_id__ask_seller_post"];
         delete?: never;
@@ -1402,7 +1524,7 @@ export interface paths {
         };
         /**
          * Evidence File
-         * @description Chỉ người mua của khiếu nại, shop của đơn và nhân viên có quyền COMPLAINT_HANDLE tải được.
+         * @description Chỉ người mua của khiếu nại, shop của đơn và nhân viên đọc được khiếu nại này tải được.
          */
         get: operations["evidence_file_complaint_evidence__evidence_id__file_get"];
         put?: never;
@@ -1728,6 +1850,26 @@ export interface paths {
          * @description Các biện pháp trên sản phẩm và lô của shop (chỉ xem).
          */
         get: operations["my_measures_sellers_me_measures_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sellers/me/finance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finance
+         * @description Doanh thu của cửa hàng trong kỳ, so với kỳ liền trước cùng độ dài. Chưa trừ giá vốn và chi phí.
+         */
+        get: operations["finance_sellers_me_finance_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2251,6 +2393,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ocr/label-scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Label Scan
+         * @description Chỉ người bán đã đăng nhập. Đọc ảnh nhãn và gợi ý giá trị cho form khai báo sản phẩm; gộp kết quả của nhiều ảnh.
+         *     Không lưu ảnh, không lưu kết quả. ABSENT chỉ có khi nhãn ghi rõ "không chứa ...".
+         */
+        post: operations["label_scan_ocr_label_scan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -2388,12 +2551,21 @@ export interface components {
             /** Decisions */
             decisions: components["schemas"]["app__modules__sellers__schemas__DecisionOut"][];
             seller: components["schemas"]["SellerSummary"];
+            /**
+             * Held Categories
+             * @description Danh mục cửa hàng đang được bán; duyệt hồ sơ này không lấy lại
+             */
+            held_categories: components["schemas"]["CategoryRef"][];
+            /** @description Cửa hàng khác đã được duyệt với cùng mã số thuế: không duyệt được hồ sơ này */
+            tax_code_owner: components["schemas"]["TaxCodeOwner"] | null;
             /** Representative Id No */
             representative_id_no: string;
             /** Documents */
             documents: components["schemas"]["app__modules__sellers__schemas__DocumentOut"][];
             /** Missing Document Types */
             missing_document_types: components["schemas"]["DocTypeRef"][];
+            /** Document Needs */
+            document_needs: components["schemas"]["DocumentNeed"][];
         };
         /** ApplicationOut */
         ApplicationOut: {
@@ -2562,8 +2734,39 @@ export interface components {
             is_animal_product: boolean;
             /** Status */
             status: string;
-            /** Label Conflict */
+            /**
+             * Label Conflict
+             * @description Nhãn có từ khóa của nguyên liệu động vật đang khai ABSENT hoặc UNKNOWN
+             */
             label_conflict: boolean;
+            /**
+             * Label Reading
+             * @description Nhãn có nhắc nguyên liệu này không; UNREAD: không đọc được bảng thành phần trên ảnh
+             * @enum {string}
+             */
+            label_reading: "SEEN" | "MAY_CONTAIN" | "NOT_SEEN" | "UNREAD";
+            /**
+             * Label Words
+             * @description Từ đọc được trên nhãn
+             */
+            label_words: string[];
+        };
+        /** AvoidSuggestion */
+        AvoidSuggestion: {
+            /** Avoid Item Id */
+            avoid_item_id: number;
+            /** Item Name */
+            item_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "PRESENT" | "MAY_CONTAIN" | "ABSENT" | "UNKNOWN";
+            /**
+             * Evidence
+             * @description Từ trên nhãn dẫn tới gợi ý; rỗng khi UNKNOWN
+             */
+            evidence: string[];
         };
         /** BatchCreateIn */
         BatchCreateIn: {
@@ -2597,6 +2800,16 @@ export interface components {
              * @description quantity_on_hand − phần đã giữ (RESERVED)
              */
             available_quantity: number;
+            /**
+             * Sellable Quantity
+             * @description Số lượng bán được: available_quantity, hoặc 0 khi lô hết hạn hay bị khóa
+             */
+            sellable_quantity: number;
+            /**
+             * Correction Block
+             * @description Vì sao không sửa được mã lô và hạn dùng: RESERVED đang giữ hàng cho đơn, ORDERED đã có trong đơn; null: sửa được
+             */
+            correction_block: ("RESERVED" | "ORDERED") | null;
             /** Is Locked */
             is_locked: boolean;
             /** Is Expired */
@@ -2612,12 +2825,22 @@ export interface components {
              */
             updated_at: string;
         };
-        /** BatchPatchIn */
+        /**
+         * BatchPatchIn
+         * @description batch_code and expiry_date only while no reservation or order line uses the batch.
+         */
         BatchPatchIn: {
+            /** Batch Code */
+            batch_code?: string | null;
             /** Quantity On Hand */
             quantity_on_hand?: number | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /**
+             * Expected Quantity
+             * @description Số tồn mà trang đang hiển thị. Khác số tồn hiện tại (có đơn vừa giao) thì trả 409 BATCH_QUANTITY_CHANGED thay vì ghi đè
+             */
+            expected_quantity?: number | null;
         };
         /** BlogPostCreateIn */
         BlogPostCreateIn: {
@@ -2731,10 +2954,23 @@ export interface components {
             /** Explanation */
             explanation: string;
             /**
+             * Agrees
+             * @description true: đồng ý với khiếu nại, false: không đồng ý
+             */
+            agrees: boolean;
+            /**
              * Files
              * @description Tệp bằng chứng (PDF, JPG, PNG, WEBP; tối đa 5 tệp mỗi lần).
              */
             files?: string[] | null;
+        };
+        /** Body_label_scan_ocr_label_scan_post */
+        Body_label_scan_ocr_label_scan_post: {
+            /**
+             * Files
+             * @description 1-5 ảnh của cùng một nhãn: mặt trước, mặt thành phần...
+             */
+            files: string[];
         };
         /** Body_ocr_autofill_ocr_autofill_post */
         Body_ocr_autofill_ocr_autofill_post: {
@@ -2834,6 +3070,11 @@ export interface components {
              * @description Ghi chú của nhân viên gửi riêng cho bên này, mới nhất trước (đọc từ nhật ký; không có cột riêng)
              */
             staff_notes: components["schemas"]["StaffNoteOut"][];
+            /**
+             * Refunds
+             * @description Các khoản hoàn mở từ khiếu nại này
+             */
+            refunds: components["schemas"]["RefundOut"][];
         };
         /** BuyerOut */
         BuyerOut: {
@@ -2917,6 +3158,122 @@ export interface components {
             goods_total: number;
             /** Lines */
             lines: components["schemas"]["CartLineOut"][];
+        };
+        /** CaseBatch */
+        CaseBatch: {
+            /** Batch Id */
+            batch_id: number;
+            /** Batch Code */
+            batch_code: string;
+            /**
+             * Expiry Date
+             * Format: date
+             */
+            expiry_date: string;
+            /** Quantity */
+            quantity: number;
+            /** Is Locked */
+            is_locked: boolean;
+        };
+        /** CaseEvent */
+        CaseEvent: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Actor
+             * @enum {string}
+             */
+            actor: "BUYER" | "SELLER" | "STAFF" | "SYSTEM" | "PARTNER";
+            /**
+             * Actor Name
+             * @description Tên nhân viên hoặc cửa hàng; người mua không nêu tên
+             */
+            actor_name: string | null;
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "COMPLAINT" | "REFUND";
+            /** Action */
+            action: string;
+            /**
+             * Status
+             * @description Trạng thái sau thao tác, nếu có đổi
+             */
+            status: string | null;
+            /** Note */
+            note: string | null;
+            /** Amount */
+            amount: number | null;
+        };
+        /** CaseLine */
+        CaseLine: {
+            /** Line Id */
+            line_id: number;
+            /** Product Id */
+            product_id: number;
+            /** Product Name */
+            product_name: string;
+            /** Quantity */
+            quantity: number;
+            /** Unit Price */
+            unit_price: number;
+            /**
+             * Batches
+             * @description Lô đã xuất cho dòng hàng này
+             */
+            batches: components["schemas"]["CaseBatch"][];
+        };
+        /** CaseOrder */
+        CaseOrder: {
+            /** Order Id */
+            order_id: number;
+            /**
+             * Placed At
+             * Format: date-time
+             */
+            placed_at: string;
+            /** Payment Method */
+            payment_method: string;
+            /** Fulfillment Type */
+            fulfillment_type: string;
+            /** Goods Total */
+            goods_total: number;
+            /** Delivery Fee */
+            delivery_fee: number;
+            /** Lines */
+            lines: components["schemas"]["CaseLine"][];
+        };
+        /**
+         * CaseViewer
+         * @description What the staff member reading the case may do; the page shows only these actions.
+         */
+        CaseViewer: {
+            /** Staff Id */
+            staff_id: number;
+            /**
+             * Can Handle
+             * @description COMPLAINT_HANDLE
+             */
+            can_handle: boolean;
+            /**
+             * Can Decide Refund
+             * @description REFUND_APPROVE
+             */
+            can_decide_refund: boolean;
+            /**
+             * Refund Limit
+             * @description Hạn mức duyệt hoàn tiền; null = không giới hạn (chỉ có nghĩa khi can_decide_refund)
+             */
+            refund_limit: number | null;
+            /**
+             * Can Settle Payout
+             * @description Máy chủ demo và có PAYMENT_RECONCILE: giả lập kết quả chuyển tiền
+             */
+            can_settle_payout: boolean;
         };
         /** CatalogDetail */
         CatalogDetail: {
@@ -3074,6 +3431,26 @@ export interface components {
             /** Category Name */
             category_name: string;
         };
+        /**
+         * CategoryStanding
+         * @description Where one category the shop ever asked for stands now.
+         */
+        CategoryStanding: {
+            /** Category Id */
+            category_id: number;
+            /** Category Name */
+            category_name: string;
+            /**
+             * State
+             * @description GRANTED đang được bán, PENDING đang xét, REFUSED chưa cấp, NEED_MORE hồ sơ cần bổ sung, REJECTED hồ sơ bị từ chối, NOT_HELD từng được cấp, không còn trong phạm vi hiện tại
+             * @enum {string}
+             */
+            state: "GRANTED" | "PENDING" | "REFUSED" | "NEED_MORE" | "REJECTED" | "NOT_HELD";
+            /** Reason */
+            reason: string | null;
+            /** Can Ask Again */
+            can_ask_again: boolean;
+        };
         /** CloseIn */
         CloseIn: {
             /** Reason */
@@ -3086,9 +3463,15 @@ export interface components {
              * @enum {string}
              */
             decision: "APPROVE" | "REQUEST_MORE" | "REJECT";
-            /** Reason */
-            reason: string;
-            /** Scopes */
+            /**
+             * Reason
+             * @description Ghi chú chung. Để trống được khi duyệt, hoặc khi có lý do ở ít nhất một danh mục; máy chủ khi đó ghi câu tóm tắt quyết định
+             */
+            reason?: string | null;
+            /**
+             * Scopes
+             * @description Khi duyệt: mọi danh mục đang xin (danh mục đã cấp từ trước thì không cần). Khi yêu cầu bổ sung hoặc từ chối: chỉ các danh mục REFUSED có lý do
+             */
             scopes?: components["schemas"]["ScopeDecisionIn"][] | null;
         };
         /** DocTypeRef */
@@ -3107,6 +3490,27 @@ export interface components {
             result: "VALID" | "INVALID";
             /** Verify Source */
             verify_source?: string | null;
+            /**
+             * Reason
+             * @description Bắt buộc khi INVALID; ghi vào nhật ký, người bán cũng thấy
+             */
+            reason?: string | null;
+        };
+        /**
+         * DocumentNeed
+         * @description A mandatory paper that still blocks approval, and why.
+         */
+        DocumentNeed: {
+            /** Doc Type Id */
+            doc_type_id: number;
+            /** Type Name */
+            type_name: string;
+            /**
+             * State
+             * @description NOT_SUBMITTED chưa nộp, UNCHECKED chưa kiểm tra, INVALID không hợp lệ, EXPIRED hết hạn
+             * @enum {string}
+             */
+            state: "NOT_SUBMITTED" | "UNCHECKED" | "INVALID" | "EXPIRED";
         };
         /**
          * DocumentTypeEdit
@@ -3212,6 +3616,234 @@ export interface components {
              */
             uploaded_at: string;
         };
+        /**
+         * FieldCheckIn
+         * @description What is in the form now, saved or not. Empty and unfinished values are allowed: finding them is the point.
+         */
+        FieldCheckIn: {
+            /**
+             * Product Name
+             * @default
+             */
+            product_name: string;
+            /** Brand */
+            brand?: string | null;
+            /**
+             * Manufacturer
+             * @default
+             */
+            manufacturer: string;
+            /**
+             * Origin
+             * @default
+             */
+            origin: string;
+            /** Barcode */
+            barcode?: string | null;
+            /**
+             * Pack Size
+             * @default
+             */
+            pack_size: string;
+            /**
+             * Ingredients Text
+             * @default
+             */
+            ingredients_text: string;
+            /** Warnings Text */
+            warnings_text?: string | null;
+            /**
+             * Storage Instructions
+             * @default
+             */
+            storage_instructions: string;
+            /**
+             * Diet Type
+             * @default
+             */
+            diet_type: string;
+            /** Avoid Statuses */
+            avoid_statuses?: components["schemas"]["AvoidStatusIn"][];
+        };
+        /** FieldIssueOut */
+        FieldIssueOut: {
+            /**
+             * Field
+             * @description Tên ô, avoid:<id>, image:<mặt>, doc:<loại giấy>, batch:<id>, price, category hoặc shop
+             */
+            field: string;
+            /** Label */
+            label: string;
+            /**
+             * Severity
+             * @description ERROR chặn nộp; NEEDED cần trước khi được duyệt; SERIOUS có tên nguyên liệu không chay, không chặn; WARNING nên xem lại; INFO không đọc được ảnh
+             * @enum {string}
+             */
+            severity: "ERROR" | "NEEDED" | "SERIOUS" | "WARNING" | "INFO";
+            /** Message */
+            message: string;
+            /** Suggestion */
+            suggestion: string;
+            /**
+             * Suggested Value
+             * @description Giá trị gợi ý; chỉ dùng khi người bán bấm chọn
+             */
+            suggested_value?: string | null;
+            /**
+             * Waiting
+             * @description Đang chờ kiểm duyệt viên, người bán chưa cần làm gì
+             * @default false
+             */
+            waiting: boolean;
+        };
+        /** FieldNoteIn */
+        FieldNoteIn: {
+            /**
+             * Field
+             * @description Tên ô (product_name, ...), avoid:<id>, image:<mặt>, doc:<loại giấy>, price hoặc category
+             */
+            field: string;
+            /** Note */
+            note: string;
+        };
+        /** FieldNoteOut */
+        FieldNoteOut: {
+            /** Field */
+            field: string;
+            /** Label */
+            label: string;
+            /** Note */
+            note: string;
+            /**
+             * Changed
+             * @description Người bán đã đổi ô này sau khi có ghi chú
+             */
+            changed: boolean;
+        };
+        /** FinanceDay */
+        FinanceDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Gross Sales */
+            gross_sales: number;
+            /** Refunds */
+            refunds: number;
+            /**
+             * Net Revenue
+             * @description Có thể âm khi hoàn tiền cho đơn giao ở ngày trước
+             */
+            net_revenue: number;
+            /** Orders Delivered */
+            orders_delivered: number;
+        };
+        /** FinanceInProgress */
+        FinanceInProgress: {
+            /** Orders */
+            orders: number;
+            /**
+             * Value
+             * @description Tiền hàng của đơn chưa giao xong lúc này (đơn online: đã thanh toán); không thuộc kỳ nào
+             */
+            value: number;
+        };
+        /** FinanceOut */
+        FinanceOut: {
+            /** Period */
+            period: {
+                [key: string]: string;
+            };
+            /**
+             * Previous Period
+             * @description Kỳ liền trước, cùng số ngày
+             */
+            previous_period: {
+                [key: string]: string;
+            };
+            current: components["schemas"]["FinanceTotals"];
+            previous: components["schemas"]["FinanceTotals"];
+            in_progress: components["schemas"]["FinanceInProgress"];
+            /** Daily */
+            daily: components["schemas"]["FinanceDay"][];
+            /** Top By Quantity */
+            top_by_quantity: components["schemas"]["FinanceProduct"][];
+            /** Top By Revenue */
+            top_by_revenue: components["schemas"]["FinanceProduct"][];
+            /**
+             * Orders By Status
+             * @description Đơn đặt trong kỳ, theo trạng thái hiện tại
+             */
+            orders_by_status: components["schemas"]["FinanceStatus"][];
+            /**
+             * Simulated
+             * @description Máy chủ chạy ở chế độ demo: trang ghi rõ là dữ liệu mô phỏng
+             */
+            simulated: boolean;
+        };
+        /** FinanceProduct */
+        FinanceProduct: {
+            /** Product Id */
+            product_id: number;
+            /** Product Name */
+            product_name: string;
+            /** Quantity */
+            quantity: number;
+            /** Revenue */
+            revenue: number;
+        };
+        /** FinanceStatus */
+        FinanceStatus: {
+            /** Status */
+            status: string;
+            /** Orders */
+            orders: number;
+        };
+        /** FinanceTotals */
+        FinanceTotals: {
+            /**
+             * Gross Sales
+             * @description Tiền hàng (không gồm phí giao) của đơn DELIVERED/COMPLETED, tính theo ngày giao
+             */
+            gross_sales: number;
+            /**
+             * Refunds
+             * @description Khoản hoàn COMPLETED của các đơn đã giao, tính theo ngày tiền được trả lại
+             */
+            refunds: number;
+            /**
+             * Net Revenue
+             * @description gross_sales − refunds; chưa trừ giá vốn và chi phí
+             */
+            net_revenue: number;
+            /** Orders Delivered */
+            orders_delivered: number;
+            /** Items Sold */
+            items_sold: number;
+            /**
+             * Average Order Value
+             * @description gross_sales / orders_delivered, làm tròn; null khi chưa giao đơn nào
+             */
+            average_order_value: number | null;
+            /**
+             * Orders Placed
+             * @description Đơn đặt trong kỳ (mẫu số của tỷ lệ hủy)
+             */
+            orders_placed: number;
+            /**
+             * Orders Cancelled
+             * @description Trong số đó, đơn CANCELLED hoặc REJECTED, bất kể bên nào hủy
+             */
+            orders_cancelled: number;
+            /** Cancellation Rate */
+            cancellation_rate: number | null;
+            /**
+             * Refunds Of Cancelled Orders
+             * @description Tiền trả lại cho đơn hủy trước khi giao; chưa từng là doanh thu nên không trừ
+             */
+            refunds_of_cancelled_orders: number;
+        };
         /** GrantIn */
         GrantIn: {
             /**
@@ -3259,14 +3891,28 @@ export interface components {
         };
         /** ImageSearchOut */
         ImageSearchOut: {
-            /** Matched By */
+            /**
+             * Matched By
+             * @description Cách tìm ra sản phẩm đúng (items); null nếu không có
+             */
             matched_by: ("BARCODE" | "TEXT" | "VISION") | null;
-            /** Message */
+            /**
+             * Message
+             * @description Chỉ có khi cả items và similar đều rỗng
+             */
             message: string | null;
-            /** Items */
+            /**
+             * Items
+             * @description Đúng sản phẩm này: khớp mã vạch hoặc chữ trên bao bì
+             */
             items: components["schemas"]["CatalogItem"][];
             /** Total */
             total: number;
+            /**
+             * Similar
+             * @description Sản phẩm tương tự (tối đa 8, giống nhất trước), không gồm sản phẩm đã có trong items
+             */
+            similar?: components["schemas"]["SimilarItem"][];
             /**
              * Detected Text
              * @description Chữ đọc được từ ảnh (tùy chọn, tương thích ngược).
@@ -3279,7 +3925,7 @@ export interface components {
             detected_keywords?: string[];
             /**
              * Engine Used
-             * @description Công cụ đã dùng: barcode, tesseract, vision hoặc none.
+             * @description Công cụ đã dùng: barcode, clip+tesseract, tesseract, gemini hoặc none.
              */
             engine_used?: string | null;
         };
@@ -3297,6 +3943,48 @@ export interface components {
              * @description Tuyên bố chỉ-chay-thường trên nhãn của sản phẩm khai VEGAN
              */
             vegetarian_claims: string[];
+        };
+        /** LabelScanOut */
+        LabelScanOut: {
+            /**
+             * Fields
+             * @description Gợi ý cho các ô của form khai báo sản phẩm, cùng tên trường với phiên bản sản phẩm
+             */
+            fields: {
+                [key: string]: components["schemas"]["ScannedValue"];
+            };
+            /**
+             * Unread
+             * @description Các ô chưa đọc được (không có trên nhãn hoặc đọc không đủ chắc chắn)
+             */
+            unread: string[];
+            /** Avoid Items */
+            avoid_items: components["schemas"]["AvoidSuggestion"][];
+            /** Engine Used */
+            engine_used: string;
+            /** Notes */
+            notes: string[];
+        };
+        /** LastReviewOut */
+        LastReviewOut: {
+            /** Version Id */
+            version_id: number;
+            /** Version No */
+            version_no: number;
+            /**
+             * Decision Type
+             * @enum {string}
+             */
+            decision_type: "REQUEST_MORE" | "REJECT";
+            /** Reason */
+            reason: string;
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            decided_at: string;
+            /** Notes */
+            notes: components["schemas"]["FieldNoteOut"][];
         };
         /** LoginIn */
         LoginIn: {
@@ -3455,6 +4143,12 @@ export interface components {
             quantity: number;
             /** Unit Price */
             unit_price: number;
+            /**
+             * Reviewed
+             * @description Người mua đã đánh giá dòng hàng này
+             * @default false
+             */
+            reviewed: boolean;
         };
         /** OrderOut */
         OrderOut: {
@@ -3524,6 +4218,18 @@ export interface components {
             /** Refunds */
             refunds: components["schemas"]["RefundSummary"][];
         };
+        /** PaperOut */
+        PaperOut: {
+            /** Type Name */
+            type_name: string;
+            /**
+             * Expiry Date
+             * Format: date
+             */
+            expiry_date: string;
+            /** Expired */
+            expired: boolean;
+        };
         /** PasswordChangeIn */
         PasswordChangeIn: {
             /** Current Password */
@@ -3583,6 +4289,19 @@ export interface components {
              */
             code: string;
         };
+        /** PriceGuideOut */
+        PriceGuideOut: {
+            /**
+             * Usual Price
+             * @description Giá trung vị của các sản phẩm khác đã duyệt trong ngành hàng; null khi còn quá ít để so
+             */
+            usual_price: number | null;
+            /**
+             * Warn Above
+             * @description Giá cao hơn mức này bị cảnh báo cao bất thường (không chặn)
+             */
+            warn_above: number;
+        };
         /** ProductCreateIn */
         ProductCreateIn: {
             /** Category Id */
@@ -3618,6 +4337,11 @@ export interface components {
              * @description Tổng số lượng bán được của các lô bán được
              */
             available_quantity: number;
+            /**
+             * Thumbnail Image Id
+             * @description Ảnh nhỏ: ảnh sản phẩm, không có thì mặt trước nhãn; null khi chưa có ảnh
+             */
+            thumbnail_image_id: number | null;
             /** Is Purchasable */
             is_purchasable: boolean;
             /**
@@ -3625,6 +4349,11 @@ export interface components {
              * @description Lý do chưa mua được (rỗng khi is_purchasable)
              */
             purchase_blocks: ("SELLER_NOT_ACTIVE" | "CATEGORY_NOT_GRANTED" | "SELLER_HIDDEN" | "STAFF_HIDDEN" | "LATEST_VERSION_NOT_APPROVED" | "NO_SELLABLE_BATCH")[];
+            /**
+             * Category Lock
+             * @description Vì sao không đổi được ngành hàng: APPROVED đã từng được duyệt, PENDING đang chờ duyệt; null: đổi được
+             */
+            category_lock: ("APPROVED" | "PENDING") | null;
             /** Versions */
             versions: components["schemas"]["VersionSummary"][];
             /** Batches */
@@ -3654,6 +4383,11 @@ export interface components {
              * @description Tổng số lượng bán được của các lô bán được
              */
             available_quantity: number;
+            /**
+             * Thumbnail Image Id
+             * @description Ảnh nhỏ: ảnh sản phẩm, không có thì mặt trước nhãn; null khi chưa có ảnh
+             */
+            thumbnail_image_id: number | null;
             /** Is Purchasable */
             is_purchasable: boolean;
             /**
@@ -3668,6 +4402,11 @@ export interface components {
             current_price?: number | null;
             /** Seller Hidden */
             seller_hidden?: boolean | null;
+            /**
+             * Category Id
+             * @description Chỉ đổi được khi sản phẩm chưa từng được duyệt và không có phiên bản chờ duyệt
+             */
+            category_id?: number | null;
         };
         /** ProposeIn */
         ProposeIn: {
@@ -3959,10 +4698,22 @@ export interface components {
              * @description Nguyên liệu bắt buộc chưa khai báo (chặn nộp)
              */
             missing_avoid_items: components["schemas"]["AvoidItemOut"][];
+            /**
+             * Field Issues
+             * @description Điều cần sửa hoặc nên xem lại ở từng ô, theo bản đã lưu
+             */
+            field_issues: components["schemas"]["FieldIssueOut"][];
+            /** @description Lần gần nhất kiểm duyệt viên yêu cầu bổ sung hoặc từ chối, kèm ghi chú từng ô; giữ cả khi đã mở bản nháp mới */
+            last_review: components["schemas"]["LastReviewOut"] | null;
             seller: components["schemas"]["SellerRef"];
             category: components["schemas"]["CategoryRef"];
             /** Current Price */
             current_price: number;
+            /**
+             * Withdrawn At
+             * @description Người bán đã rút lại phiên bản này để sửa vào lúc này
+             */
+            withdrawn_at: string | null;
             /**
              * Approval Blocks
              * @description Mã lỗi APPROVE sẽ trả về nếu duyệt lúc này (rỗng = duyệt được)
@@ -3970,6 +4721,11 @@ export interface components {
             approval_blocks: string[];
             /** Previous Approved Version Id */
             previous_approved_version_id: number | null;
+            /**
+             * Document Needs
+             * @description Giấy bắt buộc còn chặn duyệt, kèm tình trạng
+             */
+            document_needs: components["schemas"]["DocumentNeed"][];
         };
         /** ReviewIn */
         ReviewIn: {
@@ -4037,6 +4793,11 @@ export interface components {
             category: components["schemas"]["CategoryRef"];
             /** Missing Document Count */
             missing_document_count: number;
+            /**
+             * Non Vegetarian Words
+             * @description Từ chỉ nguyên liệu không chay trong thành phần, cảnh báo hoặc nhãn
+             */
+            non_vegetarian_words: string[];
         };
         /** RevokeIn */
         RevokeIn: {
@@ -4059,6 +4820,16 @@ export interface components {
             /** Grants */
             grants: components["schemas"]["GrantOut"][];
         };
+        /** ScannedValue */
+        ScannedValue: {
+            /** Value */
+            value: string;
+            /**
+             * Confidence
+             * @description 0-1, độ tin cậy trung bình của các từ đọc được
+             */
+            confidence: number;
+        };
         /** ScopeDecisionIn */
         ScopeDecisionIn: {
             /** Category Id */
@@ -4068,6 +4839,11 @@ export interface components {
              * @enum {string}
              */
             status: "GRANTED" | "REFUSED";
+            /**
+             * Reason
+             * @description Bắt buộc khi REFUSED; người bán đọc được
+             */
+            reason?: string | null;
         };
         /** ScopeOut */
         ScopeOut: {
@@ -4077,6 +4853,39 @@ export interface components {
             category_name: string;
             /** Scope Status */
             scope_status: string;
+            /**
+             * Reason
+             * @description Lý do kiểm duyệt viên ghi cho danh mục này (đọc từ nhật ký)
+             */
+            reason?: string | null;
+        };
+        /** SellerBadgesOut */
+        SellerBadgesOut: {
+            /**
+             * Orders
+             * @description Đơn cần nhận (đơn online: đã thanh toán) hoặc đã nhận mà chưa giao cho đơn vị vận chuyển
+             */
+            orders: number;
+            /**
+             * Products
+             * @description Sản phẩm có phiên bản mới nhất cần bổ sung hoặc bị từ chối
+             */
+            products: number;
+            /**
+             * Complaints
+             * @description Khiếu nại cửa hàng còn trả lời được (OPEN hoặc AWAITING_SELLER, chưa trả lời)
+             */
+            complaints: number;
+            /**
+             * Overview
+             * @description Hồ sơ cần bổ sung (1) + số giấy tờ trong `papers`
+             */
+            overview: number;
+            /**
+             * Papers
+             * @description Giấy tờ của cửa hàng đã hết hạn hoặc hết hạn trong 30 ngày, chưa có bản mới hơn
+             */
+            papers: components["schemas"]["PaperOut"][];
         };
         /**
          * SellerComplaintOut
@@ -4115,8 +4924,23 @@ export interface components {
              * @description Ghi chú của nhân viên gửi riêng cho bên này, mới nhất trước (đọc từ nhật ký; không có cột riêng)
              */
             staff_notes: components["schemas"]["StaffNoteOut"][];
+            /**
+             * Refunds
+             * @description Các khoản hoàn mở từ khiếu nại này
+             */
+            refunds: components["schemas"]["RefundOut"][];
             /** Seller Explanation */
             seller_explanation: string | null;
+            /**
+             * Seller Agrees
+             * @description Lựa chọn của cửa hàng khi trả lời; null khi chưa trả lời hoặc trả lời trước 2026-12-24
+             */
+            seller_agrees: boolean | null;
+            /**
+             * Can Answer
+             * @description Cửa hàng còn trả lời được: khiếu nại OPEN hoặc AWAITING_SELLER và chưa trả lời
+             */
+            can_answer: boolean;
         };
         /** SellerEventIn */
         SellerEventIn: {
@@ -4161,6 +4985,8 @@ export interface components {
             registered_at: string;
             /** Granted Categories */
             granted_categories: components["schemas"]["CategoryRef"][];
+            /** Category Standing */
+            category_standing: components["schemas"]["CategoryStanding"][];
             /** Missing Document Types */
             missing_document_types: components["schemas"]["DocTypeRef"][];
         };
@@ -4172,6 +4998,60 @@ export interface components {
             shop_name: string;
             /** Selling Status */
             selling_status: string;
+        };
+        /** SellerReviewOut */
+        SellerReviewOut: {
+            /** Review Id */
+            review_id: number;
+            /** Rating */
+            rating: number;
+            /** Comment */
+            comment: string | null;
+            /**
+             * Reviewer
+             * @description Tên người mua đã che: chữ cái đầu + ***
+             */
+            reviewer: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Product Id */
+            product_id: number;
+            /** Product Name */
+            product_name: string;
+        };
+        /** SellerReviewPage */
+        SellerReviewPage: {
+            /**
+             * Average
+             * @description Điểm trung bình của phạm vi đang xem (cả cửa hàng hoặc một sản phẩm), không phụ thuộc lọc theo sao
+             */
+            average: number | null;
+            /**
+             * Count
+             * @description Số đánh giá đang hiển thị trong phạm vi đó
+             */
+            count: number;
+            /**
+             * Stars
+             * @description Số đánh giá theo từng mức sao 1–5 trong phạm vi đó
+             */
+            stars: {
+                [key: string]: number;
+            };
+            /**
+             * Matching
+             * @description Số đánh giá khớp cả bộ lọc sao (để phân trang)
+             */
+            matching: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Items */
+            items: components["schemas"]["SellerReviewOut"][];
         };
         /** SellerRightsOut */
         SellerRightsOut: {
@@ -4451,6 +5331,36 @@ export interface components {
             /** Verified Complaints */
             verified_complaints: number;
         };
+        /** SimilarItem */
+        SimilarItem: {
+            item: components["schemas"]["CatalogItem"];
+            /**
+             * Similarity
+             * @description Độ giống 0-1 (ảnh sản phẩm + loại sản phẩm), đã vượt ngưỡng liên quan
+             */
+            similarity: number;
+        };
+        /**
+         * StaffBadgesOut
+         * @description null: the caller does not hold the permission of that tab.
+         */
+        StaffBadgesOut: {
+            /**
+             * Applications
+             * @description Hồ sơ chờ duyệt (SELLER_REVIEW)
+             */
+            applications: number | null;
+            /**
+             * Product Versions
+             * @description Phiên bản chờ duyệt (PRODUCT_REVIEW)
+             */
+            product_versions: number | null;
+            /**
+             * Complaints
+             * @description Khiếu nại người này xử lý được ngay (COMPLAINT_HANDLE) hoặc có khoản hoàn họ quyết định được (REFUND_APPROVE)
+             */
+            complaints: number | null;
+        };
         /** StaffComplaintOut */
         StaffComplaintOut: {
             /** Complaint Id */
@@ -4485,8 +5395,20 @@ export interface components {
              * @description Ghi chú của nhân viên gửi riêng cho bên này, mới nhất trước (đọc từ nhật ký; không có cột riêng)
              */
             staff_notes: components["schemas"]["StaffNoteOut"][];
+            /** Refunds */
+            refunds: components["schemas"]["StaffRefundOut"][];
             /** Seller Explanation */
             seller_explanation: string | null;
+            /**
+             * Seller Agrees
+             * @description Lựa chọn của cửa hàng khi trả lời; null khi chưa trả lời hoặc trả lời trước 2026-12-24
+             */
+            seller_agrees: boolean | null;
+            /**
+             * Can Answer
+             * @description Cửa hàng còn trả lời được: khiếu nại OPEN hoặc AWAITING_SELLER và chưa trả lời
+             */
+            can_answer: boolean;
             /** Buyer Id */
             buyer_id: number;
             /** Seller Id */
@@ -4497,6 +5419,32 @@ export interface components {
             shop_order_status: string;
             /** Product Id */
             product_id: number | null;
+            /** Shop Name */
+            shop_name: string;
+            /** Assigned Name */
+            assigned_name: string | null;
+            /**
+             * Assigned Active
+             * @description false: tài khoản người phụ trách đã ngừng, người khác nhận thay được; null: chưa ai nhận
+             */
+            assigned_active: boolean | null;
+            order: components["schemas"]["CaseOrder"];
+            /**
+             * History
+             * @description Diễn biến của khiếu nại và các khoản hoàn, cũ nhất trước
+             */
+            history: components["schemas"]["CaseEvent"][];
+            /**
+             * Collected
+             * @description Số tiền đã thu của đơn shop này
+             */
+            collected: number;
+            /**
+             * Refund Available
+             * @description Còn hoàn được: đã thu trừ các khoản hoàn còn hiệu lực
+             */
+            refund_available: number;
+            viewer: components["schemas"]["CaseViewer"];
         };
         /** StaffMeOut */
         StaffMeOut: {
@@ -4590,6 +5538,19 @@ export interface components {
              * Format: date-time
              */
             submitted_at: string;
+            /** Shop Name */
+            shop_name: string;
+            /** Assigned Name */
+            assigned_name: string | null;
+            /** Assigned Active */
+            assigned_active: boolean | null;
+            /** Seller Answered */
+            seller_answered: boolean;
+            /**
+             * Refund Status
+             * @description Trạng thái của khoản hoàn mới nhất từ khiếu nại này
+             */
+            refund_status: string | null;
         };
         /** StaffRefundOut */
         StaffRefundOut: {
@@ -4647,6 +5608,13 @@ export interface components {
             selling_status: string;
             /** Missing Document Types */
             missing_document_types: components["schemas"]["DocTypeRef"][];
+        };
+        /** TaxCodeOwner */
+        TaxCodeOwner: {
+            /** Seller Id */
+            seller_id: number;
+            /** Shop Name */
+            shop_name: string;
         };
         /** TokenOut */
         TokenOut: {
@@ -4713,6 +5681,11 @@ export interface components {
             decision: "APPROVE" | "REQUEST_MORE" | "REJECT";
             /** Reason */
             reason: string;
+            /**
+             * Field Notes
+             * @description Ghi chú ngắn cạnh từng ô, ảnh hoặc giấy tờ; chỉ dùng khi REQUEST_MORE hoặc REJECT
+             */
+            field_notes?: components["schemas"]["FieldNoteIn"][];
         };
         /** VersionDecisionOut */
         VersionDecisionOut: {
@@ -4784,6 +5757,13 @@ export interface components {
              * @description Nguyên liệu bắt buộc chưa khai báo (chặn nộp)
              */
             missing_avoid_items: components["schemas"]["AvoidItemOut"][];
+            /**
+             * Field Issues
+             * @description Điều cần sửa hoặc nên xem lại ở từng ô, theo bản đã lưu
+             */
+            field_issues: components["schemas"]["FieldIssueOut"][];
+            /** @description Lần gần nhất kiểm duyệt viên yêu cầu bổ sung hoặc từ chối, kèm ghi chú từng ô; giữ cả khi đã mở bản nháp mới */
+            last_review: components["schemas"]["LastReviewOut"] | null;
         };
         /**
          * VersionPatchIn
@@ -4927,6 +5907,11 @@ export interface components {
             checked_at: string | null;
             /** Verify Source */
             verify_source: string | null;
+            /**
+             * Check Reason
+             * @description Lý do khi INVALID
+             */
+            check_reason?: string | null;
         };
         /** DecisionOut */
         app__modules__selling__schemas__DecisionOut: {
@@ -4977,6 +5962,97 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    seller_badges_sellers_me_badges_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerBadgesOut"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    staff_badges_staff_badges_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffBadgesOut"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     buyer_login_auth_buyer_login_post: {
         parameters: {
             query?: never;
@@ -5673,7 +6749,7 @@ export interface operations {
              *     - `BAD_FILE_INDEX`: Không có tệp tương ứng với giấy tờ.
              *     - `UNKNOWN_CATEGORY`: Danh mục không tồn tại.
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -5832,7 +6908,7 @@ export interface operations {
              *     - `BAD_FILE_INDEX`: Không có tệp tương ứng với giấy tờ.
              *     - `UNKNOWN_CATEGORY`: Danh mục không tồn tại.
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -6136,7 +7212,7 @@ export interface operations {
             /**
              * @description Xung đột với trạng thái hiện tại. Mã lỗi:
              *     - `APPLICATION_NOT_PENDING`: Hồ sơ này không còn chờ xét; hãy mở vòng hồ sơ hiện tại.
-             *     - `MISSING_MANDATORY_DOCUMENTS`: Nhà bán chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.
+             *     - `MISSING_MANDATORY_DOCUMENTS`: Chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.
              *     - `TAX_CODE_TAKEN`: Mã số thuế đã thuộc về một nhà bán khác.
              */
             409: {
@@ -6152,6 +7228,9 @@ export interface operations {
              *     - `SCOPE_DECISION_REQUIRED`: Cần quyết định cấp hoặc từ chối cho đúng từng danh mục nhà bán xin.
              *     - `NO_CATEGORY_GRANTED`: Duyệt hồ sơ cần cấp ít nhất một danh mục.
              *     - `SCOPES_ONLY_ON_APPROVE`: Chỉ cấp phạm vi danh mục khi duyệt.
+             *     - `SCOPE_REASON_REQUIRED`: Danh mục chưa cấp cần có lý do.
+             *     - `DECISION_REASON_REQUIRED`: Cần ghi chú gửi người bán, hoặc lý do ở ít nhất một danh mục.
+             *     - `CATEGORY_ALREADY_GRANTED`: Danh mục đã cấp cho cửa hàng thì giữ nguyên, không từ chối ở hồ sơ mới.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -6628,6 +7707,82 @@ export interface operations {
                 };
             };
             /**
+             * @description Xung đột với trạng thái hiện tại. Mã lỗi:
+             *     - `CATEGORY_LOCKED_APPROVED`: Sản phẩm đã từng được duyệt nên không đổi được ngành hàng. Hãy tạo sản phẩm mới ở đúng ngành hàng.
+             *     - `CATEGORY_LOCKED_PENDING`: Sản phẩm đang chờ duyệt nên chưa đổi được ngành hàng. Hãy bấm “Rút lại để sửa” trước.
+             *     - `CATEGORY_NOT_GRANTED`: Danh mục của sản phẩm chưa được cấp trong phạm vi bán hiện tại của shop.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `UNKNOWN_CATEGORY`: Danh mục không tồn tại.
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    price_guide_sellers_me_price_guide_get: {
+        parameters: {
+            query: {
+                category_id: number;
+                /** @description Sản phẩm đang đặt giá, không tính vào giá thường gặp */
+                product_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceGuideOut"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
              * @description Dữ liệu không hợp lệ. Mã lỗi:
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
@@ -6701,6 +7856,91 @@ export interface operations {
             };
             /**
              * @description Xung đột với trạng thái hiện tại. Mã lỗi:
+             *     - `DRAFT_EXISTS`: Sản phẩm đã có một bản nháp; hãy sửa bản nháp đó.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    withdraw_sellers_me_versions__version_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionOut"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `SELLER_SUSPENDED`: Shop đang bị đình chỉ: chỉ được xem, không được thay đổi sản phẩm.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không tìm thấy. Mã lỗi:
+             *     - `VERSION_NOT_FOUND`: Không tìm thấy phiên bản sản phẩm.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Xung đột với trạng thái hiện tại. Mã lỗi:
+             *     - `VERSION_NOT_WITHDRAWABLE`: Bản này không còn chờ duyệt (đã có kết quả hoặc đã được rút lại) nên không rút lại được.
              *     - `DRAFT_EXISTS`: Sản phẩm đã có một bản nháp; hãy sửa bản nháp đó.
              */
             409: {
@@ -6885,6 +8125,81 @@ export interface operations {
             };
         };
     };
+    check_fields_sellers_me_versions__version_id__field_checks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldIssueOut"][];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không tìm thấy. Mã lỗi:
+             *     - `VERSION_NOT_FOUND`: Không tìm thấy phiên bản sản phẩm.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     add_image_sellers_me_versions__version_id__images_post: {
         parameters: {
             query?: never;
@@ -6962,7 +8277,7 @@ export interface operations {
             /**
              * @description Dữ liệu không hợp lệ. Mã lỗi:
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -7116,7 +8431,7 @@ export interface operations {
              *     - `EXPIRY_REQUIRED`: Loại giấy này cần ngày hết hạn.
              *     - `EXPIRY_BEFORE_ISSUE`: Ngày hết hạn trước ngày cấp.
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -7459,7 +8774,10 @@ export interface operations {
             };
             /**
              * @description Xung đột với trạng thái hiện tại. Mã lỗi:
+             *     - `BATCH_IN_USE`: Lô này đã có trong đơn hàng nên không sửa được mã lô và hạn dùng. Hãy nhập lô mới nếu cần.
+             *     - `BATCH_CODE_TAKEN`: Mã lô đã có ở sản phẩm này.
              *     - `QUANTITY_BELOW_RESERVED`: Số lượng tồn không được thấp hơn số lượng đã giữ cho đơn hàng.
+             *     - `BATCH_QUANTITY_CHANGED`: Tồn kho của lô vừa thay đổi (có đơn vừa giao), hãy xem lại số lượng rồi lưu.
              */
             409: {
                 headers: {
@@ -7683,9 +9001,10 @@ export interface operations {
             /**
              * @description Xung đột với trạng thái hiện tại. Mã lỗi:
              *     - `VERSION_NOT_PENDING`: Phiên bản này không còn chờ duyệt; hãy mở phiên bản hiện tại.
+             *     - `VERSION_WITHDRAWN`: Người bán đã rút lại bản này để sửa nên không cần duyệt nữa.
              *     - `SELLER_NOT_ACTIVE`: Shop chưa được quyền bán (trạng thái khác ACTIVE).
              *     - `CATEGORY_NOT_GRANTED`: Danh mục của sản phẩm chưa được cấp trong phạm vi bán hiện tại của shop.
-             *     - `MISSING_MANDATORY_DOCUMENTS`: Nhà bán chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.
+             *     - `MISSING_MANDATORY_DOCUMENTS`: Chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.
              *     - `VEGAN_ANIMAL_PRESENT`: Sản phẩm khai thuần chay nhưng có nguyên liệu động vật ở trạng thái PRESENT.
              */
             409: {
@@ -7698,6 +9017,7 @@ export interface operations {
             };
             /**
              * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `UNKNOWN_NOTE_FIELD`: Ghi chú gắn với một ô không có trong bản khai báo.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -7930,7 +9250,7 @@ export interface operations {
              * @description Dữ liệu không hợp lệ. Mã lỗi:
              *     - `UNKNOWN_AVOID_ITEM`: Nguyên liệu cần tránh không tồn tại hoặc đã ngừng dùng.
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
@@ -9408,6 +10728,80 @@ export interface operations {
             };
         };
     };
+    shop_reviews_sellers_me_reviews_get: {
+        parameters: {
+            query?: {
+                product_id?: number | null;
+                rating?: number | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerReviewPage"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không tìm thấy. Mã lỗi:
+             *     - `PRODUCT_NOT_FOUND`: Không tìm thấy sản phẩm.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     product_reviews_products__product_id__reviews_get: {
         parameters: {
             query?: {
@@ -9581,7 +10975,7 @@ export interface operations {
              * @description Dữ liệu không hợp lệ. Mã lỗi:
              *     - `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -9744,7 +11138,7 @@ export interface operations {
              * @description Dữ liệu không hợp lệ. Mã lỗi:
              *     - `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -10035,6 +11429,7 @@ export interface operations {
             /**
              * @description Xung đột với trạng thái hiện tại. Mã lỗi:
              *     - `COMPLAINT_STATUS_CONFLICT`: Trạng thái hiện tại của khiếu nại không cho phép thao tác này.
+             *     - `COMPLAINT_ALREADY_ANSWERED`: Cửa hàng đã trả lời khiếu nại này; mỗi khiếu nại chỉ trả lời một lần.
              */
             409: {
                 headers: {
@@ -10048,7 +11443,7 @@ export interface operations {
              * @description Dữ liệu không hợp lệ. Mã lỗi:
              *     - `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -10068,6 +11463,8 @@ export interface operations {
                 assigned?: string;
                 seller_id?: number | null;
                 product_id?: number | null;
+                /** @description Chỉ những vụ người gọi xử lý được ngay (cùng số với badge) */
+                todo?: boolean;
             };
             header?: never;
             path?: never;
@@ -10441,6 +11838,7 @@ export interface operations {
              * @description Xung đột với trạng thái hiện tại. Mã lỗi:
              *     - `NOT_ASSIGNEE`: Chỉ nhân viên đang phụ trách khiếu nại này mới thao tác được.
              *     - `COMPLAINT_STATUS_CONFLICT`: Trạng thái hiện tại của khiếu nại không cho phép thao tác này.
+             *     - `COMPLAINT_ALREADY_ANSWERED`: Cửa hàng đã trả lời khiếu nại này; mỗi khiếu nại chỉ trả lời một lần.
              */
             409: {
                 headers: {
@@ -12246,6 +13644,69 @@ export interface operations {
              *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
              */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    finance_sellers_me_finance_get: {
+        parameters: {
+            query: {
+                /** @description Ngày đầu (giờ Việt Nam), tính cả ngày này */
+                from: string;
+                /** @description Ngày cuối, tính cả ngày này; tối đa 366 ngày */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceOut"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `INVALID_PERIOD`: Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày.
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14425,8 +15886,73 @@ export interface operations {
             /**
              * @description Dữ liệu không hợp lệ. Mã lỗi:
              *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
-             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
              *     - `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    label_scan_ocr_label_scan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_label_scan_ocr_label_scan_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelScanOut"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.
+             *     - `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.
+             *     - `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.
+             *     - `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {

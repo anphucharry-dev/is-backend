@@ -292,3 +292,10 @@ def test_vegan_flag_follows_the_vegan_filter_rule(client, ref, diet_catalog):
     assert flags == {"Tương thuần chay": True, "Bánh có thể chứa sữa": True, "Mì trứng chưa rõ": False,
                      "Cà phê sữa": False, "Hạt nêm hành chưa rõ": True, "Sữa đậu nành": True}
     assert sorted(n for n, v in flags.items() if v) == sorted(names(search(client, diet="VEGAN")))
+
+
+def test_extra_spaces_between_words_do_not_matter(client, ref, shop, fake_ocr):
+    """QA Q16: "đậu   hũ" found nothing."""
+    _, h = shop
+    on_sale(client, h, ref, fake_ocr, product_name="Đậu hũ ky khô")
+    assert names(search(client, q="  đậu   hũ ")) == names(search(client, q="đậu hũ")) == ["Đậu hũ ky khô"]

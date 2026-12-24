@@ -1,7 +1,7 @@
 """UC07 (shop accepts or rejects, waybill, milestones), UC13 (buyer cancellation) and receipt
 (ERD §8; Decisions 2026-12-15 M5b #1, #3, #4, #50–#54, shipment status mapping, multi-shop money).
 
-Every state change locks ORDERS → PAYMENT_TXN → SHOP_ORDER → SHIPMENT, then re-reads the status."""
+Every state change locks ORDERS → PAYMENT_TXN → SHOP_ORDER → SHIPMENT (→ BATCH at delivery), then re-reads the status."""
 
 import logging
 from datetime import datetime
@@ -12,20 +12,19 @@ from sqlalchemy.orm import Session
 from app.core import clock
 from app.core.errors import Conflict, Invalid, NotFound
 from app.integrations import delivery
-from app.models import Order, OrderLine, PaymentTxn, Seller, Shipment, ShipmentEvent, ShopOrder, StockReservation
+from app.models import Order, OrderLine, PaymentTxn, Seller, Shipment, ShipmentEvent, ShopOrder
 from app.models.enums import (
     CancelledBy,
     EventSource,
     FulfillmentType,
     Milestone,
     PaymentMethod,
-    ReservationStatus,
     ResultStatus,
     SendStatus,
     ShipmentStatus,
     ShopOrderStatus,
 )
-from app.modules.orders import lifecycle, schemas
+from app.modules.orders import lifecycle, schemas, stock
 from app.modules.orders import service as orders
 from app.shared.audit import Actor, record
 from app.shared.notify import notify
@@ -242,20 +241,13 @@ def record_event(session: Session, seller_id: int, shipment_id: int, milestone: 
     if milestone == Milestone.PICKED_UP.value:
         _set_status(session, so, ShopOrderStatus.SHIPPING.value, "SHIP", actor, now)
     elif milestone == Milestone.DELIVERED.value:
-        _fulfil_reservations(session, so, now)
+        stock.fulfil(session, so, actor, now)
         _set_status(session, so, ShopOrderStatus.DELIVERED.value, "DELIVER", actor, now)
     elif milestone == Milestone.FAILED.value:  # #1: cancelled by SYSTEM, no second attempt
         lifecycle.cancel_shop_order(session, so, CancelledBy.SYSTEM.value, FAILED_REASON, Actor.system(), now, order.buyer_id)
         lifecycle.refund_if_paid(session, order, charges, so, REFUND_REASONS["FAILED"], now)
     notify("BUYER", order.buyer_id, "SHIPMENT_MILESTONE", {"shop_order_id": so.shop_order_id, "milestone": milestone})
     return shipment_out(session, sh)
-
-
-def _fulfil_reservations(session: Session, so: ShopOrder, now: datetime) -> None:
-    session.execute(StockReservation.__table__.update()
-                    .where(StockReservation.line_id.in_(select(OrderLine.line_id).where(OrderLine.shop_order_id == so.shop_order_id)),
-                           StockReservation.status == ReservationStatus.RESERVED.value)
-                    .values(status=ReservationStatus.FULFILLED.value, closed_at=now))
 
 
 def _same_code(given: str, expected: str) -> bool:
@@ -280,7 +272,7 @@ def pickup_confirm(session: Session, seller_id: int, shop_order_id: int, code: s
     if expected is None or not _same_code(code, expected):
         raise Invalid("PICKUP_CODE_INVALID", "Mã nhận hàng không đúng.", details=[{"field": "code", "message": "does not match"}])
     now = clock.now()
-    _fulfil_reservations(session, so, now)
+    stock.fulfil(session, so, Actor.seller(seller_id), now)
     _set_status(session, so, ShopOrderStatus.DELIVERED.value, "PICKUP_CONFIRM", Actor.seller(seller_id), now)
     notify("BUYER", order.buyer_id, "PICKUP_COLLECTED", {"shop_order_id": so.shop_order_id})
     return seller_view(session, so)

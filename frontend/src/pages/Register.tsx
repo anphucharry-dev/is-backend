@@ -2,6 +2,8 @@ import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, ApiError, messageOf } from '../api/client'
+import { Count, WhyClosed } from '../components/LimitedText'
+import { LIMITS, tooShort } from '../lib/limits'
 import { useAuth } from '../auth/AuthContext'
 
 export function Register() {
@@ -16,6 +18,7 @@ export function Register() {
     },
     onSuccess: () => navigate('/', { replace: true }),
   })
+  const stop = !form.full_name.trim() ? 'Nhập họ và tên.' : !form.email.trim() ? 'Nhập email.' : tooShort(form.password, LIMITS.password, 'Mật khẩu', form.password.length)
   const fieldErrors =
     register.error instanceof ApiError && register.error.code === 'VALIDATION_ERROR'
       ? ((register.error.details as { field?: string; message?: string }[] | undefined) ?? [])
@@ -42,8 +45,8 @@ export function Register() {
         </label>
         <label>
           Mật khẩu
-          <input type="password" value={form.password} onChange={set('password')} autoComplete="new-password" minLength={8} required />
-          <small className="muted">Ít nhất 8 ký tự.</small>
+          <input type="password" value={form.password} onChange={set('password')} autoComplete="new-password" maxLength={LIMITS.password.max} required aria-describedby="rg-count" />
+          <Count id="rg-count" value={form.password} limit={LIMITS.password} count={form.password.length} />
         </label>
         {register.isError && (
           <div className="err" role="alert">
@@ -57,7 +60,8 @@ export function Register() {
             )}
           </div>
         )}
-        <button type="submit" className="btn btn-primary" disabled={register.isPending || !form.full_name || !form.email || form.password.length < 8}>
+        <WhyClosed id="rg-stop" reason={stop} />
+        <button type="submit" className="btn btn-primary" disabled={register.isPending || !!stop} aria-describedby="rg-stop">
           {register.isPending ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}
         </button>
       </form>

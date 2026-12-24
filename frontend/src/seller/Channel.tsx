@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useMe } from '../api/hooks'
 import { messageOf } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
@@ -8,7 +8,8 @@ import { Field } from '../components/Field'
 
 /** Entry to the seller side: register a shop, or switch to an existing shop by typing ITS password once. */
 export function Channel() {
-  const { sellerToken, loginSeller, buyerToken } = useAuth()
+  const { sellerToken, loginSeller, buyerToken, expired } = useAuth()
+  const from = (useLocation().state as { from?: string } | null)?.from ?? '/ban-hang'
   const me = useMe()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
@@ -16,9 +17,9 @@ export function Channel() {
   const typed = email || me.data?.email || ''
   const login = useMutation({
     mutationFn: () => loginSeller(typed.trim(), password),
-    onSuccess: () => navigate('/ban-hang', { replace: true }),
+    onSuccess: () => navigate(from, { replace: true }),
   })
-  if (sellerToken) return <Navigate to="/ban-hang" replace />
+  if (sellerToken) return <Navigate to={from} replace />
   function submit(e: FormEvent) {
     e.preventDefault()
     login.mutate()
@@ -26,6 +27,7 @@ export function Channel() {
   return (
     <section className="seller wrap narrow">
       <h1>Kênh người bán</h1>
+      {expired === 'SELLER' && <p className="notice" role="status">Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để tiếp tục.</p>}
       <div className="panel">
         <h2>Đăng nhập cửa hàng</h2>
         <p className="muted">Tài khoản người bán là tài khoản riêng. Nhập mật khẩu của cửa hàng để chuyển sang kênh người bán.</p>

@@ -9,6 +9,7 @@
   padding: 20px 16px 40px;
   min-height: calc(100vh - 140px);
 }
+@media (max-width: 760px) { .blog-page { margin: -12px; padding-inline: 12px; } }
 .blog-hero {
   background: #fff;
   border-radius: 14px;

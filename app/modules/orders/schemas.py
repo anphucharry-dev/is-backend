@@ -1,9 +1,11 @@
 """Request and response bodies for UC12 (cart, quotes) and UC05 (orders)."""
 
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from app.shared import limits
+from app.shared.limits import limited
 from app.shared.types import ApiDateTime
 
 
@@ -94,6 +96,7 @@ class OrderLineOut(BaseModel):
     product_name: str
     quantity: int
     unit_price: int
+    reviewed: bool = Field(False, description="Người mua đã đánh giá dòng hàng này")
 
 
 class PaymentOut(BaseModel):
@@ -188,7 +191,7 @@ class SellerShopOrderOut(ShopOrderOut):
     ship_address: str
 
 
-Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+Reason = limited(limits.ORDER_REASON)
 
 
 class ReasonIn(BaseModel):
@@ -198,7 +201,7 @@ class ReasonIn(BaseModel):
 
 class PickupConfirmIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    code: str = Field(min_length=4, max_length=40, description="Mã nhận hàng người mua đưa ra (PICKUP-xxxx; có thể bỏ tiền tố PICKUP-)")
+    code: str = Field(min_length=limits.PICKUP_CODE.min, max_length=limits.PICKUP_CODE.max, description="Mã nhận hàng người mua đưa ra (PICKUP-xxxx; có thể bỏ tiền tố PICKUP-)")
 
 
 class ShipmentIn(BaseModel):

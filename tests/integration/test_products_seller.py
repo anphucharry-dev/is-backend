@@ -151,10 +151,10 @@ def test_required_fields_cannot_be_cleared(client, ref, shop):
     assert r.status_code == 200 and r.json()["brand"] is None
 
 
-def test_category_cannot_be_changed_and_unknown_fields_are_refused(client, ref, shop):
+def test_unknown_fields_are_refused(client, ref, shop):
     _, h = shop
     product = create_product(client, h, ref)
-    r = client.patch(f"/sellers/me/products/{product['product_id']}", headers=h, json={"category_id": ref["cat_snack"]})
+    r = client.patch(f"/sellers/me/products/{product['product_id']}", headers=h, json={"created_at": "2026-01-01"})
     assert r.status_code == 422 and r.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
@@ -427,3 +427,17 @@ def test_temp_suspended_or_rejected_seller_may_edit_but_not_submit(client, sessi
     r = _submit(client, h, version_id)
     assert r.status_code == 409 and r.json()["error"]["code"] == "SELLER_NOT_ACTIVE"
     assert session.scalars(select(VersionAvoidStatus)).first() is not None
+
+
+def test_the_list_names_the_photo_to_show(client, session, fake_ocr):
+    """Product photo, else front label, else nothing (the page shows a neutral placeholder)."""
+    from tests.product_factories import active_seller, create_product, product_reference, upload_image
+    ref = product_reference(session)
+    _, h = active_seller(client, session, ref)
+    version_id = create_product(client, h, ref)["latest_version"]["version_id"]
+    shown = lambda: client.get("/sellers/me/products", headers=h).json()[0]["thumbnail_image_id"]  # noqa: E731
+    assert shown() is None
+    front = upload_image(client, h, version_id, "FRONT", fake_ocr.image("Mặt trước")).json()["images"][0]["image_id"]
+    assert shown() == front
+    images = upload_image(client, h, version_id, "OTHER", fake_ocr.image("Ảnh sản phẩm")).json()["images"]
+    assert shown() == next(i["image_id"] for i in images if i["face"] == "OTHER")

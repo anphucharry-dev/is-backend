@@ -2,13 +2,17 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, messageOf } from '../api/client'
-import { openEvidence, useBuyerApi, useComplaint, useComplaints, useOrders, useRefunds } from '../api/buyer'
+import { useBuyerApi, useComplaint, useComplaints, useOrders, useRefunds } from '../api/buyer'
 import type { ComplaintOut } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
+import { EvidenceList, RefundLines } from '../components/CaseBits'
 import { Field } from '../components/Field'
+import { LimitedText, WhyClosed } from '../components/LimitedText'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
+import { buyerNext } from '../lib/complaintView'
 import { vnd, when } from '../lib/format'
+import { LIMITS, tooShort } from '../lib/limits'
 import { complaintOpen, complaintStatus, evidenceBy, issueType, refundStatus, verification } from '../lib/labels'
 
 const ISSUES = ['WRONG_DESCRIPTION', 'INGREDIENT', 'DAMAGED', 'NOT_RECEIVED', 'OTHER']
@@ -60,6 +64,7 @@ export function NewComplaint() {
   const [fileError, setFileError] = useState('')
   const eligible = (orders.data ?? []).flatMap((o) => o.shop_orders.filter((s) => ['SHIPPING', 'DELIVERED', 'COMPLETED'].includes(s.status)))
   const chosen = eligible.find((s) => String(s.shop_order_id) === shopOrder)
+  const stop = !shopOrder ? 'Chọn đơn cần khiếu nại.' : tooShort(description, LIMITS.complaint, 'Mô tả')
   const send = useMutation({
     mutationFn: () => {
       const body = new FormData()
@@ -129,9 +134,7 @@ export function NewComplaint() {
               ))}
             </select>
           </Field>
-          <Field label="Mô tả" htmlFor="cp-desc" hint="Nêu rõ điều gì khác với nhãn hoặc mô tả sản phẩm.">
-            <textarea id="cp-desc" value={description} onChange={(e) => setDescription(e.target.value)} required minLength={10} maxLength={2000} rows={5} />
-          </Field>
+          <LimitedText id="cp-desc" label="Mô tả" value={description} onChange={setDescription} limit={LIMITS.complaint} rows={5} hint="Nêu rõ điều gì khác với nhãn hoặc mô tả sản phẩm." />
           <Field label="Ảnh hoặc tệp bằng chứng" htmlFor="cp-files" hint={`PDF, JPG, PNG, WEBP; tối đa ${MAX_FILES} tệp. Không có bằng chứng thì khiếu nại ở trạng thái chờ bổ sung (trừ "chưa nhận được hàng").`} error={fileError}>
             <input id="cp-files" ref={files} type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" />
           </Field>
@@ -140,7 +143,8 @@ export function NewComplaint() {
               {messageOf(send.error)}
             </p>
           )}
-          <button type="submit" className="btn btn-primary" disabled={send.isPending || !shopOrder || description.trim().length < 10}>
+          <WhyClosed id="cp-stop" reason={stop} />
+          <button type="submit" className="btn btn-primary" disabled={send.isPending || !!stop} aria-describedby="cp-stop">
             {send.isPending ? 'Đang gửi…' : 'Gửi khiếu nại'}
           </button>
         </form>
@@ -194,11 +198,12 @@ export function ComplaintDetail() {
         <span aria-current="page">{c.tracking_code}</span>
       </nav>
       <h1>Khiếu nại {c.tracking_code}</h1>
+      <p className="next-step"><b>{complaintOpen(c.status) ? 'Bước tiếp theo:' : 'Kết quả:'}</b> {buyerNext(c)}</p>
       <section className="panel">
         <dl className="facts wide">
           <dt>Trạng thái</dt>
           <dd>{complaintStatus(c.status)}</dd>
-          <dt>Xác minh</dt>
+          <dt>Kết luận</dt>
           <dd>{verification(c.verification)}</dd>
           <dt>Vấn đề</dt>
           <dd>{issueType(c.issue_type)}</dd>
@@ -216,31 +221,22 @@ export function ComplaintDetail() {
           )}
           {c.resolution && (
             <>
-              <dt>Kết quả</dt>
-              <dd>{c.resolution}</dd>
+              <dt>Giải thích</dt>
+              <dd className="user-text">{c.resolution}</dd>
             </>
           )}
         </dl>
-        <p>{c.description}</p>
+        <p className="user-text">{c.description}</p>
       </section>
+      {c.refunds.length > 0 && (
+        <section className="panel">
+          <h2>Hoàn tiền</h2>
+          <RefundLines refunds={c.refunds} />
+        </section>
+      )}
       <section className="panel">
         <h2>Bằng chứng</h2>
-        {c.evidence.length === 0 ? (
-          <p className="muted">Chưa có tệp nào.</p>
-        ) : (
-          <ul className="plain">
-            {c.evidence.map((ev) => (
-              <li key={ev.evidence_id}>
-                <button type="button" className="linklike" onClick={() => openEvidence(ev.evidence_id, buyerToken).catch(() => toast('Không mở được tệp.', 'error'))}>
-                  Tệp #{ev.evidence_id}
-                </button>{' '}
-                <span className="muted">
-                  {evidenceBy(ev.submitted_by)} · {when(ev.uploaded_at)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <EvidenceList files={c.evidence} token={buyerToken} by={evidenceBy} />
         {complaintOpen(c.status) && (
           <form
             className="form inline-form"
@@ -266,7 +262,7 @@ export function ComplaintDetail() {
           <ul className="plain">
             {c.staff_notes.map((n, i) => (
               <li key={i}>
-                <p>{n.note}</p>
+                <p className="user-text">{n.note}</p>
                 <p className="muted">{when(n.logged_at)}</p>
               </li>
             ))}

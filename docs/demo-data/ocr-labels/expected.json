@@ -1,0 +1,282 @@
+{
+ "q01": {
+  "split": "tune",
+  "design": "A",
+  "fields": {
+   "product_name": "Nước tương gừng ủ chum",
+   "brand": "Mộc Lan",
+   "manufacturer": "Cơ sở Tiệm Chay Mộc Lan (mô phỏng)",
+   "origin": "Việt Nam",
+   "pack_size": "300 ml",
+   "barcode": "2000000900018",
+   "diet_type": "VEGAN",
+   "ingredients_text": "Nước, đậu nành (25%), muối, đường, lúa mì, gừng (3%)",
+   "warnings_text": "Chứa đậu nành và lúa mì",
+   "storage_instructions": "Để nơi khô ráo, thoáng mát; đậy kín sau khi mở nắp",
+   "avoid_status": {
+    "Trứng": "UNKNOWN",
+    "Sữa": "UNKNOWN",
+    "Mật ong": "UNKNOWN",
+    "Hành": "UNKNOWN",
+    "Tỏi": "UNKNOWN",
+    "Hẹ": "UNKNOWN",
+    "Kiệu": "UNKNOWN",
+    "Đậu phộng": "UNKNOWN",
+    "Đậu nành": "PRESENT",
+    "Gluten (lúa mì)": "PRESENT"
+   }
+  }
+ },
+ "q02": {
+  "split": "tune",
+  "design": "B",
+  "fields": {
+   "product_name": "Ruốc nấm đùi gà cay sả ớt",
+   "brand": "Sơn Trà",
+   "manufacturer": "Công ty TNHH Thực phẩm Chay Sơn Trà (mô phỏng)",
+   "origin": "Việt Nam",
+   "pack_size": "150 g",
+   "barcode": "2000000900025",
+   "diet_type": "VEGAN",
+   "ingredients_text": "Nấm đùi gà (65%), đường, nước tương (đậu nành, lúa mì), ớt, sả, dầu thực vật, muối",
+   "warnings_text": "Chứa đậu nành và lúa mì. Có thể chứa vết đậu phộng",
+   "storage_instructions": "Bảo quản nơi khô ráo, tránh ánh nắng trực tiếp",
+   "avoid_status": {
+    "Trứng": "UNKNOWN",
+    "Sữa": "UNKNOWN",
+    "Mật ong": "UNKNOWN",
+    "Hành": "UNKNOWN",
+    "Tỏi": "UNKNOWN",
+    "Hẹ": "UNKNOWN",
+    "Kiệu": "UNKNOWN",
+    "Đậu phộng": "MAY_CONTAIN",
+    "Đậu nành": "PRESENT",
+    "Gluten (lúa mì)": "PRESENT"
+   }
+  }
+ },
+ "q03": {
+  "split": "tune",
+  "design": "C",
+  "fields": {
+   "product_name": "Bánh quy óc chó yến mạch",
+   "brand": "Mộc Lan",
+   "manufacturer": "Cơ sở Tiệm Chay Mộc Lan (mô phỏng)",
+   "origin": "Việt Nam",
+   "pack_size": "200 g",
+   "barcode": "2000000900032",
+   "diet_type": "VEGAN",
+   "ingredients_text": "Bột mì, yến mạch (20%), đường mía, dầu dừa, hạt óc chó (12%), sữa yến mạch, bột nở",
+   "warnings_text": "Chứa lúa mì và hạt óc chó. Có thể chứa sữa và trứng",
+   "storage_instructions": "Nơi khô ráo, thoáng mát, dùng trong 7 ngày sau khi mở gói",
+   "avoid_status": {
+    "Trứng": "MAY_CONTAIN",
+    "Sữa": "MAY_CONTAIN",
+    "Mật ong": "UNKNOWN",
+    "Hành": "UNKNOWN",
+    "Tỏi": "UNKNOWN",
+    "Hẹ": "UNKNOWN",
+    "Kiệu": "UNKNOWN",
+    "Đậu phộng": "UNKNOWN",
+    "Đậu nành": "UNKNOWN",
+    "Gluten (lúa mì)": "PRESENT"
+   }
+  }
+ },
+ "q04": {
+  "split": "tune",
+  "design": "D",
+  "fields": {
+   "product_name": "Sữa hạt sen hạnh nhân",
+   "brand": "Sơn Trà",
+   "manufacturer": "Công ty TNHH Thực phẩm Chay Sơn Trà (mô phỏng)",
+   "origin": "Việt Nam",
+   "pack_size": "330 ml",
+   "barcode": "2000000900049",
+   "diet_type": "VEGAN",
+   "ingredients_text": "Nước, hạt sen (8%), hạnh nhân (5%), đường thốt nốt, muối",
+   "warnings_text": "Chứa hạnh nhân",
+   "storage_instructions": "Bảo quản ở nhiệt độ thường; giữ lạnh sau khi mở và dùng trong 24 giờ",
+   "avoid_status": {
+    "Trứng": "ABSENT",
+    "Sữa": "ABSENT",
+    "Mật ong": "ABSENT",
+    "Hành": "UNKNOWN",
+    "Tỏi": "UNKNOWN",
+    "Hẹ": "UNKNOWN",
+    "Kiệu": "UNKNOWN",
+    "Đậu phộng": "UNKNOWN",
+    "Đậu nành": "UNKNOWN",
+    "Gluten (lúa mì)": "UNKNOWN"
+   }
+  }
+ },
+ "q05": {
+  "split": "tune",
+  "design": "E",
+  "fields": {
+   "product_name": "Bún gạo lứt đỏ",
+   "brand": "Mộc Lan",
+   "manufacturer": "Cơ sở Tiệm Chay Mộc Lan (mô phỏng)",
+   "origin": "Việt Nam",
+   "pack_size": "500 g",
+   "barcode": "2000000900056",
+   "diet_type": "VEGAN",
+   "ingredients_text": "Gạo lứt đỏ (95%), tinh bột sắn, nước",
+   "warnings_text": null,
+   "storage_instructions": "Bảo quản nơi khô ráo, thoáng mát, tránh ẩm mốc",
+   "avoid_status": {
+    "Trứng": "UNKNOWN",
+    "Sữa": "UNKNOWN",
+    "Mật ong": "UNKNOWN",
+    "Hành": "UNKNOWN",
+    "Tỏi": "UNKNOWN",
+    "Hẹ": "UNKNOWN",
+    "Kiệu": "UNKNOWN",
+    "Đậu phộng": "UNKNOWN",
+    "Đậu nành": "UNKNOWN",
+    "Gluten (lúa mì)": "ABSENT"
+   }
+  }
+ },
+ "q06": {
+  "split": "test",
+  "design": "F",
+  "fields": {
+   "product_name": "Pa tê nấm hương chay",
+   "brand": "Sơn Trà",
+   "manufacturer": "Công ty TNHH Thực phẩm Chay Sơn Trà (mô phỏng)",
+   "origin": "Việt Nam",
+   "pack_size": "170 g",
+   "barcode": "2000000900063",
+   "diet_type": "VEGETARIAN",
+   "ingredients_text": "Nấm hương (40%), đậu hũ (đậu nành, nước), dầu thực vật, hành tím, tỏi, muối, tiêu đen",
+   "warnings_text": "Chứa đậu nành",
+   "storage_instructions": "Để nơi khô mát; sau khi mở hộp bảo quản lạnh và dùng trong 2 ngày",
+   "avoid_status": {
+    "Trứng": "UNKNOWN",
+    "Sữa": "UNKNOWN",
+    "Mật ong": "UNKNOWN",
+    "Hành": "PRESENT",
+    "Tỏi": "PRESENT",
+    "Hẹ": "UNKNOWN",
+    "Kiệu": "UNKNOWN",
+    "Đậu phộng": "UNKNOWN",
+    "Đậu nành": "PRESENT",
+    "Gluten (lúa mì)": "UNKNOWN"
+   }
+  }
+ },
+ "q07": {
+  "split": "test",
+  "design": "G",
+  "fields": {
+   "product_name": "Bánh bông lan mật ong",
+   "brand": "Mộc Lan",
+   "manufacturer": "Cơ sở Tiệm Chay Mộc Lan (mô phỏng)",
+   "origin": "Việt Nam",
+   "pack_size": "250 g",
+   "barcode": "2000000900070",
+   "diet_type": "VEGETARIAN",
+   "ingredients_text": "Bột mì, trứng gà (20%), sữa tươi, bơ sữa, đường, mật ong (5%), bột nở",
+   "warnings_text": "Chứa lúa mì, trứng và sữa. Có thể chứa vết đậu phộng",
+   "storage_instructions": "Nơi khô ráo, thoáng mát, tránh ánh nắng; dùng ngay sau khi mở gói",
+   "avoid_status": {
+    "Trứng": "PRESENT",
+    "Sữa": "PRESENT",
+    "Mật ong": "PRESENT",
+    "Hành": "UNKNOWN",
+    "Tỏi": "UNKNOWN",
+    "Hẹ": "UNKNOWN",
+    "Kiệu": "UNKNOWN",
+    "Đậu phộng": "MAY_CONTAIN",
+    "Đậu nành": "UNKNOWN",
+    "Gluten (lúa mì)": "PRESENT"
+   }
+  }
+ },
+ "q08": {
+  "split": "test",
+  "design": "H",
+  "fields": {
+   "product_name": "Trà gừng sả cam thảo",
+   "brand": "Sơn Trà",
+   "manufacturer": "Công ty TNHH Thực phẩm Chay Sơn Trà (mô phỏng)",
+   "origin": "Việt Nam",
+   "pack_size": "20 túi x 2 g",
+   "barcode": "2000000900087",
+   "diet_type": "VEGAN",
+   "ingredients_text": "Gừng sấy (60%), sả sấy (25%), cam thảo (10%), vỏ quýt",
+   "warnings_text": null,
+   "storage_instructions": "Đậy kín, để nơi khô ráo, tránh ánh nắng trực tiếp",
+   "avoid_status": {
+    "Trứng": "UNKNOWN",
+    "Sữa": "UNKNOWN",
+    "Mật ong": "UNKNOWN",
+    "Hành": "UNKNOWN",
+    "Tỏi": "UNKNOWN",
+    "Hẹ": "UNKNOWN",
+    "Kiệu": "UNKNOWN",
+    "Đậu phộng": "UNKNOWN",
+    "Đậu nành": "UNKNOWN",
+    "Gluten (lúa mì)": "UNKNOWN"
+   }
+  }
+ },
+ "q09": {
+  "split": "test",
+  "design": "A",
+  "fields": {
+   "product_name": "Khô chay sợi vị sa tế",
+   "brand": "Sơn Trà",
+   "manufacturer": "Công ty TNHH Thực phẩm Chay Sơn Trà (mô phỏng)",
+   "origin": "Việt Nam",
+   "pack_size": "120 g",
+   "barcode": "2000000900094",
+   "diet_type": "VEGAN",
+   "ingredients_text": "Đạm đậu nành (70%), sa tế chay (ớt, sả, dầu thực vật), đường, muối, mè trắng",
+   "warnings_text": "Chứa đậu nành và mè",
+   "storage_instructions": "Bảo quản nơi khô ráo, thoáng mát; đóng kín miệng túi sau khi mở",
+   "avoid_status": {
+    "Trứng": "UNKNOWN",
+    "Sữa": "UNKNOWN",
+    "Mật ong": "UNKNOWN",
+    "Hành": "ABSENT",
+    "Tỏi": "ABSENT",
+    "Hẹ": "ABSENT",
+    "Kiệu": "ABSENT",
+    "Đậu phộng": "UNKNOWN",
+    "Đậu nành": "PRESENT",
+    "Gluten (lúa mì)": "UNKNOWN"
+   }
+  }
+ },
+ "q10": {
+  "split": "test",
+  "design": "C",
+  "fields": {
+   "product_name": "Hạt mix rong biển rang",
+   "brand": "Mộc Lan",
+   "manufacturer": "Cơ sở Tiệm Chay Mộc Lan (mô phỏng)",
+   "origin": "Việt Nam",
+   "pack_size": "180 g",
+   "barcode": "2000000900100",
+   "diet_type": "VEGAN",
+   "ingredients_text": "Hạt điều (35%), đậu phộng (30%), hạt bí, rong biển (5%), dầu mè, muối",
+   "warnings_text": "Chứa đậu phộng và hạt điều. Có thể chứa vết sữa và lúa mì",
+   "storage_instructions": "Nơi khô ráo, thoáng mát; đậy kín nắp sau mỗi lần dùng",
+   "avoid_status": {
+    "Trứng": "UNKNOWN",
+    "Sữa": "MAY_CONTAIN",
+    "Mật ong": "UNKNOWN",
+    "Hành": "UNKNOWN",
+    "Tỏi": "UNKNOWN",
+    "Hẹ": "UNKNOWN",
+    "Kiệu": "UNKNOWN",
+    "Đậu phộng": "PRESENT",
+    "Đậu nành": "UNKNOWN",
+    "Gluten (lúa mì)": "MAY_CONTAIN"
+   }
+  }
+ }
+}

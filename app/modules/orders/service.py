@@ -27,6 +27,7 @@ from app.models import (
     OrderLine,
     PaymentTxn,
     Product,
+    ProductReview,
     ProductVersion,
     Refund,
     Seller,
@@ -321,8 +322,8 @@ def place_order(session: Session, buyer_id: int, data: schemas.OrderIn) -> tuple
         raise Conflict("QUOTE_REQUIRED", "Cần lấy lại phí giao hàng cho giỏ hàng và địa chỉ này.", details=missing)
 
     product_ids = [i.product_id for i in items]
-    batches = list(session.scalars(select(Batch).where(Batch.product_id.in_(product_ids))
-                                   .order_by(Batch.batch_id).with_for_update()))  # 2nd lock: batches by batch_id
+    batches = rules.lock_batches(session, list(session.scalars(  # 2nd lock: batches by batch_id, read again after the lock
+        select(Batch.batch_id).where(Batch.product_id.in_(product_ids)))))
     reserved = rules.reserved_quantities(session, [b.batch_id for b in batches])
     plans, short = {}, []
     for item in items:
@@ -385,11 +386,13 @@ def _shop_order_fields(session: Session, so: ShopOrder) -> dict:
     from app.modules.orders import fulfilment  # fulfilment imports this module
 
     lines = []
+    reviewed = set(session.scalars(select(ProductReview.line_id).join(OrderLine, OrderLine.line_id == ProductReview.line_id)
+                                   .where(OrderLine.shop_order_id == so.shop_order_id)))
     for line in session.scalars(select(OrderLine).where(OrderLine.shop_order_id == so.shop_order_id).order_by(OrderLine.line_id)):
         version = session.get(ProductVersion, line.version_id)
         lines.append(schemas.OrderLineOut(line_id=line.line_id, product_id=version.product_id, version_id=version.version_id,
                                           product_name=version.product_name, quantity=line.quantity,
-                                          unit_price=int(line.unit_price)))
+                                          unit_price=int(line.unit_price), reviewed=line.line_id in reviewed))
     return {"shop_order_id": so.shop_order_id, "seller_id": so.seller_id,
             "shop_name": session.get(Seller, so.seller_id).shop_name, "status": so.status,
             "fulfillment_type": so.fulfillment_type or FulfillmentType.DELIVERY.value,

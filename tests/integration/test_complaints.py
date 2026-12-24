@@ -4,8 +4,8 @@ import pytest
 from sqlalchemy import select, update
 
 from app.models import AuditLog, Complaint, ComplaintEvidence
-from tests.factories import login
 from tests.order_factories import buyer
+from tests.refund_factories import nobody
 from tests.support_factories import (
     act,
     claim,
@@ -104,7 +104,7 @@ def test_one_unfinished_complaint_per_shop_order_and_line(demo_client, session, 
 def test_file_rules_follow_documents(demo_client, session, fake_ocr):
     p = delivered(demo_client, session, fake_ocr)
     url, h = "/buyers/me/complaints", p["hb"]
-    data = {"shop_order_id": str(p["so1"]), "issue_type": "DAMAGED", "description": "Hộp móp"}
+    data = {"shop_order_id": str(p["so1"]), "issue_type": "DAMAGED", "description": "Hộp bị móp, rỉ nước"}
     txt = [("files", ("a.txt", b"hello", "text/plain"))]
     r = demo_client.post(url, headers=h, data=data, files=txt)
     assert r.status_code == 422 and r.json()["error"]["code"] == "BAD_FILE_TYPE"
@@ -170,36 +170,41 @@ def test_seller_sees_only_own_shops_complaints_without_buyer_details(demo_client
     assert demo_client.get("/sellers/me/complaints", headers=p["h1"], params={"status": "CLOSED"}).json() == []
 
 
-def test_seller_explains_only_when_asked(demo_client, session, fake_ocr):
+def test_seller_answers_once_with_a_choice_asked_or_not(demo_client, session, fake_ocr):
     p, c = _make(demo_client, session, fake_ocr)
     sp = support(demo_client, session)
     cid = c["complaint_id"]
     url = f"/sellers/me/complaints/{cid}/explanation"
-    r = demo_client.post(url, headers=p["h1"], data={"explanation": "Đã đóng gói kỹ"})
-    assert r.status_code == 409 and r.json()["error"]["code"] == "COMPLAINT_STATUS_CONFLICT"  # OPEN: nobody asked
+    assert demo_client.post(url, headers=p["h1"], data={"explanation": "Đã đóng gói kỹ"}).status_code == 422  # no choice
+    assert _status(session, cid) == "OPEN"
     assert claim(demo_client, sp, cid).status_code == 200
     assert act(demo_client, sp, cid, "ask-seller").status_code == 200
     assert _status(session, cid) == "AWAITING_SELLER"
-    r = demo_client.post(url, headers=p["h2"], data={"explanation": "Không phải đơn của tôi"})
+    r = demo_client.post(url, headers=p["h2"], data={"explanation": "Không phải đơn của tôi", "agrees": "false"})
     assert r.status_code == 404  # another shop
-    r = demo_client.post(url, headers=p["h1"], data={"explanation": "Đã đóng gói kỹ"},
+    r = demo_client.post(url, headers=p["h1"], data={"explanation": "Đã đóng gói kỹ", "agrees": "false"},
                          files=[("files", ("lo.png", b"\x89PNG9", "image/png"))])
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["status"] == "OPEN" and body["seller_explanation"] == "Đã đóng gói kỹ"
+    assert body["seller_agrees"] is False and body["can_answer"] is False
     assert [e["submitted_by"] for e in body["evidence"]] == ["BUYER", "SELLER"]
-    assert demo_client.post(url, headers=p["h1"], data={"explanation": "  "}).status_code == 422
+    assert demo_client.post(url, headers=p["h1"], data={"explanation": "  ", "agrees": "true"}).status_code == 422
+    r = demo_client.post(url, headers=p["h1"], data={"explanation": "Xin đổi câu trả lời", "agrees": "true"})
+    assert (r.status_code, r.json()["error"]["code"]) == (409, "COMPLAINT_ALREADY_ANSWERED")
+    r = act(demo_client, sp, cid, "ask-seller")  # it could not answer again
+    assert (r.status_code, r.json()["error"]["code"]) == (409, "COMPLAINT_ALREADY_ANSWERED") and _status(session, cid) == "OPEN"
 
 
 # --- staff: permission, queue, claim, assignee rule -------------------------------------------------------
 
 def test_staff_endpoints_need_complaint_handle(demo_client, session, fake_ocr):
     p, c = _make(demo_client, session, fake_ocr)
-    mod = login(demo_client, "staff", "mod@san.vn")
-    for call in (lambda: demo_client.get("/staff/complaints", headers=mod),
-                 lambda: demo_client.get(f"/staff/complaints/{c['complaint_id']}", headers=mod),
-                 lambda: claim(demo_client, mod, c["complaint_id"]),
-                 lambda: act(demo_client, mod, c["complaint_id"], "resolve")):
+    none = nobody(demo_client, session)
+    for call in (lambda: demo_client.get("/staff/complaints", headers=none),
+                 lambda: demo_client.get(f"/staff/complaints/{c['complaint_id']}", headers=none),
+                 lambda: claim(demo_client, none, c["complaint_id"]),
+                 lambda: act(demo_client, none, c["complaint_id"], "resolve")):
         r = call()
         assert r.status_code == 403 and r.json()["error"]["code"] == "PERMISSION_DENIED"
     assert demo_client.get("/staff/complaints", headers=p["hb"]).status_code == 403  # a buyer token
@@ -360,7 +365,7 @@ def test_evidence_is_readable_only_by_buyer_shop_and_complaint_staff(demo_client
     for who in (other, p["h2"]):  # another buyer, another shop: the file does not exist for them
         r = demo_client.get(url, headers=who)
         assert r.status_code == 404 and r.json()["error"]["code"] == "EVIDENCE_NOT_FOUND"
-    r = demo_client.get(url, headers=login(demo_client, "staff", "mod@san.vn"))
+    r = demo_client.get(url, headers=nobody(demo_client, session))
     assert r.status_code == 403 and r.json()["error"]["code"] == "PERMISSION_DENIED"
     assert demo_client.get(url).status_code == 401
     assert demo_client.get("/complaint-evidence/999999/file", headers=p["hb"]).status_code == 404

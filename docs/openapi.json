@@ -5,6 +5,171 @@
     "version": "0.8.0 (M7)"
   },
   "paths": {
+    "/sellers/me/badges": {
+      "get": {
+        "tags": [
+          "tab badges"
+        ],
+        "summary": "Seller Badges",
+        "description": "Số việc cần cửa hàng làm ngay, theo từng tab.",
+        "operationId": "seller_badges_sellers_me_badges_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerBadgesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/staff/badges": {
+      "get": {
+        "tags": [
+          "tab badges"
+        ],
+        "summary": "Staff Badges",
+        "description": "Số việc đang chờ nhân viên, theo từng tab; null khi không có quyền.",
+        "operationId": "staff_badges_staff_badges_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffBadgesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "ACCOUNT_INACTIVE": {
+                    "summary": "Tài khoản nhân viên đã ngừng hoạt động.",
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_INACTIVE",
+                        "message": "Tài khoản nhân viên đã ngừng hoạt động."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/auth/buyer/login": {
       "post": {
         "tags": [
@@ -1286,7 +1451,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_DOCUMENT_TYPE`: Loại giấy tờ không tồn tại.\n- `WRONG_DOCUMENT_KIND`: Loại giấy tờ không đúng chỗ: giấy nhà bán nộp trong hồ sơ, giấy sản phẩm gắn vào phiên bản.\n- `EXPIRY_REQUIRED`: Loại giấy này cần ngày hết hạn.\n- `EXPIRY_BEFORE_ISSUE`: Ngày hết hạn trước ngày cấp.\n- `BAD_FILE_INDEX`: Không có tệp tương ứng với giấy tờ.\n- `UNKNOWN_CATEGORY`: Danh mục không tồn tại.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_DOCUMENT_TYPE`: Loại giấy tờ không tồn tại.\n- `WRONG_DOCUMENT_KIND`: Loại giấy tờ không đúng chỗ: giấy nhà bán nộp trong hồ sơ, giấy sản phẩm gắn vào phiên bản.\n- `EXPIRY_REQUIRED`: Loại giấy này cần ngày hết hạn.\n- `EXPIRY_BEFORE_ISSUE`: Ngày hết hạn trước ngày cấp.\n- `BAD_FILE_INDEX`: Không có tệp tương ứng với giấy tờ.\n- `UNKNOWN_CATEGORY`: Danh mục không tồn tại.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1357,11 +1522,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -1623,7 +1788,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_DOCUMENT_TYPE`: Loại giấy tờ không tồn tại.\n- `WRONG_DOCUMENT_KIND`: Loại giấy tờ không đúng chỗ: giấy nhà bán nộp trong hồ sơ, giấy sản phẩm gắn vào phiên bản.\n- `EXPIRY_REQUIRED`: Loại giấy này cần ngày hết hạn.\n- `EXPIRY_BEFORE_ISSUE`: Ngày hết hạn trước ngày cấp.\n- `BAD_FILE_INDEX`: Không có tệp tương ứng với giấy tờ.\n- `UNKNOWN_CATEGORY`: Danh mục không tồn tại.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_DOCUMENT_TYPE`: Loại giấy tờ không tồn tại.\n- `WRONG_DOCUMENT_KIND`: Loại giấy tờ không đúng chỗ: giấy nhà bán nộp trong hồ sơ, giấy sản phẩm gắn vào phiên bản.\n- `EXPIRY_REQUIRED`: Loại giấy này cần ngày hết hạn.\n- `EXPIRY_BEFORE_ISSUE`: Ngày hết hạn trước ngày cấp.\n- `BAD_FILE_INDEX`: Không có tệp tương ứng với giấy tờ.\n- `UNKNOWN_CATEGORY`: Danh mục không tồn tại.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1694,11 +1859,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -2323,7 +2488,7 @@
             }
           },
           "409": {
-            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `APPLICATION_NOT_PENDING`: Hồ sơ này không còn chờ xét; hãy mở vòng hồ sơ hiện tại.\n- `MISSING_MANDATORY_DOCUMENTS`: Nhà bán chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.\n- `TAX_CODE_TAKEN`: Mã số thuế đã thuộc về một nhà bán khác.",
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `APPLICATION_NOT_PENDING`: Hồ sơ này không còn chờ xét; hãy mở vòng hồ sơ hiện tại.\n- `MISSING_MANDATORY_DOCUMENTS`: Chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.\n- `TAX_CODE_TAKEN`: Mã số thuế đã thuộc về một nhà bán khác.",
             "content": {
               "application/json": {
                 "examples": {
@@ -2337,11 +2502,11 @@
                     }
                   },
                   "MISSING_MANDATORY_DOCUMENTS": {
-                    "summary": "Nhà bán chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.",
+                    "summary": "Chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.",
                     "value": {
                       "error": {
                         "code": "MISSING_MANDATORY_DOCUMENTS",
-                        "message": "Nhà bán chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn."
+                        "message": "Chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn."
                       }
                     }
                   },
@@ -2362,7 +2527,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `SCOPE_DECISION_REQUIRED`: Cần quyết định cấp hoặc từ chối cho đúng từng danh mục nhà bán xin.\n- `NO_CATEGORY_GRANTED`: Duyệt hồ sơ cần cấp ít nhất một danh mục.\n- `SCOPES_ONLY_ON_APPROVE`: Chỉ cấp phạm vi danh mục khi duyệt.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `SCOPE_DECISION_REQUIRED`: Cần quyết định cấp hoặc từ chối cho đúng từng danh mục nhà bán xin.\n- `NO_CATEGORY_GRANTED`: Duyệt hồ sơ cần cấp ít nhất một danh mục.\n- `SCOPES_ONLY_ON_APPROVE`: Chỉ cấp phạm vi danh mục khi duyệt.\n- `SCOPE_REASON_REQUIRED`: Danh mục chưa cấp cần có lý do.\n- `DECISION_REASON_REQUIRED`: Cần ghi chú gửi người bán, hoặc lý do ở ít nhất một danh mục.\n- `CATEGORY_ALREADY_GRANTED`: Danh mục đã cấp cho cửa hàng thì giữ nguyên, không từ chối ở hồ sơ mới.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "examples": {
@@ -2390,6 +2555,33 @@
                       "error": {
                         "code": "SCOPES_ONLY_ON_APPROVE",
                         "message": "Chỉ cấp phạm vi danh mục khi duyệt."
+                      }
+                    }
+                  },
+                  "SCOPE_REASON_REQUIRED": {
+                    "summary": "Danh mục chưa cấp cần có lý do.",
+                    "value": {
+                      "error": {
+                        "code": "SCOPE_REASON_REQUIRED",
+                        "message": "Danh mục chưa cấp cần có lý do."
+                      }
+                    }
+                  },
+                  "DECISION_REASON_REQUIRED": {
+                    "summary": "Cần ghi chú gửi người bán, hoặc lý do ở ít nhất một danh mục.",
+                    "value": {
+                      "error": {
+                        "code": "DECISION_REASON_REQUIRED",
+                        "message": "Cần ghi chú gửi người bán, hoặc lý do ở ít nhất một danh mục."
+                      }
+                    }
+                  },
+                  "CATEGORY_ALREADY_GRANTED": {
+                    "summary": "Danh mục đã cấp cho cửa hàng thì giữ nguyên, không từ chối ở hồ sơ mới.",
+                    "value": {
+                      "error": {
+                        "code": "CATEGORY_ALREADY_GRANTED",
+                        "message": "Danh mục đã cấp cho cửa hàng thì giữ nguyên, không từ chối ở hồ sơ mới."
                       }
                     }
                   },
@@ -3254,7 +3446,7 @@
           "products (UC02, UC04) seller"
         ],
         "summary": "Update Product",
-        "description": "UC04: đổi giá (không cần duyệt lại) và tự ẩn / hiện sản phẩm.",
+        "description": "UC04: đổi giá (không cần duyệt lại) và tự ẩn / hiện sản phẩm. Ngành hàng chỉ đổi được trước lần duyệt đầu tiên.",
         "operationId": "update_product_sellers_me_products__product_id__patch",
         "security": [
           {
@@ -3364,6 +3556,188 @@
                       "error": {
                         "code": "PRODUCT_NOT_FOUND",
                         "message": "Không tìm thấy sản phẩm."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `CATEGORY_LOCKED_APPROVED`: Sản phẩm đã từng được duyệt nên không đổi được ngành hàng. Hãy tạo sản phẩm mới ở đúng ngành hàng.\n- `CATEGORY_LOCKED_PENDING`: Sản phẩm đang chờ duyệt nên chưa đổi được ngành hàng. Hãy bấm “Rút lại để sửa” trước.\n- `CATEGORY_NOT_GRANTED`: Danh mục của sản phẩm chưa được cấp trong phạm vi bán hiện tại của shop.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "CATEGORY_LOCKED_APPROVED": {
+                    "summary": "Sản phẩm đã từng được duyệt nên không đổi được ngành hàng. Hãy tạo sản phẩm mới ở đúng ngành hàng.",
+                    "value": {
+                      "error": {
+                        "code": "CATEGORY_LOCKED_APPROVED",
+                        "message": "Sản phẩm đã từng được duyệt nên không đổi được ngành hàng. Hãy tạo sản phẩm mới ở đúng ngành hàng."
+                      }
+                    }
+                  },
+                  "CATEGORY_LOCKED_PENDING": {
+                    "summary": "Sản phẩm đang chờ duyệt nên chưa đổi được ngành hàng. Hãy bấm “Rút lại để sửa” trước.",
+                    "value": {
+                      "error": {
+                        "code": "CATEGORY_LOCKED_PENDING",
+                        "message": "Sản phẩm đang chờ duyệt nên chưa đổi được ngành hàng. Hãy bấm “Rút lại để sửa” trước."
+                      }
+                    }
+                  },
+                  "CATEGORY_NOT_GRANTED": {
+                    "summary": "Danh mục của sản phẩm chưa được cấp trong phạm vi bán hiện tại của shop.",
+                    "value": {
+                      "error": {
+                        "code": "CATEGORY_NOT_GRANTED",
+                        "message": "Danh mục của sản phẩm chưa được cấp trong phạm vi bán hiện tại của shop."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_CATEGORY`: Danh mục không tồn tại.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_CATEGORY": {
+                    "summary": "Danh mục không tồn tại.",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_CATEGORY",
+                        "message": "Danh mục không tồn tại."
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sellers/me/price-guide": {
+      "get": {
+        "tags": [
+          "products (UC02, UC04) seller"
+        ],
+        "summary": "Price Guide",
+        "description": "Giá thường gặp của ngành hàng và mức giá sẽ bị cảnh báo cao bất thường.",
+        "operationId": "price_guide_sellers_me_price_guide_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Category Id"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Sản phẩm đang đặt giá, không tính vào giá thường gặp",
+              "title": "Product Id"
+            },
+            "description": "Sản phẩm đang đặt giá, không tính vào giá thường gặp"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceGuideOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
                       }
                     }
                   }
@@ -3525,6 +3899,182 @@
             "content": {
               "application/json": {
                 "examples": {
+                  "DRAFT_EXISTS": {
+                    "summary": "Sản phẩm đã có một bản nháp; hãy sửa bản nháp đó.",
+                    "value": {
+                      "error": {
+                        "code": "DRAFT_EXISTS",
+                        "message": "Sản phẩm đã có một bản nháp; hãy sửa bản nháp đó."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sellers/me/versions/{version_id}/withdraw": {
+      "post": {
+        "tags": [
+          "products (UC02, UC04) seller"
+        ],
+        "summary": "Withdraw",
+        "description": "Rút lại để sửa: phiên bản đang chờ duyệt (PENDING) thành SUPERSEDED, trả về bản nháp mới chép từ nó.",
+        "operationId": "withdraw_sellers_me_versions__version_id__withdraw_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.\n- `SELLER_SUSPENDED`: Shop đang bị đình chỉ: chỉ được xem, không được thay đổi sản phẩm.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  },
+                  "SELLER_SUSPENDED": {
+                    "summary": "Shop đang bị đình chỉ: chỉ được xem, không được thay đổi sản phẩm.",
+                    "value": {
+                      "error": {
+                        "code": "SELLER_SUSPENDED",
+                        "message": "Shop đang bị đình chỉ: chỉ được xem, không được thay đổi sản phẩm."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `VERSION_NOT_FOUND`: Không tìm thấy phiên bản sản phẩm.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VERSION_NOT_FOUND": {
+                    "summary": "Không tìm thấy phiên bản sản phẩm.",
+                    "value": {
+                      "error": {
+                        "code": "VERSION_NOT_FOUND",
+                        "message": "Không tìm thấy phiên bản sản phẩm."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `VERSION_NOT_WITHDRAWABLE`: Bản này không còn chờ duyệt (đã có kết quả hoặc đã được rút lại) nên không rút lại được.\n- `DRAFT_EXISTS`: Sản phẩm đã có một bản nháp; hãy sửa bản nháp đó.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VERSION_NOT_WITHDRAWABLE": {
+                    "summary": "Bản này không còn chờ duyệt (đã có kết quả hoặc đã được rút lại) nên không rút lại được.",
+                    "value": {
+                      "error": {
+                        "code": "VERSION_NOT_WITHDRAWABLE",
+                        "message": "Bản này không còn chờ duyệt (đã có kết quả hoặc đã được rút lại) nên không rút lại được."
+                      }
+                    }
+                  },
                   "DRAFT_EXISTS": {
                     "summary": "Sản phẩm đã có một bản nháp; hãy sửa bản nháp đó.",
                     "value": {
@@ -3890,6 +4440,157 @@
         }
       }
     },
+    "/sellers/me/versions/{version_id}/field-checks": {
+      "post": {
+        "tags": [
+          "products (UC02, UC04) seller"
+        ],
+        "summary": "Check Fields",
+        "description": "Kiểm tra các giá trị đang gõ, chưa lưu. Không ghi gì vào hệ thống.",
+        "operationId": "check_fields_sellers_me_versions__version_id__field_checks_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldCheckIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FieldIssueOut"
+                  },
+                  "title": "Response Check Fields Sellers Me Versions  Version Id  Field Checks Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `VERSION_NOT_FOUND`: Không tìm thấy phiên bản sản phẩm.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VERSION_NOT_FOUND": {
+                    "summary": "Không tìm thấy phiên bản sản phẩm.",
+                    "value": {
+                      "error": {
+                        "code": "VERSION_NOT_FOUND",
+                        "message": "Không tìm thấy phiên bản sản phẩm."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sellers/me/versions/{version_id}/images": {
       "post": {
         "tags": [
@@ -4038,7 +4739,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "examples": {
@@ -4052,11 +4753,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -4359,7 +5060,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_DOCUMENT_TYPE`: Loại giấy tờ không tồn tại.\n- `WRONG_DOCUMENT_KIND`: Loại giấy tờ không đúng chỗ: giấy nhà bán nộp trong hồ sơ, giấy sản phẩm gắn vào phiên bản.\n- `EXPIRY_REQUIRED`: Loại giấy này cần ngày hết hạn.\n- `EXPIRY_BEFORE_ISSUE`: Ngày hết hạn trước ngày cấp.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_DOCUMENT_TYPE`: Loại giấy tờ không tồn tại.\n- `WRONG_DOCUMENT_KIND`: Loại giấy tờ không đúng chỗ: giấy nhà bán nộp trong hồ sơ, giấy sản phẩm gắn vào phiên bản.\n- `EXPIRY_REQUIRED`: Loại giấy này cần ngày hết hạn.\n- `EXPIRY_BEFORE_ISSUE`: Ngày hết hạn trước ngày cấp.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4412,11 +5113,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -5027,7 +5728,7 @@
           "products (UC02, UC04) seller"
         ],
         "summary": "Update Batch",
-        "description": "Sửa số lượng tồn và hạn dùng; mã lô không đổi được.",
+        "description": "Sửa số lượng tồn; mã lô và hạn dùng chỉ sửa được khi chưa có giữ hàng hay đơn hàng nào dùng lô này.",
         "operationId": "update_batch_sellers_me_batches__batch_id__patch",
         "security": [
           {
@@ -5148,16 +5849,43 @@
             }
           },
           "409": {
-            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `QUANTITY_BELOW_RESERVED`: Số lượng tồn không được thấp hơn số lượng đã giữ cho đơn hàng.",
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `BATCH_IN_USE`: Lô này đã có trong đơn hàng nên không sửa được mã lô và hạn dùng. Hãy nhập lô mới nếu cần.\n- `BATCH_CODE_TAKEN`: Mã lô đã có ở sản phẩm này.\n- `QUANTITY_BELOW_RESERVED`: Số lượng tồn không được thấp hơn số lượng đã giữ cho đơn hàng.\n- `BATCH_QUANTITY_CHANGED`: Tồn kho của lô vừa thay đổi (có đơn vừa giao), hãy xem lại số lượng rồi lưu.",
             "content": {
               "application/json": {
                 "examples": {
+                  "BATCH_IN_USE": {
+                    "summary": "Lô này đã có trong đơn hàng nên không sửa được mã lô và hạn dùng. Hãy nhập lô mới nếu cần.",
+                    "value": {
+                      "error": {
+                        "code": "BATCH_IN_USE",
+                        "message": "Lô này đã có trong đơn hàng nên không sửa được mã lô và hạn dùng. Hãy nhập lô mới nếu cần."
+                      }
+                    }
+                  },
+                  "BATCH_CODE_TAKEN": {
+                    "summary": "Mã lô đã có ở sản phẩm này.",
+                    "value": {
+                      "error": {
+                        "code": "BATCH_CODE_TAKEN",
+                        "message": "Mã lô đã có ở sản phẩm này."
+                      }
+                    }
+                  },
                   "QUANTITY_BELOW_RESERVED": {
                     "summary": "Số lượng tồn không được thấp hơn số lượng đã giữ cho đơn hàng.",
                     "value": {
                       "error": {
                         "code": "QUANTITY_BELOW_RESERVED",
                         "message": "Số lượng tồn không được thấp hơn số lượng đã giữ cho đơn hàng."
+                      }
+                    }
+                  },
+                  "BATCH_QUANTITY_CHANGED": {
+                    "summary": "Tồn kho của lô vừa thay đổi (có đơn vừa giao), hãy xem lại số lượng rồi lưu.",
+                    "value": {
+                      "error": {
+                        "code": "BATCH_QUANTITY_CHANGED",
+                        "message": "Tồn kho của lô vừa thay đổi (có đơn vừa giao), hãy xem lại số lượng rồi lưu."
                       }
                     }
                   }
@@ -5632,7 +6360,7 @@
             }
           },
           "409": {
-            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `VERSION_NOT_PENDING`: Phiên bản này không còn chờ duyệt; hãy mở phiên bản hiện tại.\n- `SELLER_NOT_ACTIVE`: Shop chưa được quyền bán (trạng thái khác ACTIVE).\n- `CATEGORY_NOT_GRANTED`: Danh mục của sản phẩm chưa được cấp trong phạm vi bán hiện tại của shop.\n- `MISSING_MANDATORY_DOCUMENTS`: Nhà bán chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.\n- `VEGAN_ANIMAL_PRESENT`: Sản phẩm khai thuần chay nhưng có nguyên liệu động vật ở trạng thái PRESENT.",
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `VERSION_NOT_PENDING`: Phiên bản này không còn chờ duyệt; hãy mở phiên bản hiện tại.\n- `VERSION_WITHDRAWN`: Người bán đã rút lại bản này để sửa nên không cần duyệt nữa.\n- `SELLER_NOT_ACTIVE`: Shop chưa được quyền bán (trạng thái khác ACTIVE).\n- `CATEGORY_NOT_GRANTED`: Danh mục của sản phẩm chưa được cấp trong phạm vi bán hiện tại của shop.\n- `MISSING_MANDATORY_DOCUMENTS`: Chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.\n- `VEGAN_ANIMAL_PRESENT`: Sản phẩm khai thuần chay nhưng có nguyên liệu động vật ở trạng thái PRESENT.",
             "content": {
               "application/json": {
                 "examples": {
@@ -5642,6 +6370,15 @@
                       "error": {
                         "code": "VERSION_NOT_PENDING",
                         "message": "Phiên bản này không còn chờ duyệt; hãy mở phiên bản hiện tại."
+                      }
+                    }
+                  },
+                  "VERSION_WITHDRAWN": {
+                    "summary": "Người bán đã rút lại bản này để sửa nên không cần duyệt nữa.",
+                    "value": {
+                      "error": {
+                        "code": "VERSION_WITHDRAWN",
+                        "message": "Người bán đã rút lại bản này để sửa nên không cần duyệt nữa."
                       }
                     }
                   },
@@ -5664,11 +6401,11 @@
                     }
                   },
                   "MISSING_MANDATORY_DOCUMENTS": {
-                    "summary": "Nhà bán chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.",
+                    "summary": "Chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn.",
                     "value": {
                       "error": {
                         "code": "MISSING_MANDATORY_DOCUMENTS",
-                        "message": "Nhà bán chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn."
+                        "message": "Chưa có đủ giấy tờ bắt buộc hợp lệ, còn hạn."
                       }
                     }
                   },
@@ -5689,10 +6426,19 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_NOTE_FIELD`: Ghi chú gắn với một ô không có trong bản khai báo.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "examples": {
+                  "UNKNOWN_NOTE_FIELD": {
+                    "summary": "Ghi chú gắn với một ô không có trong bản khai báo.",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_NOTE_FIELD",
+                        "message": "Ghi chú gắn với một ô không có trong bản khai báo."
+                      }
+                    }
+                  },
                   "VALIDATION_ERROR": {
                     "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
                     "value": {
@@ -6263,7 +7009,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_AVOID_ITEM`: Nguyên liệu cần tránh không tồn tại hoặc đã ngừng dùng.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `UNKNOWN_AVOID_ITEM`: Nguyên liệu cần tránh không tồn tại hoặc đã ngừng dùng.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "examples": {
@@ -6286,11 +7032,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -9338,6 +10084,191 @@
         }
       }
     },
+    "/sellers/me/reviews": {
+      "get": {
+        "tags": [
+          "reviews (UC14) seller"
+        ],
+        "summary": "Shop Reviews",
+        "description": "Đánh giá về sản phẩm của chính cửa hàng, mới nhất trước; tên người mua được che như trên trang công khai. Chỉ đọc.",
+        "operationId": "shop_reviews_sellers_me_reviews_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "rating",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 5,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rating"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerReviewPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã lỗi:\n- `PRODUCT_NOT_FOUND`: Không tìm thấy sản phẩm.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "PRODUCT_NOT_FOUND": {
+                    "summary": "Không tìm thấy sản phẩm.",
+                    "value": {
+                      "error": {
+                        "code": "PRODUCT_NOT_FOUND",
+                        "message": "Không tìm thấy sản phẩm."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/products/{product_id}/reviews": {
       "get": {
         "tags": [
@@ -9680,7 +10611,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9706,11 +10637,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -10034,7 +10965,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "examples": {
@@ -10057,11 +10988,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -10534,7 +11465,7 @@
           "complaints (UC09) seller"
         ],
         "summary": "Explain",
-        "description": "Shop giải trình khi được hỏi (khiếu nại AWAITING_SELLER → OPEN), có thể kèm tệp.",
+        "description": "Shop trả lời một lần khi khiếu nại OPEN hoặc AWAITING_SELLER (→ OPEN): đồng ý hay không, giải thích, có thể kèm tệp.\nĐồng ý không tự hoàn tiền; nhân viên vẫn là người quyết định.",
         "operationId": "explain_sellers_me_complaints__complaint_id__explanation_post",
         "security": [
           {
@@ -10646,7 +11577,7 @@
             }
           },
           "409": {
-            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `COMPLAINT_STATUS_CONFLICT`: Trạng thái hiện tại của khiếu nại không cho phép thao tác này.",
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `COMPLAINT_STATUS_CONFLICT`: Trạng thái hiện tại của khiếu nại không cho phép thao tác này.\n- `COMPLAINT_ALREADY_ANSWERED`: Cửa hàng đã trả lời khiếu nại này; mỗi khiếu nại chỉ trả lời một lần.",
             "content": {
               "application/json": {
                 "examples": {
@@ -10658,6 +11589,15 @@
                         "message": "Trạng thái hiện tại của khiếu nại không cho phép thao tác này."
                       }
                     }
+                  },
+                  "COMPLAINT_ALREADY_ANSWERED": {
+                    "summary": "Cửa hàng đã trả lời khiếu nại này; mỗi khiếu nại chỉ trả lời một lần.",
+                    "value": {
+                      "error": {
+                        "code": "COMPLAINT_ALREADY_ANSWERED",
+                        "message": "Cửa hàng đã trả lời khiếu nại này; mỗi khiếu nại chỉ trả lời một lần."
+                      }
+                    }
                   }
                 },
                 "schema": {
@@ -10667,7 +11607,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "examples": {
@@ -10690,11 +11630,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -10729,7 +11669,7 @@
           "complaints (UC09) support"
         ],
         "summary": "Queue",
-        "description": "Hàng đợi khiếu nại; lọc theo trạng thái, người phụ trách (ALL/ME/NONE), shop hoặc sản phẩm.",
+        "description": "Hàng đợi khiếu nại; lọc theo trạng thái, người phụ trách (ALL/ME/NONE), shop hoặc sản phẩm. Người chỉ có\nREFUND_APPROVE thấy những vụ đã có khoản hoàn.",
         "operationId": "queue_staff_complaints_get",
         "security": [
           {
@@ -10803,6 +11743,18 @@
               ],
               "title": "Product Id"
             }
+          },
+          {
+            "name": "todo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Chỉ những vụ người gọi xử lý được ngay (cùng số với badge)",
+              "default": false,
+              "title": "Todo"
+            },
+            "description": "Chỉ những vụ người gọi xử lý được ngay (cùng số với badge)"
           }
         ],
         "responses": {
@@ -11079,7 +12031,7 @@
           "complaints (UC09) support"
         ],
         "summary": "Claim",
-        "description": "Nhận xử lý khiếu nại chưa có người phụ trách. Các thao tác khác chỉ người phụ trách mới làm được.",
+        "description": "Nhận xử lý khiếu nại chưa có người phụ trách, hoặc nhận thay khi tài khoản người phụ trách đã ngừng hoạt động (ghi nhật ký). Các thao tác khác chỉ người phụ trách mới làm được.",
         "operationId": "claim_staff_complaints__complaint_id__claim_post",
         "security": [
           {
@@ -11459,7 +12411,7 @@
           "complaints (UC09) support"
         ],
         "summary": "Ask Seller",
-        "description": "OPEN → AWAITING_SELLER: nhờ shop giải trình.",
+        "description": "OPEN → AWAITING_SELLER: nhờ shop giải trình; không hỏi lại khi shop đã trả lời.",
         "operationId": "ask_seller_staff_complaints__complaint_id__ask_seller_post",
         "security": [
           {
@@ -11589,7 +12541,7 @@
             }
           },
           "409": {
-            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `NOT_ASSIGNEE`: Chỉ nhân viên đang phụ trách khiếu nại này mới thao tác được.\n- `COMPLAINT_STATUS_CONFLICT`: Trạng thái hiện tại của khiếu nại không cho phép thao tác này.",
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `NOT_ASSIGNEE`: Chỉ nhân viên đang phụ trách khiếu nại này mới thao tác được.\n- `COMPLAINT_STATUS_CONFLICT`: Trạng thái hiện tại của khiếu nại không cho phép thao tác này.\n- `COMPLAINT_ALREADY_ANSWERED`: Cửa hàng đã trả lời khiếu nại này; mỗi khiếu nại chỉ trả lời một lần.",
             "content": {
               "application/json": {
                 "examples": {
@@ -11608,6 +12560,15 @@
                       "error": {
                         "code": "COMPLAINT_STATUS_CONFLICT",
                         "message": "Trạng thái hiện tại của khiếu nại không cho phép thao tác này."
+                      }
+                    }
+                  },
+                  "COMPLAINT_ALREADY_ANSWERED": {
+                    "summary": "Cửa hàng đã trả lời khiếu nại này; mỗi khiếu nại chỉ trả lời một lần.",
+                    "value": {
+                      "error": {
+                        "code": "COMPLAINT_ALREADY_ANSWERED",
+                        "message": "Cửa hàng đã trả lời khiếu nại này; mỗi khiếu nại chỉ trả lời một lần."
                       }
                     }
                   }
@@ -12434,7 +13395,7 @@
           "complaints (UC09) files"
         ],
         "summary": "Evidence File",
-        "description": "Chỉ người mua của khiếu nại, shop của đơn và nhân viên có quyền COMPLAINT_HANDLE tải được.",
+        "description": "Chỉ người mua của khiếu nại, shop của đơn và nhân viên đọc được khiếu nại này tải được.",
         "operationId": "evidence_file_complaint_evidence__evidence_id__file_get",
         "security": [
           {
@@ -15489,6 +16450,146 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/sellers/me/finance": {
+      "get": {
+        "tags": [
+          "finance report (UC10) seller"
+        ],
+        "summary": "Finance",
+        "description": "Doanh thu của cửa hàng trong kỳ, so với kỳ liền trước cùng độ dài. Chưa trừ giá vốn và chi phí.",
+        "operationId": "finance_sellers_me_finance_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Ngày đầu (giờ Việt Nam), tính cả ngày này",
+              "title": "From"
+            },
+            "description": "Ngày đầu (giờ Việt Nam), tính cả ngày này"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Ngày cuối, tính cả ngày này; tối đa 366 ngày",
+              "title": "To"
+            },
+            "description": "Ngày cuối, tính cả ngày này; tối đa 366 ngày"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `INVALID_PERIOD`: Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_PERIOD": {
+                    "summary": "Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_PERIOD",
+                        "message": "Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày."
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/staff/permissions": {
@@ -20433,7 +21534,7 @@
             }
           },
           "422": {
-            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc quá lớn.\n- `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20450,11 +21551,11 @@
                     }
                   },
                   "BAD_FILE_SIZE": {
-                    "summary": "Tệp rỗng hoặc quá lớn.",
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
                     "value": {
                       "error": {
                         "code": "BAD_FILE_SIZE",
-                        "message": "Tệp rỗng hoặc quá lớn."
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
                       }
                     }
                   },
@@ -20464,6 +21565,157 @@
                       "error": {
                         "code": "BAD_IMAGE",
                         "message": "Không đọc được ảnh, hãy thử ảnh khác."
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/ocr/label-scan": {
+      "post": {
+        "tags": [
+          "ocr autofill (backend-fix)"
+        ],
+        "summary": "Label Scan",
+        "description": "Chỉ người bán đã đăng nhập. Đọc ảnh nhãn và gợi ý giá trị cho form khai báo sản phẩm; gộp kết quả của nhiều ảnh.\nKhông lưu ảnh, không lưu kết quả. ABSENT chỉ có khi nhãn ghi rõ \"không chứa ...\".",
+        "operationId": "label_scan_ocr_label_scan_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_label_scan_ocr_label_scan_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelScanOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `BAD_FILE_TYPE`: Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.\n- `BAD_FILE_SIZE`: Tệp rỗng hoặc lớn hơn 10 MB.\n- `BAD_IMAGE`: Không đọc được ảnh, hãy thử ảnh khác.\n- `TOO_MANY_FILES`: Mỗi lần gửi tối đa 5 tệp.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "BAD_FILE_TYPE": {
+                    "summary": "Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.",
+                    "value": {
+                      "error": {
+                        "code": "BAD_FILE_TYPE",
+                        "message": "Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP."
+                      }
+                    }
+                  },
+                  "BAD_FILE_SIZE": {
+                    "summary": "Tệp rỗng hoặc lớn hơn 10 MB.",
+                    "value": {
+                      "error": {
+                        "code": "BAD_FILE_SIZE",
+                        "message": "Tệp rỗng hoặc lớn hơn 10 MB."
+                      }
+                    }
+                  },
+                  "BAD_IMAGE": {
+                    "summary": "Không đọc được ảnh, hãy thử ảnh khác.",
+                    "value": {
+                      "error": {
+                        "code": "BAD_IMAGE",
+                        "message": "Không đọc được ảnh, hãy thử ảnh khác."
+                      }
+                    }
+                  },
+                  "TOO_MANY_FILES": {
+                    "summary": "Mỗi lần gửi tối đa 5 tệp.",
+                    "value": {
+                      "error": {
+                        "code": "TOO_MANY_FILES",
+                        "message": "Mỗi lần gửi tối đa 5 tệp."
                       }
                     }
                   },
@@ -20840,6 +22092,25 @@
           "seller": {
             "$ref": "#/components/schemas/SellerSummary"
           },
+          "held_categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryRef"
+            },
+            "type": "array",
+            "title": "Held Categories",
+            "description": "Danh mục cửa hàng đang được bán; duyệt hồ sơ này không lấy lại"
+          },
+          "tax_code_owner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaxCodeOwner"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cửa hàng khác đã được duyệt với cùng mã số thuế: không duyệt được hồ sơ này"
+          },
           "representative_id_no": {
             "type": "string",
             "title": "Representative Id No"
@@ -20857,6 +22128,13 @@
             },
             "type": "array",
             "title": "Missing Document Types"
+          },
+          "document_needs": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentNeed"
+            },
+            "type": "array",
+            "title": "Document Needs"
           }
         },
         "type": "object",
@@ -20874,9 +22152,12 @@
           "scopes",
           "decisions",
           "seller",
+          "held_categories",
+          "tax_code_owner",
           "representative_id_no",
           "documents",
-          "missing_document_types"
+          "missing_document_types",
+          "document_needs"
         ],
         "title": "ApplicationDetail"
       },
@@ -21349,7 +22630,27 @@
           },
           "label_conflict": {
             "type": "boolean",
-            "title": "Label Conflict"
+            "title": "Label Conflict",
+            "description": "Nhãn có từ khóa của nguyên liệu động vật đang khai ABSENT hoặc UNKNOWN"
+          },
+          "label_reading": {
+            "type": "string",
+            "enum": [
+              "SEEN",
+              "MAY_CONTAIN",
+              "NOT_SEEN",
+              "UNREAD"
+            ],
+            "title": "Label Reading",
+            "description": "Nhãn có nhắc nguyên liệu này không; UNREAD: không đọc được bảng thành phần trên ảnh"
+          },
+          "label_words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Label Words",
+            "description": "Từ đọc được trên nhãn"
           }
         },
         "type": "object",
@@ -21358,9 +22659,49 @@
           "item_name",
           "is_animal_product",
           "status",
-          "label_conflict"
+          "label_conflict",
+          "label_reading",
+          "label_words"
         ],
         "title": "AvoidStatusOut"
+      },
+      "AvoidSuggestion": {
+        "properties": {
+          "avoid_item_id": {
+            "type": "integer",
+            "title": "Avoid Item Id"
+          },
+          "item_name": {
+            "type": "string",
+            "title": "Item Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PRESENT",
+              "MAY_CONTAIN",
+              "ABSENT",
+              "UNKNOWN"
+            ],
+            "title": "Status"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence",
+            "description": "Từ trên nhãn dẫn tới gợi ý; rỗng khi UNKNOWN"
+          }
+        },
+        "type": "object",
+        "required": [
+          "avoid_item_id",
+          "item_name",
+          "status",
+          "evidence"
+        ],
+        "title": "AvoidSuggestion"
       },
       "BatchCreateIn": {
         "properties": {
@@ -21419,6 +22760,27 @@
             "title": "Available Quantity",
             "description": "quantity_on_hand − phần đã giữ (RESERVED)"
           },
+          "sellable_quantity": {
+            "type": "integer",
+            "title": "Sellable Quantity",
+            "description": "Số lượng bán được: available_quantity, hoặc 0 khi lô hết hạn hay bị khóa"
+          },
+          "correction_block": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "RESERVED",
+                  "ORDERED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correction Block",
+            "description": "Vì sao không sửa được mã lô và hạn dùng: RESERVED đang giữ hàng cho đơn, ORDERED đã có trong đơn; null: sửa được"
+          },
           "is_locked": {
             "type": "boolean",
             "title": "Is Locked"
@@ -21446,6 +22808,8 @@
           "quantity_on_hand",
           "reserved_quantity",
           "available_quantity",
+          "sellable_quantity",
+          "correction_block",
           "is_locked",
           "is_expired",
           "is_sellable",
@@ -21455,6 +22819,19 @@
       },
       "BatchPatchIn": {
         "properties": {
+          "batch_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Code"
+          },
           "quantity_on_hand": {
             "anyOf": [
               {
@@ -21479,11 +22856,26 @@
               }
             ],
             "title": "Expiry Date"
+          },
+          "expected_quantity": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Quantity",
+            "description": "Số tồn mà trang đang hiển thị. Khác số tồn hiện tại (có đơn vừa giao) thì trả 409 BATCH_QUANTITY_CHANGED thay vì ghi đè"
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "title": "BatchPatchIn"
+        "title": "BatchPatchIn",
+        "description": "batch_code and expiry_date only while no reservation or order line uses the batch."
       },
       "BlogPostCreateIn": {
         "properties": {
@@ -21853,6 +23245,11 @@
             "type": "string",
             "title": "Explanation"
           },
+          "agrees": {
+            "type": "boolean",
+            "title": "Agrees",
+            "description": "true: đồng ý với khiếu nại, false: không đồng ý"
+          },
           "files": {
             "anyOf": [
               {
@@ -21872,9 +23269,28 @@
         },
         "type": "object",
         "required": [
-          "explanation"
+          "explanation",
+          "agrees"
         ],
         "title": "Body_explain_sellers_me_complaints__complaint_id__explanation_post"
+      },
+      "Body_label_scan_ocr_label_scan_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files",
+            "description": "1-5 ảnh của cùng một nhãn: mặt trước, mặt thành phần..."
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "Body_label_scan_ocr_label_scan_post"
       },
       "Body_ocr_autofill_ocr_autofill_post": {
         "properties": {
@@ -22133,6 +23549,14 @@
             "type": "array",
             "title": "Staff Notes",
             "description": "Ghi chú của nhân viên gửi riêng cho bên này, mới nhất trước (đọc từ nhật ký; không có cột riêng)"
+          },
+          "refunds": {
+            "items": {
+              "$ref": "#/components/schemas/RefundOut"
+            },
+            "type": "array",
+            "title": "Refunds",
+            "description": "Các khoản hoàn mở từ khiếu nại này"
           }
         },
         "type": "object",
@@ -22149,7 +23573,8 @@
           "submitted_at",
           "resolved_at",
           "evidence",
-          "staff_notes"
+          "staff_notes",
+          "refunds"
         ],
         "title": "BuyerComplaintOut"
       },
@@ -22393,6 +23818,264 @@
           "lines"
         ],
         "title": "CartShopOut"
+      },
+      "CaseBatch": {
+        "properties": {
+          "batch_id": {
+            "type": "integer",
+            "title": "Batch Id"
+          },
+          "batch_code": {
+            "type": "string",
+            "title": "Batch Code"
+          },
+          "expiry_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Expiry Date"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "is_locked": {
+            "type": "boolean",
+            "title": "Is Locked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_id",
+          "batch_code",
+          "expiry_date",
+          "quantity",
+          "is_locked"
+        ],
+        "title": "CaseBatch"
+      },
+      "CaseEvent": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "actor": {
+            "type": "string",
+            "enum": [
+              "BUYER",
+              "SELLER",
+              "STAFF",
+              "SYSTEM",
+              "PARTNER"
+            ],
+            "title": "Actor"
+          },
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Name",
+            "description": "Tên nhân viên hoặc cửa hàng; người mua không nêu tên"
+          },
+          "subject": {
+            "type": "string",
+            "enum": [
+              "COMPLAINT",
+              "REFUND"
+            ],
+            "title": "Subject"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status",
+            "description": "Trạng thái sau thao tác, nếu có đổi"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "actor",
+          "actor_name",
+          "subject",
+          "action",
+          "status",
+          "note",
+          "amount"
+        ],
+        "title": "CaseEvent"
+      },
+      "CaseLine": {
+        "properties": {
+          "line_id": {
+            "type": "integer",
+            "title": "Line Id"
+          },
+          "product_id": {
+            "type": "integer",
+            "title": "Product Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "unit_price": {
+            "type": "integer",
+            "title": "Unit Price"
+          },
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/CaseBatch"
+            },
+            "type": "array",
+            "title": "Batches",
+            "description": "Lô đã xuất cho dòng hàng này"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line_id",
+          "product_id",
+          "product_name",
+          "quantity",
+          "unit_price",
+          "batches"
+        ],
+        "title": "CaseLine"
+      },
+      "CaseOrder": {
+        "properties": {
+          "order_id": {
+            "type": "integer",
+            "title": "Order Id"
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Placed At"
+          },
+          "payment_method": {
+            "type": "string",
+            "title": "Payment Method"
+          },
+          "fulfillment_type": {
+            "type": "string",
+            "title": "Fulfillment Type"
+          },
+          "goods_total": {
+            "type": "integer",
+            "title": "Goods Total"
+          },
+          "delivery_fee": {
+            "type": "integer",
+            "title": "Delivery Fee"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CaseLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "placed_at",
+          "payment_method",
+          "fulfillment_type",
+          "goods_total",
+          "delivery_fee",
+          "lines"
+        ],
+        "title": "CaseOrder"
+      },
+      "CaseViewer": {
+        "properties": {
+          "staff_id": {
+            "type": "integer",
+            "title": "Staff Id"
+          },
+          "can_handle": {
+            "type": "boolean",
+            "title": "Can Handle",
+            "description": "COMPLAINT_HANDLE"
+          },
+          "can_decide_refund": {
+            "type": "boolean",
+            "title": "Can Decide Refund",
+            "description": "REFUND_APPROVE"
+          },
+          "refund_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Limit",
+            "description": "Hạn mức duyệt hoàn tiền; null = không giới hạn (chỉ có nghĩa khi can_decide_refund)"
+          },
+          "can_settle_payout": {
+            "type": "boolean",
+            "title": "Can Settle Payout",
+            "description": "Máy chủ demo và có PAYMENT_RECONCILE: giả lập kết quả chuyển tiền"
+          }
+        },
+        "type": "object",
+        "required": [
+          "staff_id",
+          "can_handle",
+          "can_decide_refund",
+          "refund_limit",
+          "can_settle_payout"
+        ],
+        "title": "CaseViewer",
+        "description": "What the staff member reading the case may do; the page shows only these actions."
       },
       "CatalogDetail": {
         "properties": {
@@ -22779,12 +24462,62 @@
         ],
         "title": "CategoryRef"
       },
+      "CategoryStanding": {
+        "properties": {
+          "category_id": {
+            "type": "integer",
+            "title": "Category Id"
+          },
+          "category_name": {
+            "type": "string",
+            "title": "Category Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "GRANTED",
+              "PENDING",
+              "REFUSED",
+              "NEED_MORE",
+              "REJECTED",
+              "NOT_HELD"
+            ],
+            "title": "State",
+            "description": "GRANTED đang được bán, PENDING đang xét, REFUSED chưa cấp, NEED_MORE hồ sơ cần bổ sung, REJECTED hồ sơ bị từ chối, NOT_HELD từng được cấp, không còn trong phạm vi hiện tại"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "can_ask_again": {
+            "type": "boolean",
+            "title": "Can Ask Again"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category_id",
+          "category_name",
+          "state",
+          "reason",
+          "can_ask_again"
+        ],
+        "title": "CategoryStanding",
+        "description": "Where one category the shop ever asked for stands now."
+      },
       "CloseIn": {
         "properties": {
           "reason": {
             "type": "string",
             "maxLength": 500,
-            "minLength": 1,
+            "minLength": 3,
             "title": "Reason"
           }
         },
@@ -22807,10 +24540,18 @@
             "title": "Decision"
           },
           "reason": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 1,
-            "title": "Reason"
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Ghi chú chung. Để trống được khi duyệt, hoặc khi có lý do ở ít nhất một danh mục; máy chủ khi đó ghi câu tóm tắt quyết định"
           },
           "scopes": {
             "anyOf": [
@@ -22824,13 +24565,13 @@
                 "type": "null"
               }
             ],
-            "title": "Scopes"
+            "title": "Scopes",
+            "description": "Khi duyệt: mọi danh mục đang xin (danh mục đã cấp từ trước thì không cần). Khi yêu cầu bổ sung hoặc từ chối: chỉ các danh mục REFUSED có lý do"
           }
         },
         "type": "object",
         "required": [
-          "decision",
-          "reason"
+          "decision"
         ],
         "title": "DecisionIn"
       },
@@ -22874,6 +24615,20 @@
               }
             ],
             "title": "Verify Source"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Bắt buộc khi INVALID; ghi vào nhật ký, người bán cũng thấy"
           }
         },
         "type": "object",
@@ -22881,6 +24636,37 @@
           "result"
         ],
         "title": "DocumentCheckIn"
+      },
+      "DocumentNeed": {
+        "properties": {
+          "doc_type_id": {
+            "type": "integer",
+            "title": "Doc Type Id"
+          },
+          "type_name": {
+            "type": "string",
+            "title": "Type Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "NOT_SUBMITTED",
+              "UNCHECKED",
+              "INVALID",
+              "EXPIRED"
+            ],
+            "title": "State",
+            "description": "NOT_SUBMITTED chưa nộp, UNCHECKED chưa kiểm tra, INVALID không hợp lệ, EXPIRED hết hạn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_type_id",
+          "type_name",
+          "state"
+        ],
+        "title": "DocumentNeed",
+        "description": "A mandatory paper that still blocks approval, and why."
       },
       "DocumentTypeEdit": {
         "properties": {
@@ -23079,6 +24865,469 @@
         ],
         "title": "EvidenceOut"
       },
+      "FieldCheckIn": {
+        "properties": {
+          "product_name": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Product Name",
+            "default": ""
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "manufacturer": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Manufacturer",
+            "default": ""
+          },
+          "origin": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Origin",
+            "default": ""
+          },
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "pack_size": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Pack Size",
+            "default": ""
+          },
+          "ingredients_text": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Ingredients Text",
+            "default": ""
+          },
+          "warnings_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warnings Text"
+          },
+          "storage_instructions": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Storage Instructions",
+            "default": ""
+          },
+          "diet_type": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Diet Type",
+            "default": ""
+          },
+          "avoid_statuses": {
+            "items": {
+              "$ref": "#/components/schemas/AvoidStatusIn"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Avoid Statuses"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "FieldCheckIn",
+        "description": "What is in the form now, saved or not. Empty and unfinished values are allowed: finding them is the point."
+      },
+      "FieldIssueOut": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field",
+            "description": "Tên ô, avoid:<id>, image:<mặt>, doc:<loại giấy>, batch:<id>, price, category hoặc shop"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "ERROR",
+              "NEEDED",
+              "SERIOUS",
+              "WARNING",
+              "INFO"
+            ],
+            "title": "Severity",
+            "description": "ERROR chặn nộp; NEEDED cần trước khi được duyệt; SERIOUS có tên nguyên liệu không chay, không chặn; WARNING nên xem lại; INFO không đọc được ảnh"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "suggestion": {
+            "type": "string",
+            "title": "Suggestion"
+          },
+          "suggested_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Value",
+            "description": "Giá trị gợi ý; chỉ dùng khi người bán bấm chọn"
+          },
+          "waiting": {
+            "type": "boolean",
+            "title": "Waiting",
+            "description": "Đang chờ kiểm duyệt viên, người bán chưa cần làm gì",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "label",
+          "severity",
+          "message",
+          "suggestion"
+        ],
+        "title": "FieldIssueOut"
+      },
+      "FieldNoteIn": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Field",
+            "description": "Tên ô (product_name, ...), avoid:<id>, image:<mặt>, doc:<loại giấy>, price hoặc category"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "note"
+        ],
+        "title": "FieldNoteIn"
+      },
+      "FieldNoteOut": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed",
+            "description": "Người bán đã đổi ô này sau khi có ghi chú"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "label",
+          "note",
+          "changed"
+        ],
+        "title": "FieldNoteOut"
+      },
+      "FinanceDay": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "gross_sales": {
+            "type": "integer",
+            "title": "Gross Sales"
+          },
+          "refunds": {
+            "type": "integer",
+            "title": "Refunds"
+          },
+          "net_revenue": {
+            "type": "integer",
+            "title": "Net Revenue",
+            "description": "Có thể âm khi hoàn tiền cho đơn giao ở ngày trước"
+          },
+          "orders_delivered": {
+            "type": "integer",
+            "title": "Orders Delivered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "gross_sales",
+          "refunds",
+          "net_revenue",
+          "orders_delivered"
+        ],
+        "title": "FinanceDay"
+      },
+      "FinanceInProgress": {
+        "properties": {
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "value": {
+            "type": "integer",
+            "title": "Value",
+            "description": "Tiền hàng của đơn chưa giao xong lúc này (đơn online: đã thanh toán); không thuộc kỳ nào"
+          }
+        },
+        "type": "object",
+        "required": [
+          "orders",
+          "value"
+        ],
+        "title": "FinanceInProgress"
+      },
+      "FinanceOut": {
+        "properties": {
+          "period": {
+            "additionalProperties": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "object",
+            "title": "Period"
+          },
+          "previous_period": {
+            "additionalProperties": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "object",
+            "title": "Previous Period",
+            "description": "Kỳ liền trước, cùng số ngày"
+          },
+          "current": {
+            "$ref": "#/components/schemas/FinanceTotals"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/FinanceTotals"
+          },
+          "in_progress": {
+            "$ref": "#/components/schemas/FinanceInProgress"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/FinanceDay"
+            },
+            "type": "array",
+            "title": "Daily"
+          },
+          "top_by_quantity": {
+            "items": {
+              "$ref": "#/components/schemas/FinanceProduct"
+            },
+            "type": "array",
+            "title": "Top By Quantity"
+          },
+          "top_by_revenue": {
+            "items": {
+              "$ref": "#/components/schemas/FinanceProduct"
+            },
+            "type": "array",
+            "title": "Top By Revenue"
+          },
+          "orders_by_status": {
+            "items": {
+              "$ref": "#/components/schemas/FinanceStatus"
+            },
+            "type": "array",
+            "title": "Orders By Status",
+            "description": "Đơn đặt trong kỳ, theo trạng thái hiện tại"
+          },
+          "simulated": {
+            "type": "boolean",
+            "title": "Simulated",
+            "description": "Máy chủ chạy ở chế độ demo: trang ghi rõ là dữ liệu mô phỏng"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "previous_period",
+          "current",
+          "previous",
+          "in_progress",
+          "daily",
+          "top_by_quantity",
+          "top_by_revenue",
+          "orders_by_status",
+          "simulated"
+        ],
+        "title": "FinanceOut"
+      },
+      "FinanceProduct": {
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "title": "Product Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "revenue": {
+            "type": "integer",
+            "title": "Revenue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "product_name",
+          "quantity",
+          "revenue"
+        ],
+        "title": "FinanceProduct"
+      },
+      "FinanceStatus": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "orders"
+        ],
+        "title": "FinanceStatus"
+      },
+      "FinanceTotals": {
+        "properties": {
+          "gross_sales": {
+            "type": "integer",
+            "title": "Gross Sales",
+            "description": "Tiền hàng (không gồm phí giao) của đơn DELIVERED/COMPLETED, tính theo ngày giao"
+          },
+          "refunds": {
+            "type": "integer",
+            "title": "Refunds",
+            "description": "Khoản hoàn COMPLETED của các đơn đã giao, tính theo ngày tiền được trả lại"
+          },
+          "net_revenue": {
+            "type": "integer",
+            "title": "Net Revenue",
+            "description": "gross_sales − refunds; chưa trừ giá vốn và chi phí"
+          },
+          "orders_delivered": {
+            "type": "integer",
+            "title": "Orders Delivered"
+          },
+          "items_sold": {
+            "type": "integer",
+            "title": "Items Sold"
+          },
+          "average_order_value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Order Value",
+            "description": "gross_sales / orders_delivered, làm tròn; null khi chưa giao đơn nào"
+          },
+          "orders_placed": {
+            "type": "integer",
+            "title": "Orders Placed",
+            "description": "Đơn đặt trong kỳ (mẫu số của tỷ lệ hủy)"
+          },
+          "orders_cancelled": {
+            "type": "integer",
+            "title": "Orders Cancelled",
+            "description": "Trong số đó, đơn CANCELLED hoặc REJECTED, bất kể bên nào hủy"
+          },
+          "cancellation_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancellation Rate"
+          },
+          "refunds_of_cancelled_orders": {
+            "type": "integer",
+            "title": "Refunds Of Cancelled Orders",
+            "description": "Tiền trả lại cho đơn hủy trước khi giao; chưa từng là doanh thu nên không trừ"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gross_sales",
+          "refunds",
+          "net_revenue",
+          "orders_delivered",
+          "items_sold",
+          "average_order_value",
+          "orders_placed",
+          "orders_cancelled",
+          "cancellation_rate",
+          "refunds_of_cancelled_orders"
+        ],
+        "title": "FinanceTotals"
+      },
       "GrantIn": {
         "properties": {
           "max_amount": {
@@ -23216,7 +25465,8 @@
                 "type": "null"
               }
             ],
-            "title": "Matched By"
+            "title": "Matched By",
+            "description": "Cách tìm ra sản phẩm đúng (items); null nếu không có"
           },
           "message": {
             "anyOf": [
@@ -23227,18 +25477,28 @@
                 "type": "null"
               }
             ],
-            "title": "Message"
+            "title": "Message",
+            "description": "Chỉ có khi cả items và similar đều rỗng"
           },
           "items": {
             "items": {
               "$ref": "#/components/schemas/CatalogItem"
             },
             "type": "array",
-            "title": "Items"
+            "title": "Items",
+            "description": "Đúng sản phẩm này: khớp mã vạch hoặc chữ trên bao bì"
           },
           "total": {
             "type": "integer",
             "title": "Total"
+          },
+          "similar": {
+            "items": {
+              "$ref": "#/components/schemas/SimilarItem"
+            },
+            "type": "array",
+            "title": "Similar",
+            "description": "Sản phẩm tương tự (tối đa 8, giống nhất trước), không gồm sản phẩm đã có trong items"
           },
           "detected_text": {
             "anyOf": [
@@ -23270,7 +25530,7 @@
               }
             ],
             "title": "Engine Used",
-            "description": "Công cụ đã dùng: barcode, tesseract, vision hoặc none."
+            "description": "Công cụ đã dùng: barcode, clip+tesseract, tesseract, gemini hoặc none."
           }
         },
         "type": "object",
@@ -23312,6 +25572,99 @@
         ],
         "title": "LabelCheckOut",
         "description": "Cảnh báo cho moderator; không tự quyết định gì (Decisions 2026-12-15, #22)."
+      },
+      "LabelScanOut": {
+        "properties": {
+          "fields": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ScannedValue"
+            },
+            "type": "object",
+            "title": "Fields",
+            "description": "Gợi ý cho các ô của form khai báo sản phẩm, cùng tên trường với phiên bản sản phẩm"
+          },
+          "unread": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unread",
+            "description": "Các ô chưa đọc được (không có trên nhãn hoặc đọc không đủ chắc chắn)"
+          },
+          "avoid_items": {
+            "items": {
+              "$ref": "#/components/schemas/AvoidSuggestion"
+            },
+            "type": "array",
+            "title": "Avoid Items"
+          },
+          "engine_used": {
+            "type": "string",
+            "title": "Engine Used"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fields",
+          "unread",
+          "avoid_items",
+          "engine_used",
+          "notes"
+        ],
+        "title": "LabelScanOut"
+      },
+      "LastReviewOut": {
+        "properties": {
+          "version_id": {
+            "type": "integer",
+            "title": "Version Id"
+          },
+          "version_no": {
+            "type": "integer",
+            "title": "Version No"
+          },
+          "decision_type": {
+            "type": "string",
+            "enum": [
+              "REQUEST_MORE",
+              "REJECT"
+            ],
+            "title": "Decision Type"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Decided At"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/FieldNoteOut"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version_id",
+          "version_no",
+          "decision_type",
+          "reason",
+          "decided_at",
+          "notes"
+        ],
+        "title": "LastReviewOut"
       },
       "LoginIn": {
         "properties": {
@@ -23481,7 +25834,7 @@
           "note": {
             "type": "string",
             "maxLength": 500,
-            "minLength": 1,
+            "minLength": 3,
             "title": "Note",
             "description": "Nội dung gửi kèm (yêu cầu bằng chứng, câu hỏi cho shop, lý do chuyển cấp…); ghi vào nhật ký và thông báo"
           }
@@ -23637,7 +25990,7 @@
           "reason": {
             "type": "string",
             "maxLength": 255,
-            "minLength": 1,
+            "minLength": 3,
             "title": "Reason"
           }
         },
@@ -23728,6 +26081,12 @@
           "unit_price": {
             "type": "integer",
             "title": "Unit Price"
+          },
+          "reviewed": {
+            "type": "boolean",
+            "title": "Reviewed",
+            "description": "Người mua đã đánh giá dòng hàng này",
+            "default": false
           }
         },
         "type": "object",
@@ -23910,6 +26269,30 @@
         ],
         "title": "OverviewOut"
       },
+      "PaperOut": {
+        "properties": {
+          "type_name": {
+            "type": "string",
+            "title": "Type Name"
+          },
+          "expiry_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Expiry Date"
+          },
+          "expired": {
+            "type": "boolean",
+            "title": "Expired"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type_name",
+          "expiry_date",
+          "expired"
+        ],
+        "title": "PaperOut"
+      },
       "PasswordChangeIn": {
         "properties": {
           "current_password": {
@@ -24065,6 +26448,33 @@
         ],
         "title": "PickupConfirmIn"
       },
+      "PriceGuideOut": {
+        "properties": {
+          "usual_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usual Price",
+            "description": "Giá trung vị của các sản phẩm khác đã duyệt trong ngành hàng; null khi còn quá ít để so"
+          },
+          "warn_above": {
+            "type": "integer",
+            "title": "Warn Above",
+            "description": "Giá cao hơn mức này bị cảnh báo cao bất thường (không chặn)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "usual_price",
+          "warn_above"
+        ],
+        "title": "PriceGuideOut"
+      },
       "ProductCreateIn": {
         "properties": {
           "category_id": {
@@ -24136,6 +26546,18 @@
             "title": "Available Quantity",
             "description": "Tổng số lượng bán được của các lô bán được"
           },
+          "thumbnail_image_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Image Id",
+            "description": "Ảnh nhỏ: ảnh sản phẩm, không có thì mặt trước nhãn; null khi chưa có ảnh"
+          },
           "is_purchasable": {
             "type": "boolean",
             "title": "Is Purchasable"
@@ -24155,6 +26577,22 @@
             "type": "array",
             "title": "Purchase Blocks",
             "description": "Lý do chưa mua được (rỗng khi is_purchasable)"
+          },
+          "category_lock": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "APPROVED",
+                  "PENDING"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Lock",
+            "description": "Vì sao không đổi được ngành hàng: APPROVED đã từng được duyệt, PENDING đang chờ duyệt; null: đổi được"
           },
           "versions": {
             "items": {
@@ -24182,8 +26620,10 @@
           "latest_version",
           "approved_version_no",
           "available_quantity",
+          "thumbnail_image_id",
           "is_purchasable",
           "purchase_blocks",
+          "category_lock",
           "versions",
           "batches"
         ],
@@ -24234,6 +26674,18 @@
             "title": "Available Quantity",
             "description": "Tổng số lượng bán được của các lô bán được"
           },
+          "thumbnail_image_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Image Id",
+            "description": "Ảnh nhỏ: ảnh sản phẩm, không có thì mặt trước nhãn; null khi chưa có ảnh"
+          },
           "is_purchasable": {
             "type": "boolean",
             "title": "Is Purchasable"
@@ -24266,6 +26718,7 @@
           "latest_version",
           "approved_version_no",
           "available_quantity",
+          "thumbnail_image_id",
           "is_purchasable",
           "purchase_blocks"
         ],
@@ -24297,6 +26750,18 @@
               }
             ],
             "title": "Seller Hidden"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id",
+            "description": "Chỉ đổi được khi sản phẩm chưa từng được duyệt và không có phiên bản chờ duyệt"
           }
         },
         "additionalProperties": false,
@@ -24756,7 +27221,7 @@
           "reason": {
             "type": "string",
             "maxLength": 255,
-            "minLength": 1,
+            "minLength": 3,
             "title": "Reason"
           }
         },
@@ -24870,7 +27335,7 @@
           "resolution": {
             "type": "string",
             "maxLength": 1000,
-            "minLength": 1,
+            "minLength": 10,
             "title": "Resolution"
           }
         },
@@ -25024,6 +27489,25 @@
             "title": "Missing Avoid Items",
             "description": "Nguyên liệu bắt buộc chưa khai báo (chặn nộp)"
           },
+          "field_issues": {
+            "items": {
+              "$ref": "#/components/schemas/FieldIssueOut"
+            },
+            "type": "array",
+            "title": "Field Issues",
+            "description": "Điều cần sửa hoặc nên xem lại ở từng ô, theo bản đã lưu"
+          },
+          "last_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastReviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lần gần nhất kiểm duyệt viên yêu cầu bổ sung hoặc từ chối, kèm ghi chú từng ô; giữ cả khi đã mở bản nháp mới"
+          },
           "seller": {
             "$ref": "#/components/schemas/SellerRef"
           },
@@ -25033,6 +27517,19 @@
           "current_price": {
             "type": "integer",
             "title": "Current Price"
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawn At",
+            "description": "Người bán đã rút lại phiên bản này để sửa vào lúc này"
           },
           "approval_blocks": {
             "items": {
@@ -25052,6 +27549,14 @@
               }
             ],
             "title": "Previous Approved Version Id"
+          },
+          "document_needs": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentNeed"
+            },
+            "type": "array",
+            "title": "Document Needs",
+            "description": "Giấy bắt buộc còn chặn duyệt, kèm tình trạng"
           }
         },
         "type": "object",
@@ -25079,11 +27584,15 @@
           "label_check",
           "missing_document_types",
           "missing_avoid_items",
+          "field_issues",
+          "last_review",
           "seller",
           "category",
           "current_price",
+          "withdrawn_at",
           "approval_blocks",
-          "previous_approved_version_id"
+          "previous_approved_version_id",
+          "document_needs"
         ],
         "title": "ReviewDetail"
       },
@@ -25257,6 +27766,14 @@
           "missing_document_count": {
             "type": "integer",
             "title": "Missing Document Count"
+          },
+          "non_vegetarian_words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Non Vegetarian Words",
+            "description": "Từ chỉ nguyên liệu không chay trong thành phần, cảnh báo hoặc nhãn"
           }
         },
         "type": "object",
@@ -25271,7 +27788,8 @@
           "submitted_at",
           "seller",
           "category",
-          "missing_document_count"
+          "missing_document_count",
+          "non_vegetarian_words"
         ],
         "title": "ReviewQueueItem"
       },
@@ -25335,6 +27853,25 @@
         ],
         "title": "RoleOut"
       },
+      "ScannedValue": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence",
+            "description": "0-1, độ tin cậy trung bình của các từ đọc được"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "confidence"
+        ],
+        "title": "ScannedValue"
+      },
       "ScopeDecisionIn": {
         "properties": {
           "category_id": {
@@ -25348,6 +27885,20 @@
               "REFUSED"
             ],
             "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Bắt buộc khi REFUSED; người bán đọc được"
           }
         },
         "type": "object",
@@ -25370,6 +27921,18 @@
           "scope_status": {
             "type": "string",
             "title": "Scope Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Lý do kiểm duyệt viên ghi cho danh mục này (đọc từ nhật ký)"
           }
         },
         "type": "object",
@@ -25379,6 +27942,47 @@
           "scope_status"
         ],
         "title": "ScopeOut"
+      },
+      "SellerBadgesOut": {
+        "properties": {
+          "orders": {
+            "type": "integer",
+            "title": "Orders",
+            "description": "Đơn cần nhận (đơn online: đã thanh toán) hoặc đã nhận mà chưa giao cho đơn vị vận chuyển"
+          },
+          "products": {
+            "type": "integer",
+            "title": "Products",
+            "description": "Sản phẩm có phiên bản mới nhất cần bổ sung hoặc bị từ chối"
+          },
+          "complaints": {
+            "type": "integer",
+            "title": "Complaints",
+            "description": "Khiếu nại cửa hàng còn trả lời được (OPEN hoặc AWAITING_SELLER, chưa trả lời)"
+          },
+          "overview": {
+            "type": "integer",
+            "title": "Overview",
+            "description": "Hồ sơ cần bổ sung (1) + số giấy tờ trong `papers`"
+          },
+          "papers": {
+            "items": {
+              "$ref": "#/components/schemas/PaperOut"
+            },
+            "type": "array",
+            "title": "Papers",
+            "description": "Giấy tờ của cửa hàng đã hết hạn hoặc hết hạn trong 30 ngày, chưa có bản mới hơn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "orders",
+          "products",
+          "complaints",
+          "overview",
+          "papers"
+        ],
+        "title": "SellerBadgesOut"
       },
       "SellerComplaintOut": {
         "properties": {
@@ -25464,6 +28068,14 @@
             "title": "Staff Notes",
             "description": "Ghi chú của nhân viên gửi riêng cho bên này, mới nhất trước (đọc từ nhật ký; không có cột riêng)"
           },
+          "refunds": {
+            "items": {
+              "$ref": "#/components/schemas/RefundOut"
+            },
+            "type": "array",
+            "title": "Refunds",
+            "description": "Các khoản hoàn mở từ khiếu nại này"
+          },
           "seller_explanation": {
             "anyOf": [
               {
@@ -25474,6 +28086,23 @@
               }
             ],
             "title": "Seller Explanation"
+          },
+          "seller_agrees": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Agrees",
+            "description": "Lựa chọn của cửa hàng khi trả lời; null khi chưa trả lời hoặc trả lời trước 2026-12-24"
+          },
+          "can_answer": {
+            "type": "boolean",
+            "title": "Can Answer",
+            "description": "Cửa hàng còn trả lời được: khiếu nại OPEN hoặc AWAITING_SELLER và chưa trả lời"
           }
         },
         "type": "object",
@@ -25491,7 +28120,10 @@
           "resolved_at",
           "evidence",
           "staff_notes",
-          "seller_explanation"
+          "refunds",
+          "seller_explanation",
+          "seller_agrees",
+          "can_answer"
         ],
         "title": "SellerComplaintOut",
         "description": "What the shop sees: no buyer name, phone or address."
@@ -25607,6 +28239,13 @@
             "type": "array",
             "title": "Granted Categories"
           },
+          "category_standing": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryStanding"
+            },
+            "type": "array",
+            "title": "Category Standing"
+          },
           "missing_document_types": {
             "items": {
               "$ref": "#/components/schemas/DocTypeRef"
@@ -25629,6 +28268,7 @@
           "selling_status",
           "registered_at",
           "granted_categories",
+          "category_standing",
           "missing_document_types"
         ],
         "title": "SellerMeOut"
@@ -25655,6 +28295,118 @@
           "selling_status"
         ],
         "title": "SellerRef"
+      },
+      "SellerReviewOut": {
+        "properties": {
+          "review_id": {
+            "type": "integer",
+            "title": "Review Id"
+          },
+          "rating": {
+            "type": "integer",
+            "title": "Rating"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "reviewer": {
+            "type": "string",
+            "title": "Reviewer",
+            "description": "Tên người mua đã che: chữ cái đầu + ***"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "product_id": {
+            "type": "integer",
+            "title": "Product Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "review_id",
+          "rating",
+          "comment",
+          "reviewer",
+          "created_at",
+          "product_id",
+          "product_name"
+        ],
+        "title": "SellerReviewOut"
+      },
+      "SellerReviewPage": {
+        "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average",
+            "description": "Điểm trung bình của phạm vi đang xem (cả cửa hàng hoặc một sản phẩm), không phụ thuộc lọc theo sao"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "Số đánh giá đang hiển thị trong phạm vi đó"
+          },
+          "stars": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Stars",
+            "description": "Số đánh giá theo từng mức sao 1–5 trong phạm vi đó"
+          },
+          "matching": {
+            "type": "integer",
+            "title": "Matching",
+            "description": "Số đánh giá khớp cả bộ lọc sao (để phân trang)"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SellerReviewOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "average",
+          "count",
+          "stars",
+          "matching",
+          "page",
+          "page_size",
+          "items"
+        ],
+        "title": "SellerReviewPage"
       },
       "SellerRightsOut": {
         "properties": {
@@ -26400,6 +29152,72 @@
         ],
         "title": "ShopReport"
       },
+      "SimilarItem": {
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/CatalogItem"
+          },
+          "similarity": {
+            "type": "number",
+            "title": "Similarity",
+            "description": "Độ giống 0-1 (ảnh sản phẩm + loại sản phẩm), đã vượt ngưỡng liên quan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item",
+          "similarity"
+        ],
+        "title": "SimilarItem"
+      },
+      "StaffBadgesOut": {
+        "properties": {
+          "applications": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applications",
+            "description": "Hồ sơ chờ duyệt (SELLER_REVIEW)"
+          },
+          "product_versions": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Versions",
+            "description": "Phiên bản chờ duyệt (PRODUCT_REVIEW)"
+          },
+          "complaints": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Complaints",
+            "description": "Khiếu nại người này xử lý được ngay (COMPLAINT_HANDLE) hoặc có khoản hoàn họ quyết định được (REFUND_APPROVE)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "applications",
+          "product_versions",
+          "complaints"
+        ],
+        "title": "StaffBadgesOut",
+        "description": "null: the caller does not hold the permission of that tab."
+      },
       "StaffComplaintOut": {
         "properties": {
           "complaint_id": {
@@ -26484,6 +29302,13 @@
             "title": "Staff Notes",
             "description": "Ghi chú của nhân viên gửi riêng cho bên này, mới nhất trước (đọc từ nhật ký; không có cột riêng)"
           },
+          "refunds": {
+            "items": {
+              "$ref": "#/components/schemas/StaffRefundOut"
+            },
+            "type": "array",
+            "title": "Refunds"
+          },
           "seller_explanation": {
             "anyOf": [
               {
@@ -26494,6 +29319,23 @@
               }
             ],
             "title": "Seller Explanation"
+          },
+          "seller_agrees": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Agrees",
+            "description": "Lựa chọn của cửa hàng khi trả lời; null khi chưa trả lời hoặc trả lời trước 2026-12-24"
+          },
+          "can_answer": {
+            "type": "boolean",
+            "title": "Can Answer",
+            "description": "Cửa hàng còn trả lời được: khiếu nại OPEN hoặc AWAITING_SELLER và chưa trả lời"
           },
           "buyer_id": {
             "type": "integer",
@@ -26528,6 +29370,57 @@
               }
             ],
             "title": "Product Id"
+          },
+          "shop_name": {
+            "type": "string",
+            "title": "Shop Name"
+          },
+          "assigned_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Name"
+          },
+          "assigned_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Active",
+            "description": "false: tài khoản người phụ trách đã ngừng, người khác nhận thay được; null: chưa ai nhận"
+          },
+          "order": {
+            "$ref": "#/components/schemas/CaseOrder"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/CaseEvent"
+            },
+            "type": "array",
+            "title": "History",
+            "description": "Diễn biến của khiếu nại và các khoản hoàn, cũ nhất trước"
+          },
+          "collected": {
+            "type": "integer",
+            "title": "Collected",
+            "description": "Số tiền đã thu của đơn shop này"
+          },
+          "refund_available": {
+            "type": "integer",
+            "title": "Refund Available",
+            "description": "Còn hoàn được: đã thu trừ các khoản hoàn còn hiệu lực"
+          },
+          "viewer": {
+            "$ref": "#/components/schemas/CaseViewer"
           }
         },
         "type": "object",
@@ -26545,12 +29438,23 @@
           "resolved_at",
           "evidence",
           "staff_notes",
+          "refunds",
           "seller_explanation",
+          "seller_agrees",
+          "can_answer",
           "buyer_id",
           "seller_id",
           "assigned_to",
           "shop_order_status",
-          "product_id"
+          "product_id",
+          "shop_name",
+          "assigned_name",
+          "assigned_active",
+          "order",
+          "history",
+          "collected",
+          "refund_available",
+          "viewer"
         ],
         "title": "StaffComplaintOut"
       },
@@ -26776,6 +29680,48 @@
             "type": "string",
             "format": "date-time",
             "title": "Submitted At"
+          },
+          "shop_name": {
+            "type": "string",
+            "title": "Shop Name"
+          },
+          "assigned_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Name"
+          },
+          "assigned_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Active"
+          },
+          "seller_answered": {
+            "type": "boolean",
+            "title": "Seller Answered"
+          },
+          "refund_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Status",
+            "description": "Trạng thái của khoản hoàn mới nhất từ khiếu nại này"
           }
         },
         "type": "object",
@@ -26788,7 +29734,12 @@
           "status",
           "verification",
           "assigned_to",
-          "submitted_at"
+          "submitted_at",
+          "shop_name",
+          "assigned_name",
+          "assigned_active",
+          "seller_answered",
+          "refund_status"
         ],
         "title": "StaffQueueItem"
       },
@@ -26937,6 +29888,24 @@
           "missing_document_types"
         ],
         "title": "SubmissionOut"
+      },
+      "TaxCodeOwner": {
+        "properties": {
+          "seller_id": {
+            "type": "integer",
+            "title": "Seller Id"
+          },
+          "shop_name": {
+            "type": "string",
+            "title": "Shop Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seller_id",
+          "shop_name"
+        ],
+        "title": "TaxCodeOwner"
       },
       "TokenOut": {
         "properties": {
@@ -27118,8 +30087,17 @@
           "reason": {
             "type": "string",
             "maxLength": 500,
-            "minLength": 1,
+            "minLength": 3,
             "title": "Reason"
+          },
+          "field_notes": {
+            "items": {
+              "$ref": "#/components/schemas/FieldNoteIn"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Field Notes",
+            "description": "Ghi chú ngắn cạnh từng ô, ảnh hoặc giấy tờ; chỉ dùng khi REQUEST_MORE hoặc REJECT"
           }
         },
         "additionalProperties": false,
@@ -27313,6 +30291,25 @@
             "type": "array",
             "title": "Missing Avoid Items",
             "description": "Nguyên liệu bắt buộc chưa khai báo (chặn nộp)"
+          },
+          "field_issues": {
+            "items": {
+              "$ref": "#/components/schemas/FieldIssueOut"
+            },
+            "type": "array",
+            "title": "Field Issues",
+            "description": "Điều cần sửa hoặc nên xem lại ở từng ô, theo bản đã lưu"
+          },
+          "last_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastReviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lần gần nhất kiểm duyệt viên yêu cầu bổ sung hoặc từ chối, kèm ghi chú từng ô; giữ cả khi đã mở bản nháp mới"
           }
         },
         "type": "object",
@@ -27339,7 +30336,9 @@
           "decisions",
           "label_check",
           "missing_document_types",
-          "missing_avoid_items"
+          "missing_avoid_items",
+          "field_issues",
+          "last_review"
         ],
         "title": "VersionOut"
       },
@@ -27660,7 +30659,7 @@
           "reason": {
             "type": "string",
             "maxLength": 255,
-            "minLength": 1,
+            "minLength": 3,
             "title": "Reason"
           }
         },
@@ -27822,6 +30821,18 @@
               }
             ],
             "title": "Verify Source"
+          },
+          "check_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check Reason",
+            "description": "Lý do khi INVALID"
           }
         },
         "type": "object",

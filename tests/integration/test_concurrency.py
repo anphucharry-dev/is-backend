@@ -6,6 +6,7 @@ import threading
 import time
 from datetime import timedelta
 
+import pytest
 from sqlalchemy import func, select
 
 from app.core import clock
@@ -166,6 +167,67 @@ def test_two_moderators_deciding_the_same_version_only_one_wins(client, session,
     errors = [r for r in results if isinstance(r, AppError)]
     assert len(errors) == 1 and errors[0].code == "VERSION_NOT_PENDING"
     assert session.scalar(select(func.count()).select_from(VersionDecision)) == 1
+
+
+def _in_order(monkeypatch, first, second):
+    """Runs both at once with `first` holding the product lock: it sleeps in clock.now(), `second` starts meanwhile."""
+    real, started = clock.now, threading.Event()
+
+    def slow_now():
+        if threading.current_thread().name == "first" and not started.is_set():
+            started.set()
+            time.sleep(0.6)
+        return real()
+
+    monkeypatch.setattr(clock, "now", slow_now)
+    results = {}
+
+    def worker(name, fn):
+        s = new_session()
+        try:
+            results[name] = fn(s)
+            s.commit()
+        except AppError as exc:
+            s.rollback()
+            results[name] = exc
+        finally:
+            s.close()
+
+    a = threading.Thread(target=worker, args=("first", first), name="first")
+    b = threading.Thread(target=worker, args=("second", second), name="second")
+    a.start()
+    assert started.wait(10)
+    b.start()
+    a.join()
+    b.join()
+    return results["first"], results["second"]
+
+
+@pytest.mark.parametrize("decision", ["APPROVE", "REQUEST_MORE", "REJECT"])
+@pytest.mark.parametrize("seller_first", [True, False])
+def test_withdraw_racing_with_a_decision(client, session, fake_ocr, monkeypatch, seller_first, decision):
+    from app.models import ProductVersion, Seller, VersionDecision
+    from app.modules.products import review
+    from app.modules.products import service as product_service
+    from app.modules.products.schemas import VersionDecisionIn
+
+    _, seller_id, _, product_id, version_id = _product_setup(client, session, fake_ocr)
+    mod = create_staff(session, "mod-w@san.vn", ["Moderator"])
+
+    def withdraw(s):
+        return product_service.withdraw(s, s.get(Seller, seller_id), version_id)
+
+    def decide(s):
+        return review.decide(s, Actor.staff(mod), version_id, VersionDecisionIn(decision=decision, reason="Lý do"))
+
+    won, lost = _in_order(monkeypatch, *((withdraw, decide) if seller_first else (decide, withdraw)))
+    assert not isinstance(won, AppError), won
+    assert isinstance(lost, AppError) and lost.code == ("VERSION_WITHDRAWN" if seller_first else "VERSION_NOT_WITHDRAWABLE")
+    session.expire_all()
+    rows = session.scalars(select(ProductVersion).where(ProductVersion.product_id == product_id).order_by(ProductVersion.version_no)).all()
+    decided = {"APPROVE": "APPROVED", "REQUEST_MORE": "NEED_MORE", "REJECT": "REJECTED"}[decision]
+    assert [v.review_status for v in rows] == (["SUPERSEDED", "DRAFT"] if seller_first else [decided])
+    assert session.scalar(select(func.count()).select_from(VersionDecision)) == (0 if seller_first else 1)
 
 
 # --- M4: order confirmation (cart rows, then batches by batch_id, FOR UPDATE) ---------------------
@@ -364,3 +426,47 @@ def test_two_refunds_for_the_same_shop_order_at_once_cannot_exceed_what_was_coll
     assert next(r for r in results if isinstance(r, AppError)).code == "REFUND_EXCEEDS_COLLECTED"
     session.expire_all()
     assert session.scalar(select(func.count()).select_from(Refund)) == 1
+
+
+# --- 2026-12-24: the shop's answer and the staff's decision are serialised by the COMPLAINT lock ---------
+
+@pytest.mark.parametrize("shop_first", [True, False])
+def test_a_shop_answer_racing_with_a_decision(demo_client, session, fake_ocr, monkeypatch, shop_first):
+    from app.models import AuditLog, Complaint
+    from app.modules.complaints import service as complaints
+
+    p, cid, _, staff_id = _complaint_case(demo_client, session, fake_ocr)
+    answer = lambda s: complaints.explain(s, p["s1"], cid, "Hàng đóng gói đúng quy cách", False, [])  # noqa: E731
+
+    def resolve(s):
+        complaints._lock(s, cid)  # the lock is held before the clock is read, as `_in_order` expects
+        return complaints.resolve(s, staff_id, cid, "CONFIRMED", "Đã xác minh hộp móp")
+
+    first, second = _in_order(monkeypatch, *((answer, resolve) if shop_first else (resolve, answer)))
+    session.expire_all()
+    case = session.get(Complaint, cid)
+    assert not isinstance(first, AppError) and case.status == "RESOLVED"
+    if shop_first:  # the decision waited and was made with the answer on file
+        assert not isinstance(second, AppError) and second.seller_agrees is False and case.seller_explanation
+    else:  # too late: nothing of the answer is kept
+        assert second.code == "COMPLAINT_STATUS_CONFLICT" and case.seller_explanation is None
+        assert session.scalar(select(func.count()).select_from(AuditLog).where(AuditLog.action == "EXPLAIN")) == 0
+
+
+def test_two_staff_claiming_at_once_and_two_answers_at_once(demo_client, session, fake_ocr, monkeypatch):
+    from app.models import Complaint, Staff
+    from app.modules.complaints import service as complaints
+    from tests.support_factories import complain, delivered
+
+    p = delivered(demo_client, session, fake_ocr)
+    cid = complain(demo_client, p["hb"], p["so1"]).json()["complaint_id"]
+    staff = list(session.scalars(select(Staff.staff_id).where(Staff.email.in_(["sp@san.vn", "mod@san.vn"]))))
+    real_now = clock.now
+    monkeypatch.setattr(clock, "now", lambda: (time.sleep(0.3), real_now())[1])
+    claims = _run_together(2, lambda s, i: complaints.claim(s, staff[i], cid))
+    assert [r.code for r in claims if isinstance(r, AppError)] == ["COMPLAINT_ASSIGNED"], claims
+    answers = _run_together(2, lambda s, i: complaints.explain(s, p["s1"], cid, f"Câu trả lời số {i} của shop", bool(i), []))
+    assert [r.code for r in answers if isinstance(r, AppError)] == ["COMPLAINT_ALREADY_ANSWERED"], answers
+    session.expire_all()
+    won = next(r for r in answers if not isinstance(r, AppError))
+    assert session.get(Complaint, cid).seller_explanation == won.seller_explanation

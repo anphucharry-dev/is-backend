@@ -8,6 +8,12 @@ Ingredients are typical for each product type, NOT copied from any real label.
 - `products.csv`: the same products for people to read in Excel.
 - `labels/`: 2 generated images per product (`<key>_front.png`, `<key>_ingredients.png`) = the FRONT and INGREDIENTS photos UC02 requires, readable by OCR and consistent with the data. Every `_front.png` also carries a real, scannable EAN-13 of the catalog barcode (`scripts/make_demo_label_barcodes.py`, safe to run again), so the image search (`POST /search/by-image`) can be demonstrated with these photos.
 
+- `documents/`: simulated papers of all 11 types (PDF + PNG), `manifest.csv`, sources of the forms (`README.md`) and hand test cases (`TEST_CASES.md`). The loader uploads the same papers with dates counted from the load day.
+- `ocr-labels/`: 10 new products that are NOT loaded, for the label scan and the hand test cases.
+- `product_photos.json`: photo of each product with its source and licence (page `/nguon-anh`, `scripts/build_photo_credits.py`).
+
+`python -m scripts.export_dataset` packs everything, without accounts or passwords, into `var/export/san-chay-dataset.zip`.
+
 ## How to load (after M2, M3)
 Write `scripts/load_demo_data.py` that ONLY calls the backend API, in the same order as real users, never INSERTs directly:
 1. Per seller: register (UC01) with an application round, upload documents, moderator checks documents and approves the round with the listed scopes. `phoco` stays PENDING with a round that is NEED_MORE (missing business registration).

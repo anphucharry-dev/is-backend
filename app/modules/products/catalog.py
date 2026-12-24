@@ -10,7 +10,6 @@ from app.core import clock
 from app.core.errors import Invalid, NotFound
 from app.models import (
     AvoidItem,
-    Batch,
     Category,
     Document,
     DocumentType,
@@ -129,7 +128,7 @@ def search(session: Session, *, q: str | None, barcode: str | None, category_id:
         stmt = stmt.where(Product.category_id == category_id)
     if barcode:
         stmt = stmt.where(ProductVersion.barcode == barcode)
-    keyword = (q or "").strip()
+    keyword = " ".join((q or "").split())  # names are stored with single spaces
     if keyword:
         k = _like_escape(keyword)
         name, brand, maker = _ci(ProductVersion.product_name), _ci(ProductVersion.brand), _ci(ProductVersion.manufacturer)
@@ -209,9 +208,7 @@ def detail(session: Session, product_id: int) -> schemas.CatalogDetail:
     product, version = found
     today = clock.today()
     approved_at = session.execute(_approved_at_query(version.version_id)).scalar()
-    batches = session.scalars(select(Batch).where(Batch.product_id == product_id)).all()
-    reserved = rules.reserved_quantities(session, [b.batch_id for b in batches])
-    sellable = [b for b in batches if rules.is_sellable(b, reserved.get(b.batch_id, 0), today)]
+    sellable = [(b, r) for b, r in rules.batches_with_reserved(session, product_id) if rules.is_sellable(b, r, today)]
     docs = session.execute(
         select(DocumentType.type_name, Document.issuer, Document.expiry_date, Document.checked_at)
         .join(VersionDocument, VersionDocument.document_id == Document.document_id)
@@ -233,8 +230,8 @@ def detail(session: Session, product_id: int) -> schemas.CatalogDetail:
         manufacturer=version.manufacturer, origin=version.origin, barcode=version.barcode,
         ingredients_text=version.ingredients_text, warnings_text=version.warnings_text,
         storage_instructions=version.storage_instructions,
-        earliest_expiry_date=min(b.expiry_date for b in sellable),
-        available_quantity=sum(rules.available(b, reserved.get(b.batch_id, 0)) for b in sellable),
+        earliest_expiry_date=min(b.expiry_date for b, _ in sellable),
+        available_quantity=sum(rules.available(b, r) for b, r in sellable),
         review_average=review_average, review_count=review_count,
         verified_documents=[{"type_name": t, "issuer": i, "expiry_date": e, "checked_at": c} for t, i, e, c in docs],
         avoid_statuses=[{"avoid_item_id": a, "item_name": n, "is_animal_product": an, "status": s} for a, n, an, s in statuses],

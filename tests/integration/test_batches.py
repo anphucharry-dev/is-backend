@@ -69,16 +69,15 @@ def test_invalid_batch_input_names_the_fields(client, product, body):
     assert r.status_code == 422 and r.json()["error"]["code"] == "VALIDATION_ERROR" and r.json()["error"]["details"]
 
 
-def test_update_quantity_and_expiry_but_not_code_or_lock(client, session, product):
+def test_update_quantity_and_expiry_but_not_lock(client, session, product):
     _, h, product_id = product
     batch_id = _batch(client, h, product_id).json()["batch_id"]
     r = client.patch(f"/sellers/me/batches/{batch_id}", headers=h, json={"quantity_on_hand": 250, "expiry_date": "2027-06-30"})
     assert r.status_code == 200 and r.json()["quantity_on_hand"] == 250 and r.json()["expiry_date"] == "2027-06-30"
     log = session.scalars(select(AuditLog).where(AuditLog.entity_name == "BATCH", AuditLog.action == "UPDATE")).one()
     assert '"quantity_on_hand": 300' in log.old_value and '"quantity_on_hand": 250' in log.new_value
-    for forbidden in ({"batch_code": "NEW"}, {"is_locked": True}):
-        r = client.patch(f"/sellers/me/batches/{batch_id}", headers=h, json=forbidden)
-        assert r.status_code == 422 and r.json()["error"]["code"] == "VALIDATION_ERROR"
+    r = client.patch(f"/sellers/me/batches/{batch_id}", headers=h, json={"is_locked": True})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
 def test_quantity_cannot_drop_below_reserved(client, session, product):

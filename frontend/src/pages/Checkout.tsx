@@ -113,7 +113,8 @@ function useRemoveLine() {
   })
 }
 
-function FeeText({ fee, fulfillment, hasAddress, loading }: { fee: ShopFee; fulfillment: Fulfillment; hasAddress: boolean; loading: boolean }) {
+function FeeText({ fee, fulfillment, hasAddress, loading, failed }: { fee: ShopFee; fulfillment: Fulfillment; hasAddress: boolean; loading: boolean; failed: boolean }) {
+  if (failed) return <span className="err">Chưa lấy được báo giá</span>
   if (!hasAddress) return <span className="muted">Chọn địa chỉ để tính</span>
   if (fee.kind === 'QUOTED')
     return fee.amount === 0 && fulfillment === 'PICKUP' ? (
@@ -288,7 +289,7 @@ export function Checkout() {
                 <div className="co-shop-foot-row">
                   <span>{card.fulfillment === 'PICKUP' ? 'Phí nhận tại cửa hàng' : 'Phí giao hàng'}</span>
                   <span>
-                    <FeeText fee={card.fee} fulfillment={card.fulfillment} hasAddress={addressId !== null} loading={quote.isFetching} />
+                    <FeeText fee={card.fee} fulfillment={card.fulfillment} hasAddress={addressId !== null} loading={quote.isFetching} failed={quote.isError && !quote.isFetching} />
                   </span>
                 </div>
               </div>
@@ -370,7 +371,19 @@ export function Checkout() {
               {messageOf(place.error)}
             </p>
           )}
-          {quote.data && !quote.isFetching && !matches && <p className="flag flag-bad">Có cửa hàng chưa báo được phí giao. Đổi địa chỉ, chọn nhận tại cửa hàng hoặc quay lại giỏ hàng.</p>}
+          {quote.isError && !quote.isFetching && (
+            <div className="flag flag-bad" role="alert">
+              <p>Chưa lấy được phí giao hàng: {messageOf(quote.error)}</p>
+              <button type="button" className="btn btn-ghost" onClick={() => quote.refetch()}>Thử lại</button>
+            </div>
+          )}
+          {quote.data && !quote.isError && !quote.isFetching && !matches && (
+            <div className="flag flag-bad" role="alert">
+              <p>Có cửa hàng chưa báo được phí giao. Thử lại, đổi địa chỉ hoặc chọn nhận tại cửa hàng.</p>
+              <button type="button" className="btn btn-ghost" onClick={() => quote.refetch()}>Thử lại</button>
+            </div>
+          )}
+          {quote.isFetching && !matches && <p className="muted" role="status">Đang lấy phí giao hàng…</p>}
           {blocked && <p className="flag flag-bad">Có sản phẩm không còn bán hoặc vượt số lượng còn lại. Hãy điều chỉnh để tiếp tục.</p>}
           <button type="button" className="btn btn-primary btn-block co-submit-btn" disabled={!canPlace} onClick={() => place.mutate()}>
             {place.isPending ? 'Đang đặt hàng…' : `Đặt hàng${totals.total !== null ? ` · ${vnd(totals.total)}` : ''}`}

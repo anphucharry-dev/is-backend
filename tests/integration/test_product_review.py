@@ -5,7 +5,8 @@ from datetime import date, timedelta
 import pytest
 from sqlalchemy import select, update
 
-from app.models import AuditLog, Document, ProductVersion, Seller, SellerScope, VersionDecision
+from app.core import clock
+from app.models import AuditLog, Document, ProductVersion, Seller, SellerScope, VersionDecision, VersionDocument
 from tests.factories import login
 from tests.product_factories import (
     active_seller,
@@ -214,3 +215,23 @@ def test_approve_rechecks_seller_status_and_scope(client, session, ref, shop, fa
     session.commit()
     assert decide(client, v2, "APPROVE").json()["error"]["code"] == "CATEGORY_NOT_GRANTED"
     assert decide(client, v2, "REJECT").status_code == 200
+
+
+def test_the_detail_says_why_each_product_paper_blocks_approval(client, session, ref, shop, fake_ocr):
+    """QA Q12: unchecked, invalid and absent papers all read "Còn thiếu"."""
+    _, h = shop
+    _, version_id = submitted_version(client, h, ref, fake_ocr, category="cat_snack", product_name="Bánh quy")
+    mod = staff_headers(client)
+
+    def states():
+        return [n["state"] for n in client.get(f"/staff/product-versions/{version_id}", headers=mod).json()["document_needs"]]
+    assert states() == ["NOT_SUBMITTED"]
+    needed = client.get(f"/staff/product-versions/{version_id}", headers=mod).json()["document_needs"][0]["doc_type_id"]
+    document_id = upload_product_doc(client, h, needed, date.today() + timedelta(days=90)).json()["document_id"]
+    session.add(VersionDocument(version_id=version_id, document_id=document_id, linked_at=clock.now()))
+    session.commit()
+    assert states() == ["UNCHECKED"]
+    client.post(f"/staff/documents/{document_id}/check", headers=mod, json={"result": "INVALID", "reason": "Khác thành phần trên nhãn"})
+    assert states() == ["INVALID"]
+    shown = client.get(f"/staff/product-versions/{version_id}", headers=mod).json()["documents"]
+    assert [d["check_reason"] for d in shown] == ["Khác thành phần trên nhãn"]

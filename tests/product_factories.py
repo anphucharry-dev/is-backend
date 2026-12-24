@@ -63,7 +63,8 @@ def active_seller(client, session: Session, ref: dict[str, int], email: str = "s
         rr = client.post(f"/staff/documents/{d.document_id}/check", headers=mod,
                          json={"result": "VALID", "verify_source": "Cổng ATTP Bộ Y tế"})
         assert rr.status_code == 200, rr.text
-    scopes = [{"category_id": ref[c], "status": "GRANTED" if c in grant else "REFUSED"} for c in ("cat_sauce", "cat_snack")]
+    scopes = [{"category_id": ref[c], "status": "GRANTED" if c in grant else "REFUSED",
+               "reason": None if c in grant else "Chưa đủ điều kiện"} for c in ("cat_sauce", "cat_snack")]
     rr = client.post(f"/staff/seller-applications/{body['application_id']}/decision", headers=mod,
                      json={"decision": "APPROVE", "reason": "Đủ hồ sơ", "scopes": scopes})
     assert rr.status_code == 200, rr.text

@@ -34,7 +34,7 @@ export const complaintStatus = pick({
   RESOLVED: 'Đã giải quyết',
   CLOSED: 'Đã đóng',
 })
-export const verification = pick({ UNVERIFIED: 'Chưa xác minh', CONFIRMED: 'Đã xác minh có vấn đề', NOT_CONFIRMED: 'Chưa thấy vấn đề' })
+export const verification = pick({ UNVERIFIED: 'Chưa xác minh', CONFIRMED: 'Khiếu nại đúng', NOT_CONFIRMED: 'Khiếu nại không đúng' })
 export const issueType = pick({
   WRONG_DESCRIPTION: 'Sai với mô tả',
   INGREDIENT: 'Thành phần khác với nhãn',
@@ -50,7 +50,10 @@ export const refundStatus = pick({
   COMPLETED: 'Đã hoàn tiền',
   FAILED: 'Hoàn tiền lỗi, đang xử lý lại',
 })
+/** Who sent a piece of evidence, as the reader sees it: "Bạn" is the one looking at the page. */
 export const evidenceBy = pick({ BUYER: 'Bạn', SELLER: 'Cửa hàng', STAFF: 'Nhân viên' })
+export const evidenceBySeller = pick({ BUYER: 'Người mua', SELLER: 'Bạn', STAFF: 'Nhân viên' })
+export const evidenceByStaff = pick({ BUYER: 'Người mua', SELLER: 'Cửa hàng', STAFF: 'Nhân viên' })
 export const complaintOpen = (status: string) => !['RESOLVED', 'CLOSED'].includes(status)
 
 export const sellingStatus = pick({
@@ -81,6 +84,9 @@ export const purchaseBlock = pick({
 })
 export const measureAction = pick({ HIDE_PRODUCT: 'Ẩn sản phẩm', LOCK_BATCH: 'Khóa lô hàng' })
 export const measureStatus = pick({ PROPOSED: 'Đề xuất', ESCALATED: 'Đã chuyển cấp', APPLIED: 'Đang áp dụng', REJECTED: 'Không áp dụng', LIFTED: 'Đã gỡ' })
+export const businessType = pick({ HOUSEHOLD: 'Hộ kinh doanh', ENTERPRISE: 'Doanh nghiệp' })
 export const checkStatus = pick({ UNCHECKED: 'Chưa kiểm tra', VALID: 'Hợp lệ', INVALID: 'Không hợp lệ', EXPIRED: 'Hết hạn' })
 export const decisionType = pick({ APPROVE: 'Đã duyệt', REQUEST_MORE: 'Yêu cầu bổ sung', REJECT: 'Từ chối', AUTO_SUSPEND: 'Tự động tạm ngưng', SUSPEND: 'Đình chỉ', RESTORE: 'Khôi phục' })
-export const scopeStatus = pick({ REQUESTED: 'đang xin', GRANTED: 'đã cấp', REFUSED: 'bị từ chối' })
+export const scopeStatus = pick({ REQUESTED: 'đang xin', GRANTED: 'đã cấp', REFUSED: 'chưa cấp' })
+/** Where a category stands for the shop now. */
+export const categoryState = pick({ GRANTED: 'Đang được bán', PENDING: 'Đang chờ duyệt', REFUSED: 'Chưa được cấp', NEED_MORE: 'Cần bổ sung hồ sơ', REJECTED: 'Hồ sơ bị từ chối', NOT_HELD: 'Không còn được bán' })

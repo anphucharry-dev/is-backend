@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import (
     BaseModel,
+    BeforeValidator,
     Field,
     StringConstraints,
     field_validator,
@@ -10,6 +11,8 @@ from pydantic import (
 )
 
 from app.models.enums import BusinessType
+from app.shared import limits
+from app.shared.limits import limited
 from app.shared.types import ApiDateTime, Email, Password, Phone, text
 
 TaxCode = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{10}(-\d{3})?$")]
@@ -66,6 +69,14 @@ class DocTypeRef(BaseModel):
     type_name: str
 
 
+class DocumentNeed(BaseModel):
+    """A mandatory paper that still blocks approval, and why."""
+    doc_type_id: int
+    type_name: str
+    state: Literal["NOT_SUBMITTED", "UNCHECKED", "INVALID", "EXPIRED"] = Field(
+        description="NOT_SUBMITTED chưa nộp, UNCHECKED chưa kiểm tra, INVALID không hợp lệ, EXPIRED hết hạn")
+
+
 class SubmissionOut(BaseModel):
     seller_id: int
     application_id: int
@@ -77,6 +88,17 @@ class SubmissionOut(BaseModel):
 class CategoryRef(BaseModel):
     category_id: int
     category_name: str
+
+
+class CategoryStanding(BaseModel):
+    """Where one category the shop ever asked for stands now."""
+    category_id: int
+    category_name: str
+    state: Literal["GRANTED", "PENDING", "REFUSED", "NEED_MORE", "REJECTED", "NOT_HELD"] = Field(
+        description="GRANTED đang được bán, PENDING đang xét, REFUSED chưa cấp, NEED_MORE hồ sơ cần bổ sung, REJECTED hồ sơ bị từ chối, "
+                    "NOT_HELD từng được cấp, không còn trong phạm vi hiện tại")
+    reason: str | None
+    can_ask_again: bool
 
 
 class SellerMeOut(BaseModel):
@@ -92,6 +114,7 @@ class SellerMeOut(BaseModel):
     selling_status: str
     registered_at: ApiDateTime
     granted_categories: list[CategoryRef]
+    category_standing: list[CategoryStanding]
     # Mandatory types for the business_type of the latest round with no VALID or UNCHECKED,
     # unexpired document: same rule as SubmissionOut (rules.missing_at_submission).
     missing_document_types: list[DocTypeRef]
@@ -101,6 +124,7 @@ class ScopeOut(BaseModel):
     category_id: int
     category_name: str
     scope_status: str
+    reason: str | None = Field(None, description="Lý do kiểm duyệt viên ghi cho danh mục này (đọc từ nhật ký)")
 
 
 class DecisionOut(BaseModel):
@@ -139,27 +163,48 @@ class DocumentOut(BaseModel):
     check_status: str
     checked_at: ApiDateTime | None
     verify_source: str | None
+    check_reason: str | None = Field(None, description="Lý do khi INVALID")
 
 
 # --- moderator side ---------------------------------------------------------------
 
+def _blank_is_none(value):
+    return None if isinstance(value, str) and not value.strip() else value
+
+
+OptionalNote = Annotated[limited(limits.STAFF_REASON) | None, BeforeValidator(_blank_is_none)]
+
+
 class ScopeDecisionIn(BaseModel):
     category_id: int
     status: Literal["GRANTED", "REFUSED"]
+    reason: OptionalNote = Field(None, description="Bắt buộc khi REFUSED; người bán đọc được")
 
 
 class DecisionIn(BaseModel):
     decision: Literal["APPROVE", "REQUEST_MORE", "REJECT"]
-    reason: text(500)
-    scopes: list[ScopeDecisionIn] | None = None
+    reason: OptionalNote = Field(None, description="Ghi chú chung. Để trống được khi duyệt, hoặc khi có lý do ở ít nhất một danh mục; "
+                                                   "máy chủ khi đó ghi câu tóm tắt quyết định")
+    scopes: list[ScopeDecisionIn] | None = Field(None, description="Khi duyệt: mọi danh mục đang xin (danh mục đã cấp từ trước thì không cần). "
+                                                                   "Khi yêu cầu bổ sung hoặc từ chối: chỉ các danh mục REFUSED có lý do")
+
+    @field_validator("scopes")
+    @classmethod
+    def _once(cls, v):
+        if v and len({s.category_id for s in v}) != len(v):
+            raise ValueError("each category may appear only once")
+        return v
 
 
 class DocumentCheckIn(BaseModel):
     result: Literal["VALID", "INVALID"]
     verify_source: text(255) | None = None
+    reason: limited(limits.STAFF_REASON) | None = Field(None, description="Bắt buộc khi INVALID; ghi vào nhật ký, người bán cũng thấy")
 
     @model_validator(mode="after")
     def _source_for_valid(self):
         if self.result == "VALID" and not self.verify_source:
             raise ValueError("verify_source is required when result is VALID (public register looked up)")
+        if self.result == "INVALID" and not self.reason:
+            raise ValueError("reason is required when result is INVALID")
         return self

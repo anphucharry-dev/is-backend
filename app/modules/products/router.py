@@ -116,10 +116,18 @@ def get_product(product_id: int, seller: Seller = Depends(current_seller), sessi
 
 
 @seller_router.patch("/products/{product_id}", response_model=schemas.ProductDetailOut,
-                     responses=error_responses(*_WRITE, "PRODUCT_NOT_FOUND", VALIDATION))
+                     responses=error_responses(*_WRITE, "PRODUCT_NOT_FOUND", "UNKNOWN_CATEGORY", "CATEGORY_LOCKED_APPROVED",
+                                               "CATEGORY_LOCKED_PENDING", "CATEGORY_NOT_GRANTED", VALIDATION))
 def update_product(product_id: int, body: schemas.ProductPatchIn, seller: Seller = Depends(current_seller), session: Session = _S):
-    """UC04: đổi giá (không cần duyệt lại) và tự ẩn / hiện sản phẩm."""
+    """UC04: đổi giá (không cần duyệt lại) và tự ẩn / hiện sản phẩm. Ngành hàng chỉ đổi được trước lần duyệt đầu tiên."""
     return service.update_product(session, seller, product_id, body)
+
+
+@seller_router.get("/price-guide", response_model=schemas.PriceGuideOut, responses=error_responses(*AUTH_SELLER, VALIDATION))
+def price_guide(category_id: int, product_id: int | None = Query(None, description="Sản phẩm đang đặt giá, không tính vào giá thường gặp"),
+                seller: Seller = Depends(current_seller), session: Session = _S):
+    """Giá thường gặp của ngành hàng và mức giá sẽ bị cảnh báo cao bất thường."""
+    return service.price_guide(session, category_id, product_id)
 
 
 @seller_router.post("/products/{product_id}/versions", status_code=201, response_model=schemas.VersionOut,
@@ -127,6 +135,13 @@ def update_product(product_id: int, body: schemas.ProductPatchIn, seller: Seller
 def open_draft(product_id: int, seller: Seller = Depends(current_seller), session: Session = _S):
     """Mở bản nháp mới (version_no + 1) chép từ phiên bản gần nhất, kể cả ảnh, khai báo và giấy tờ."""
     return service.open_draft(session, seller, product_id)
+
+
+@seller_router.post("/versions/{version_id}/withdraw", status_code=201, response_model=schemas.VersionOut,
+                    responses=error_responses(*_WRITE, "VERSION_NOT_FOUND", "VERSION_NOT_WITHDRAWABLE", "DRAFT_EXISTS", VALIDATION))
+def withdraw(version_id: int, seller: Seller = Depends(current_seller), session: Session = _S):
+    """Rút lại để sửa: phiên bản đang chờ duyệt (PENDING) thành SUPERSEDED, trả về bản nháp mới chép từ nó."""
+    return service.withdraw(session, seller, version_id)
 
 
 @seller_router.get("/versions/{version_id}", response_model=schemas.VersionOut,
@@ -139,6 +154,13 @@ def get_version(version_id: int, seller: Seller = Depends(current_seller), sessi
                      responses=error_responses(*_DRAFT, "UNKNOWN_AVOID_ITEM", VALIDATION))
 def update_draft(version_id: int, body: schemas.VersionPatchIn, seller: Seller = Depends(current_seller), session: Session = _S):
     return service.update_draft(session, seller, version_id, body)
+
+
+@seller_router.post("/versions/{version_id}/field-checks", response_model=list[schemas.FieldIssueOut],
+                    responses=error_responses(*AUTH_SELLER, "VERSION_NOT_FOUND", VALIDATION))
+def check_fields(version_id: int, body: schemas.FieldCheckIn, seller: Seller = Depends(current_seller), session: Session = _S):
+    """Kiểm tra các giá trị đang gõ, chưa lưu. Không ghi gì vào hệ thống."""
+    return service.check_fields(session, seller, version_id, body)
 
 
 @seller_router.post("/versions/{version_id}/images", status_code=201, response_model=schemas.VersionOut,
@@ -192,9 +214,10 @@ def create_batch(product_id: int, body: schemas.BatchCreateIn, seller: Seller = 
 
 
 @seller_router.patch("/batches/{batch_id}", response_model=schemas.BatchOut,
-                     responses=error_responses(*_WRITE, "BATCH_NOT_FOUND", "QUANTITY_BELOW_RESERVED", VALIDATION))
+                     responses=error_responses(*_WRITE, "BATCH_NOT_FOUND", "BATCH_IN_USE", "BATCH_CODE_TAKEN", "QUANTITY_BELOW_RESERVED",
+                                               "BATCH_QUANTITY_CHANGED", VALIDATION))
 def update_batch(batch_id: int, body: schemas.BatchPatchIn, seller: Seller = Depends(current_seller), session: Session = _S):
-    """Sửa số lượng tồn và hạn dùng; mã lô không đổi được."""
+    """Sửa số lượng tồn; mã lô và hạn dùng chỉ sửa được khi chưa có giữ hàng hay đơn hàng nào dùng lô này."""
     return service.update_batch(session, seller, batch_id, body)
 
 
@@ -214,8 +237,8 @@ def review_detail(version_id: int, staff: Staff = Depends(current_staff), sessio
 
 
 @staff_router.post("/product-versions/{version_id}/decision", response_model=schemas.ReviewDetail,
-                   responses=error_responses(*_REVIEW, "VERSION_NOT_FOUND", "VERSION_NOT_PENDING", "SELLER_NOT_ACTIVE",
+                   responses=error_responses(*_REVIEW, "VERSION_NOT_FOUND", "VERSION_NOT_PENDING", "VERSION_WITHDRAWN", "SELLER_NOT_ACTIVE",
                                              "CATEGORY_NOT_GRANTED", "MISSING_MANDATORY_DOCUMENTS", "VEGAN_ANIMAL_PRESENT",
-                                             VALIDATION))
+                                             "UNKNOWN_NOTE_FIELD", VALIDATION))
 def review_decide(version_id: int, body: schemas.VersionDecisionIn, staff: Staff = Depends(current_staff), session: Session = _S):
     return review.decide(session, Actor.staff(staff.staff_id), version_id, body)

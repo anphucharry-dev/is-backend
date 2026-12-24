@@ -22,6 +22,8 @@ os.environ["UPLOAD_DIR"] = tempfile.mkdtemp(prefix="is-backend-uploads-")
 os.environ.setdefault("JWT_SECRET", "test-secret-test-secret-test-secret")
 # Tests never call the real OCR program; tests that need OCR use the fake_ocr fixture.
 os.environ["OCR_ENGINE"] = "none"
+# Image search runs at the basic level unless a test installs the fake_embedder fixture (no model weights needed).
+os.environ["IMAGE_SEARCH_ENGINE"] = "basic"
 # Scheduled jobs never run on their own in tests; tests call the job functions directly.
 os.environ["SCHEDULER_ENABLED"] = "false"
 os.environ["DEMO_MODE"] = "false"
@@ -81,6 +83,18 @@ def db_ready():
                 conn.execute(text(f"ALTER TABLE `{t}` AUTO_INCREMENT = 1"))
             conn.execute(text("SET FOREIGN_KEY_CHECKS = 1"))
     yield engine
+
+
+@pytest.fixture
+def fake_embedder():
+    """Replace the image model (app/integrations/image_embedding.py) with tests.fakes.FakeEmbedder for one test."""
+    from app.integrations import image_embedding
+    from tests.fakes import FakeEmbedder
+
+    embedder = FakeEmbedder()
+    image_embedding.set_embedder(embedder)
+    yield embedder
+    image_embedding.set_embedder(None)
 
 
 @pytest.fixture

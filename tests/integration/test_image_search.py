@@ -1,4 +1,5 @@
-"""FR-018 basic image search (open-issue #13: barcode + OCR, no image-vector similarity).
+"""FR-018 image search at the basic level (IMAGE_SEARCH_ENGINE=basic or no model: barcode + OCR; the visual step is in
+test_image_search_visual.py).
 POST /search/by-image: a barcode in the photo is an exact match (BARCODE); otherwise the OCR text of the photo is matched
 against what a buyer can buy (TEXT). The purchasability and the diet / avoid filters are those of the text search."""
 
@@ -80,7 +81,7 @@ def test_nothing_found_is_an_empty_list_with_the_message(client, session, fake_o
     assert isinstance(NOT_FOUND_MESSAGE, str) and NOT_FOUND_MESSAGE.strip() and "Không" in NOT_FOUND_MESSAGE
     shop(client, session, fake_ocr)
     body = by_image(client, FRONT_01).json()  # the fake OCR reads nothing from this photo
-    assert body == {"matched_by": None, "message": NOT_FOUND_MESSAGE, "items": [], "total": 0,
+    assert body == {"matched_by": None, "message": NOT_FOUND_MESSAGE, "items": [], "total": 0, "similar": [],
                     "detected_text": None, "detected_keywords": [], "engine_used": "fake"}
     photo, _ = barcode_png("200000000987")  # a code no product has, and no readable text
     assert by_image(client, photo).json()["message"] == NOT_FOUND_MESSAGE

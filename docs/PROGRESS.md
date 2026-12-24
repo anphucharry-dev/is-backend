@@ -35,3 +35,33 @@
 - Bảo mật: `/ocr/autofill` cần đăng nhập người bán; khóa Vision chỉ ở `.env`, gửi qua header.
 - Ảnh chụp kiểm tra: `docs/screenshots/merge/`.
 
+
+## Báo lỗi ngay dưới từng ô (feature/demo-dataset-ocr-qa, 2026-12-24)
+- Trang sản phẩm của người bán và trang duyệt hiện lỗi, giấy còn thiếu và cảnh báo ngay dưới từng ô, kèm cách sửa; đầu trang có "Còn N mục cần sửa", bấm vào mục là tới ô. Đang gõ cũng được kiểm tra (chưa lưu).
+- Kiểm duyệt viên ghi chú ngắn cạnh từng ô, ảnh, giấy tờ khi yêu cầu bổ sung hoặc từ chối; người bán thấy ghi chú cả khi đã mở bản nháp mới, ô đã đổi hiện "Đã sửa, chờ duyệt lại".
+- Không đổi schema: ghi chú nằm trong `AUDIT_LOG.new_value`. Danh sách kiểm tra, kết quả trên 42 sản phẩm và ảnh chụp: `docs/qa/FIELD_CHECKS.md`.
+
+## Rút lại để sửa (feature/demo-dataset-ocr-qa, 2026-12-24)
+- Bản đang chờ duyệt có nút "Rút lại để sửa", bản bị trả lại hoặc từ chối có "Sửa và nộp lại": một lần bấm mở bản nháp đã điền sẵn, ghi "Chưa nộp lại", nộp bằng "Nộp duyệt lại". Kiểm duyệt viên đang mở bản cũ được báo và có đường về danh sách.
+- Đổi được ngành hàng khi sản phẩm chưa từng được duyệt; giá hiện dạng tiền khi gõ và hỏi lại nếu quá cao; lô hết hạn hoặc bị khóa ghi "bán được 0", sửa được mã lô và hạn dùng khi lô chưa dính đơn.
+- Cảnh báo mạnh khi thành phần, cảnh báo hoặc nhãn có từ chỉ thịt, cá, hải sản, nước mắm, gelatin...; không chặn nộp, không tự từ chối. Cờ "Nhãn mâu thuẫn" dùng cùng cách đọc nhãn với người bán.
+- Không đổi schema. Quy tắc: `docs/business-rules.md`; kết quả trên 42 sản phẩm và ảnh chụp: `docs/qa/FIELD_CHECKS.md`.
+
+## Sao, đánh giá, ảnh nhỏ, bộ đếm chữ, số trên tab (feature/demo-dataset-ocr-qa, 2026-12-24)
+- Đánh giá bằng 5 ngôi sao bấm được (radio thật, vùng bấm 48 px), không chọn sẵn; cùng một kiểu sao ở mọi nơi có điểm đánh giá.
+- Kênh người bán có tab "Đánh giá" (chỉ đọc), ảnh nhỏ trước tên sản phẩm (tải khi cuộn tới), số việc cần làm trên các tab; khu quản trị cũng có số trên tab.
+- Ô có độ dài tối thiểu ghi rõ trước khi gõ và đếm trực tiếp; nút đang đóng nói lý do. Giới hạn giống nhau ở giao diện và máy chủ.
+- Ảnh chụp 1440 và 390 px: `docs/qa/screens/ra-*.png`.
+
+## Báo cáo tài chính, khiếu nại trọn vòng, lịch sử bán hàng mô phỏng (feature/demo-dataset-ocr-qa, 2026-12-24)
+- Kiểm duyệt viên quyết định khiếu nại (quyết định của chủ dự án 2026-12-24): tab "Khiếu nại" ở `/admin` có hàng đợi, nhận vụ, lời hai bên và tệp, đơn và lô, diễn biến, kết luận, khung hoàn tiền; vượt 500.000đ thì quản trị viên quyết định ngay trên cùng trang. Phần báo cáo cần sửa theo: `docs/open-issues.md` #97.
+- Người bán trả lời khiếu nại một lần (đồng ý / không đồng ý, giải thích, tệp) và luôn thấy bước tiếp theo; người mua thấy trạng thái, kết luận và khoản hoàn.
+- Tab "Báo cáo tài chính" của người bán: 7 / 30 / 90 ngày hoặc tự chọn, so với kỳ trước, biểu đồ vẽ bằng SVG/CSS của dự án (không thêm thư viện), bảng cùng số liệu.
+- `scripts/simulate_sales.py`: khoảng 30 ngày bán hàng mô phỏng qua API với đồng hồ mô phỏng, trong một database riêng.
+- Không đổi schema. Database cũ: `python -m app.cli grant-moderator-complaints`. Ảnh chụp: `docs/qa/screens/rb-*.png`.
+
+## Tồn kho khi giao, quyết định theo ngành hàng, nhận thay khiếu nại (feature/demo-dataset-ocr-qa, 2026-12-24)
+- Giao hàng hoặc khách nhận tại cửa hàng thì trừ `BATCH.quantity_on_hand` đúng một lần, trong cùng transaction, có audit; "có thể bán" không tăng lại sau khi giao. Database cũ: `python -m app.cli correct-batch-stock` (liệt kê, hỏi xác nhận, chạy lại được).
+- Hồ sơ người bán: "Cấp" hoặc "Chưa cấp" (kèm lý do) cho từng ngành hàng, ghi chú chung không bắt buộc khi duyệt, câu kết quả ngay trên nút, báo mã số thuế đã thuộc cửa hàng khác. Người bán thấy trạng thái từng ngành và "Xin lại"; ngành đang bán không bao giờ mất khi xin thêm.
+- Tệp trong câu trả lời của cửa hàng ẩn với người mua; vụ của nhân viên đã ngừng hoạt động có thể được nhận thay.
+- Không đổi schema. Ảnh chụp 1440 và 390 px: `docs/qa/screens/rc-*.png`. Dừng thêm tính năng ở nhánh này, chờ chủ dự án duyệt.

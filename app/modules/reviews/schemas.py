@@ -30,6 +30,21 @@ class PublicReviewOut(BaseModel):
     created_at: ApiDateTime
 
 
+class SellerReviewOut(PublicReviewOut):
+    product_id: int
+    product_name: str
+
+
+class SellerReviewPage(BaseModel):
+    average: float | None = Field(description="Điểm trung bình của phạm vi đang xem (cả cửa hàng hoặc một sản phẩm), không phụ thuộc lọc theo sao")
+    count: int = Field(description="Số đánh giá đang hiển thị trong phạm vi đó")
+    stars: dict[int, int] = Field(description="Số đánh giá theo từng mức sao 1–5 trong phạm vi đó")
+    matching: int = Field(description="Số đánh giá khớp cả bộ lọc sao (để phân trang)")
+    page: int
+    page_size: int
+    items: list[SellerReviewOut]
+
+
 class ReviewPage(BaseModel):
     average: float | None = Field(description="Điểm trung bình (1 chữ số thập phân) của các đánh giá đang hiển thị; null khi chưa có")
     count: int = Field(description="Số đánh giá đang hiển thị")

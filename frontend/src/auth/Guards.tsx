@@ -4,14 +4,16 @@ import { useAuth } from './AuthContext'
 /** Seller pages need the seller token, which only the shop's own password can open. */
 export function RequireSeller() {
   const { sellerToken } = useAuth()
-  if (!sellerToken) return <Navigate to="/kenh-nguoi-ban" replace />
+  const location = useLocation()
+  if (!sellerToken) return <Navigate to="/kenh-nguoi-ban" replace state={{ from: location.pathname + location.search }} />
   return <Outlet />
 }
 
 /** Moderator pages need the staff token; the login page opens on its staff tab. */
 export function RequireStaff() {
   const { staffToken } = useAuth()
-  if (!staffToken) return <Navigate to="/dang-nhap" replace state={{ staff: true, from: '/admin' }} />
+  const location = useLocation()
+  if (!staffToken) return <Navigate to="/dang-nhap" replace state={{ staff: true, from: location.pathname + location.search }} />
   return <Outlet />
 }
 

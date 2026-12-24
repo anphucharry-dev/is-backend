@@ -8,6 +8,15 @@
   "file": "frontend/public/img/products/p01.jpg"
  },
  {
+  "key": "p02",
+  "name": "Nước tương không gluten",
+  "pexels_id": 40104203,
+  "page": "https://www.pexels.com/photo/40104203/",
+  "download": "https://images.pexels.com/photos/40104203/pexels-photo-40104203.jpeg",
+  "file": "frontend/public/img/products/p02.jpg",
+  "changes": "đã cắt vuông"
+ },
+ {
   "key": "p03",
   "name": "Tương ớt chay",
   "pexels_id": 25003519,
@@ -93,7 +102,8 @@
   "pexels_id": 5652188,
   "page": "https://www.pexels.com/photo/rice-gruel-in-a-bowl-5652188/",
   "download": "https://images.pexels.com/photos/5652188/pexels-photo-5652188.jpeg?auto=compress&cs=tinysrgb&w=1000&h=1000&fit=crop",
-  "file": "frontend/public/img/products/p13.jpg"
+  "file": "frontend/public/img/products/p13.jpg",
+  "note": "Ảnh thay thế (ảnh đầu tiên bị loại)."
  },
  {
   "key": "p14",
@@ -146,10 +156,12 @@
  {
   "key": "p20",
   "name": "Cà ri chay nước cốt dừa đóng hộp",
-  "pexels_id": 31029754,
-  "page": "https://www.pexels.com/photo/delicious-thai-green-curry-with-vegetables-31029754/",
-  "download": "https://images.pexels.com/photos/31029754/pexels-photo-31029754.jpeg?auto=compress&cs=tinysrgb&w=1000&h=1000&fit=crop",
-  "file": "frontend/public/img/products/p20.jpg"
+  "pexels_id": 6120232,
+  "page": "https://www.pexels.com/photo/6120232/",
+  "download": "https://images.pexels.com/photos/6120232/pexels-photo-6120232.jpeg",
+  "file": "frontend/public/img/products/p20.jpg",
+  "changes": "đã cắt vuông",
+  "note": "Cà ri thuần chay với đậu hũ chiên và bông cải xanh"
  },
  {
   "key": "p21",
@@ -205,7 +217,8 @@
   "pexels_id": 7966784,
   "page": "https://www.pexels.com/photo/top-view-of-various-spices-in-pots-7966784/",
   "download": "https://images.pexels.com/photos/7966784/pexels-photo-7966784.jpeg?auto=compress&cs=tinysrgb&w=1000&h=1000&fit=crop",
-  "file": "frontend/public/img/products/p27.jpg"
+  "file": "frontend/public/img/products/p27.jpg",
+  "note": "Ảnh thay thế (ảnh đầu tiên bị loại)."
  },
  {
   "key": "p28",
@@ -294,6 +307,18 @@
   "page": "https://www.pexels.com/photo/banana-chips-in-a-bowl-9832651/",
   "download": "https://images.pexels.com/photos/9832651/pexels-photo-9832651.jpeg?auto=compress&cs=tinysrgb&w=1000&h=1000&fit=crop",
   "file": "frontend/public/img/products/p38.jpg"
+ },
+ {
+  "key": "p39",
+  "name": "Bánh pía chay đậu xanh",
+  "page": "https://commons.wikimedia.org/wiki/File:Bakpia_pathok.jpg",
+  "download": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Bakpia_pathok.jpg",
+  "file": "frontend/public/img/products/p39.jpg",
+  "author": "Serenity (Wikimedia Commons)",
+  "licence": "CC BY-SA 3.0",
+  "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "changes": "đã cắt vuông (cropped); ảnh đã cắt cũng theo giấy phép CC BY-SA 3.0",
+  "note": "Ảnh minh họa: bakpia pathok, bánh nhân đậu xanh của Indonesia, không phải ảnh chụp bánh pía của sản phẩm"
  },
  {
   "key": "p40",

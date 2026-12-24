@@ -2,19 +2,18 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { messageOf } from '../api/client'
-import { useShop, useShopProducts, useSellerApi } from '../api/seller'
+import { useAttachPhotos, useShop, useShopProducts, useSellerApi } from '../api/seller'
+import type { SellerProductDetail } from '../api/types'
 import { Field } from '../components/Field'
 import { Empty, ErrorState, Loading } from '../components/States'
+import { useToast } from '../components/Toast'
 import { vnd } from '../lib/format'
 import { purchaseBlock, reviewStatus } from '../lib/labels'
+import { cleanVersion } from './cleanVersion'
+import type { ScanPhotos } from './LabelScan'
+import { ProductThumb } from './ProductThumb'
+import { PriceField, useHighPrice } from './PriceField'
 import { blankVersion, VersionForm, type VersionValues } from './VersionForm'
-
-export const cleanVersion = (v: VersionValues) => ({
-  ...v,
-  brand: v.brand.trim() || null,
-  barcode: v.barcode.trim() || null,
-  warnings_text: v.warnings_text.trim() || null,
-})
 
 export function ShopProducts() {
   const products = useShopProducts()
@@ -30,7 +29,9 @@ export function ShopProducts() {
       {list.length === 0 && <Empty title="Cửa hàng chưa có sản phẩm">Thêm sản phẩm, nộp bản khai báo để nhân viên duyệt, rồi nhập lô hàng để bán.</Empty>}
       <ul className="plain">
         {list.map((p) => (
-          <li key={p.product_id} className="panel">
+          <li key={p.product_id} className="panel with-thumb">
+            <ProductThumb imageId={p.thumbnail_image_id} />
+            <div>
             <div className="order-head">
               <Link to={`/ban-hang/san-pham/${p.product_id}`}><b>{p.latest_version.product_name}</b></Link>
               <span className="status">{p.is_purchasable ? 'Đang bán' : 'Chưa bán được'}</span>
@@ -41,6 +42,7 @@ export function ShopProducts() {
             {!p.is_purchasable && p.purchase_blocks.length > 0 && (
               <p className="flag flag-warn">{p.purchase_blocks.map((b) => purchaseBlock(b)).join('; ')}</p>
             )}
+            </div>
           </li>
         ))}
       </ul>
@@ -55,8 +57,16 @@ export function NewProduct() {
   const navigate = useNavigate()
   const [category, setCategory] = useState('')
   const [price, setPrice] = useState('')
+  const high = useHighPrice(price)
+  const attach = useAttachPhotos()
+  const toast = useToast()
   const create = useMutation({
-    mutationFn: (v: VersionValues) => call<{ product_id: number }>('/sellers/me/products', { method: 'POST', json: { category_id: Number(category), current_price: Number(price), version: cleanVersion(v) } }),
+    mutationFn: async ({ v, photos }: { v: VersionValues; photos: ScanPhotos }) => {
+      const p = await call<SellerProductDetail>('/sellers/me/products', { method: 'POST', json: { category_id: Number(category), current_price: Number(price), version: cleanVersion(v) } })
+      // The product exists now: a photo that fails must not make the seller create it again.
+      await attach(p.latest_version.version_id, photos).catch((e) => toast(`Đã tạo sản phẩm nhưng chưa gắn được ảnh nhãn: ${messageOf(e)}`, 'error'))
+      return p
+    },
     onSuccess: (p) => {
       queries.invalidateQueries({ queryKey: ['seller', 'products'] })
       navigate(`/ban-hang/san-pham/${p.product_id}`, { replace: true })
@@ -71,15 +81,19 @@ export function NewProduct() {
         <Empty title="Cửa hàng chưa được cấp ngành hàng nào">Sản phẩm chỉ thêm được trong ngành hàng đã được duyệt cho cửa hàng.</Empty>
       ) : (
         <div className="panel">
-          <Field label="Ngành hàng" htmlFor="np-cat">
-            <select id="np-cat" value={category} onChange={(e) => setCategory(e.target.value)} required>
-              <option value="">Chọn ngành hàng</option>
-              {cats.map((c) => (<option key={c.category_id} value={c.category_id}>{c.category_name}</option>))}
-            </select>
-          </Field>
-          <Field label="Giá bán (đồng)" htmlFor="np-price"><input id="np-price" type="number" min={1000} step={500} value={price} onChange={(e) => setPrice(e.target.value)} required /></Field>
-          <VersionForm initial={blankVersion} submitLabel="Tạo sản phẩm (bản nháp)" pending={create.isPending} error={create.isError ? messageOf(create.error) : undefined}
-            onSubmit={(v) => category && price && create.mutate(v)} />
+          <VersionForm initial={blankVersion} submitLabel="Tạo sản phẩm (bản nháp)" pending={create.isPending} error={create.error}
+            onSubmit={(v, photos) => high.check(Number(category), null, () => create.mutate({ v, photos }))} after={high.question}
+            before={
+              <>
+                <Field label="Ngành hàng" htmlFor="np-cat">
+                  <select id="np-cat" value={category} onChange={(e) => setCategory(e.target.value)} required>
+                    <option value="">Chọn ngành hàng</option>
+                    {cats.map((c) => (<option key={c.category_id} value={c.category_id}>{c.category_name}</option>))}
+                  </select>
+                </Field>
+                <PriceField id="np-price" label="Giá bán (đồng)" value={price} onChange={setPrice} required />
+              </>
+            } />
         </div>
       )}
     </div>

@@ -1,9 +1,14 @@
 """scripts/load_demo_data.py: loads docs/demo-data through the API only (Decision #35), prints a
 summary and exits non-zero when anything fails."""
 
+from datetime import timedelta
+
 import pytest
 from sqlalchemy import text
 
+from app.core import clock
+from app.shared import storage
+from scripts import demo_documents
 from scripts import load_demo_data as loader
 from tests.factories import PASSWORD, create_staff
 from tests.integration.test_seed import _load_seed
@@ -47,6 +52,14 @@ def test_loader_builds_the_demo_catalog_through_the_api(client, session, seeded)
                 WHERE v.barcode = '2000000000428' ORDER BY d.decision_id""") == [("REQUEST_MORE",), ("APPROVE",)]
     assert q("SELECT COUNT(*) FROM product") == [(42,)]
     assert q("SELECT COUNT(*) FROM audit_log WHERE action = 'APPROVE'")[0][0] >= 4 + 41
+
+    # Every paper is its own simulated document (scripts/demo_documents.py), stored as uploaded, dates from today.
+    papers = q("SELECT document_no, issuer, issue_date, expiry_date, file_url FROM document")
+    assert len({p[0] for p in papers}) == len(papers) and all(p[0].startswith("MP-") for p in papers)
+    attp = next(p for p in papers if p[0].startswith("MP-ATTP-HATSEN"))
+    assert attp[3] == clock.today() + timedelta(days=10)
+    stored = storage.resolve(attp[4])[0].read_bytes()
+    assert stored == demo_documents.pdf_for(demo_documents.ATTP, "hatsen", attp[2], attp[3])[1] and len(stored) > 10_000
 
     # 41 approved, minus p40 whose only batch is expired.
     everything = _search(client)
@@ -117,9 +130,7 @@ def test_demo_products_show_their_real_photo_first_and_label_search_still_works(
     q = lambda sql: session.execute(text(sql)).all()  # noqa: E731
     with_photo = {b for (b,) in q("""SELECT DISTINCT v.barcode FROM version_image i JOIN product_version v USING (version_id)
                                      WHERE i.face = 'OTHER' AND i.file_url LIKE '%.jpg'""")}
-    assert len(with_photo) == 39                              # 42 minus p02, p20, p39, left out (CREDITS.md)
-    assert "2000000000015" in with_photo                      # p01 has one; p02, p20, p39 do not
-    assert {"2000000000022", "2000000000206", "2000000000398"}.isdisjoint(with_photo)
+    assert len(with_photo) == 42                              # every product, p02 / p20 / p39 included
     # One photo per version. p42 (NEED_MORE -> version 2) has two photo rows because version 2 copies version 1's images.
     assert q("SELECT version_id FROM version_image WHERE face = 'OTHER' GROUP BY version_id HAVING COUNT(*) > 1") == []
     assert q("""SELECT v.version_no, COUNT(*) FROM version_image i JOIN product_version v USING (version_id)
@@ -130,7 +141,7 @@ def test_demo_products_show_their_real_photo_first_and_label_search_still_works(
     assert p01["display_image_id"] == detail["images"][0]["image_id"] != p01["front_image_id"]
     assert client.get(f"/product-images/{p01['display_image_id']}/file").headers["content-type"] == "image/jpeg"
     p20 = next(i for i in _search(client, q="Cà ri chay nước cốt dừa")["items"])
-    assert p20["display_image_id"] == p20["front_image_id"] is not None                   # no photo: the FRONT label
+    assert p20["display_image_id"] != p20["front_image_id"]                                # a photo, not the label
     label = loader.DATA_DIR / "labels" / "p01_front.png"
     found = client.post("/search/by-image", files={"photo": (label.name, label.read_bytes(), "image/png")}).json()
     assert found["matched_by"] == "BARCODE" and [i["product_id"] for i in found["items"]] == [p01["product_id"]]

@@ -1,18 +1,17 @@
-"""What the OCR text of the label photos says, compared with the seller's declaration
-(UC02 step 3; Decisions 2026-12-15, #21 and #22).
+"""What the OCR text of the label photos says (UC02 step 3; Decisions 2026-12-15, #21 and #22). field_checks.py compares it
+with the seller's declaration.
 
-Everything here is a hint for the moderator: it sets VERSION_AVOID_STATUS.label_conflict and
-PRODUCT_VERSION.conflict_flag, which only warn. Nothing is approved, rejected or inferred
+Everything here is a hint for people: VERSION_AVOID_STATUS.label_conflict and PRODUCT_VERSION.conflict_flag only warn. Nothing is approved, rejected or inferred
 ("vegan" is never inferred from a photo). A field that cannot be read is UNREADABLE, never guessed.
 """
 
 import re
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from decimal import Decimal
 
 from app.integrations.ocr import OcrResult
-from app.models.enums import AvoidStatus, DietType, ImageFace, OcrFieldName, ReadStatus
+from app.models.enums import ImageFace, OcrFieldName, ReadStatus
 
 # Fields each photo face is expected to give. NAME and BRAND are not extracted automatically
 # (the layout of a front label varies too much), so they stay UNREADABLE and the moderator reads the photo.
@@ -29,6 +28,18 @@ ANIMAL_KEYWORDS: dict[str, list[str]] = {
     "Sữa": ["sữa", "bơ sữa", "kem sữa", "phô mai", "milk", "whey", "casein", "caseinate", "lactose", "butter", "cheese"],
     "Mật ong": ["mật ong", "sáp ong", "keo ong", "honey", "beeswax"],
 }
+# Label words of the other AVOID_ITEMs, used only to suggest declarations from a scan (sellers/label_scan.py).
+OTHER_KEYWORDS: dict[str, list[str]] = {
+    "Hành": ["hành", "onion", "onions"],
+    "Tỏi": ["tỏi", "garlic"],
+    "Hẹ": ["hẹ", "chive", "chives"],
+    "Kiệu": ["kiệu"],
+    "Đậu phộng": ["đậu phộng", "đậu phụng", "lạc", "peanut", "peanuts"],
+    "Đậu nành": ["đậu nành", "đậu tương", "soy", "soya", "soybean", "soybeans"],
+    "Gluten (lúa mì)": ["gluten", "lúa mì", "bột mì", "wheat"],
+}
+FIVE_PUNGENT = ("Hành", "Tỏi", "Hẹ", "Kiệu")  # "không ngũ vị tân" names these four
+
 # Plant "milks" and "butters" are not animal products ("sữa đậu nành", "sữa dừa", "sữa hạt", p28/p29).
 _PLANT_AFTER = {"sữa": ["đậu nành", "đậu", "dừa", "hạt", "hạnh nhân", "óc chó", "yến mạch", "gạo", "bắp", "ngô", "mè",
                         "vừng", "điều", "macca", "thực vật"]}
@@ -41,7 +52,7 @@ VEGETARIAN_ONLY_CLAIMS = ["chay trứng sữa", "chay có trứng", "chay có s�
                           "vegetarian"]
 
 
-def _norm(text: str) -> str:
+def norm(text: str) -> str:
     return unicodedata.normalize("NFC", text).lower()
 
 
@@ -104,7 +115,7 @@ _PACK_SIZE = re.compile(r"(?<![\w.,])(\d+(?:[.,]\d+)?\s*(?:kg|g|gr|gram|ml|l|lí
 _BARCODE = re.compile(r"(?<!\d)(\d{13}|\d{12}|\d{8})(?!\d)")
 
 
-def _ean_ok(code: str) -> bool:
+def ean_ok(code: str) -> bool:
     digits = [int(c) for c in code]
     body, check = digits[:-1], digits[-1]
     weights = [3 if (len(body) - i) % 2 == 1 else 1 for i in range(len(body))]
@@ -145,7 +156,7 @@ def read_fields(face: str, result: OcrResult | None) -> tuple[str | None, list[F
     if (m := _PACK_SIZE.search(loc.lower)) is not None:
         add(OcrFieldName.PACK_SIZE, m.start(1), m.end(1))
     for m in _BARCODE.finditer(loc.lower):
-        if _ean_ok(m.group(1)):
+        if ean_ok(m.group(1)):
             add(OcrFieldName.BARCODE, m.start(1), m.end(1))
             break
     for start, end in _claims(loc.lower):
@@ -169,16 +180,6 @@ class AvoidConflict:
     keywords: list[str]
 
 
-@dataclass
-class LabelCheck:
-    avoid_conflicts: list[AvoidConflict] = field(default_factory=list)
-    vegetarian_claims: list[str] = field(default_factory=list)  # set only when diet_type is VEGAN
-
-    @property
-    def conflict_flag(self) -> bool:
-        return bool(self.avoid_conflicts or self.vegetarian_claims)
-
-
 def _tokens_before(lower: str, start: int) -> list[str]:
     clause = re.split(r"[.;:\n]", lower[:start])[-1]
     return re.findall(r"\w+", clause)
@@ -197,11 +198,25 @@ def _negated(before: list[str]) -> bool:
     return all(t in _NEGATION_HELPERS or t in _KEYWORD_TOKENS for t in before[positions[-1] + 1:])
 
 
-def keyword_hits(lower: str, item_name: str) -> list[str]:
-    """Keywords of one animal item found in the text, skipping plant milks and negations
-    ("không chứa trứng, sữa", "egg-free")."""
+def item_keywords(item_name: str) -> list[str]:
+    return ANIMAL_KEYWORDS.get(item_name) or OTHER_KEYWORDS.get(item_name, [])
+
+
+def denied(lower: str, item_name: str) -> list[str]:
+    """Label words that say the item is absent: named in a "không chứa ..." clause ("không gluten", "gluten-free")."""
     hits = []
-    for kw in ANIMAL_KEYWORDS.get(item_name, []):
+    for clause in re.findall(r"(?<!\w)(?:không|chẳng|no|free from|without)\s([^.;:\n]*)", lower):
+        hits += [kw for kw in item_keywords(item_name) if _phrase(kw).search(clause)]
+        if item_name in FIVE_PUNGENT and "ngũ vị tân" in clause:
+            hits.append("ngũ vị tân")
+    hits += [kw for kw in item_keywords(item_name) if re.search(r"(?<!\w)" + re.escape(kw) + r"[-\s]free(?!\w)", lower)]
+    return list(dict.fromkeys(hits))
+
+
+def mentions(lower: str, keywords: list[str]) -> list[str]:
+    """The keywords found in the text, skipping plant milks and negations."""
+    hits = []
+    for kw in keywords:
         for m in _phrase(kw).finditer(lower):
             after = lower[m.end():m.end() + 20].lstrip()
             if any(after.startswith(p) and not after[len(p):len(p) + 1].isalnum() for p in _PLANT_AFTER.get(kw, [])):
@@ -216,22 +231,11 @@ def keyword_hits(lower: str, item_name: str) -> list[str]:
     return hits
 
 
-def check(texts: list[str], diet_type: str, declared: list[tuple[int, str, bool, str]]) -> LabelCheck:
-    """texts: the ocr_text of every photo of the version. declared: (avoid_item_id, item_name,
-    is_animal_product, status) for each VERSION_AVOID_STATUS row."""
-    lower = _norm("\n\n".join(t for t in texts if t))
-    result = LabelCheck()
-    if not lower:
-        return result
-    for item_id, name, is_animal, status in declared:
-        if not is_animal or status not in (AvoidStatus.ABSENT.value, AvoidStatus.UNKNOWN.value):
-            continue
-        hits = keyword_hits(lower, name)
-        if hits:
-            result.avoid_conflicts.append(AvoidConflict(item_id, name, status, hits))
-    if diet_type == DietType.VEGAN.value:
-        for start, end in _claims(lower):
-            claim = lower[start:end]
-            if claim in VEGETARIAN_ONLY_CLAIMS:
-                result.vegetarian_claims.append(claim)
-    return result
+_DIET_CLASS_CLAIM = re.compile(r"(?<!\w)chay\s*\(\s*có (?:trứng|sữa|mật ong)[^)\n]*\)?")
+
+
+def vegetarian_claims(texts: list[str]) -> list[str]:
+    """What the label says that a vegan product would not: "chay trứng sữa", "chay (có trứng/sữa/mật ong)", "lacto-ovo"."""
+    lower = norm("\n\n".join(texts))
+    found = [lower[start:end] for start, end in _claims(lower) if lower[start:end] in VEGETARIAN_ONLY_CLAIMS]
+    return found + [m.group(0) for m in _DIET_CLASS_CLAIM.finditer(lower)]

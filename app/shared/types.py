@@ -7,9 +7,10 @@ from pydantic import AfterValidator, EmailStr, StringConstraints
 from pydantic.fields import FieldInfo
 
 from app.core import clock
+from app.shared import limits
 
 Phone = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^(0|\+84)\d{9,10}$", max_length=15)]
-Password = Annotated[str, StringConstraints(min_length=8, max_length=72)]
+Password = Annotated[str, StringConstraints(min_length=limits.PASSWORD.min, max_length=limits.PASSWORD.max)]
 
 
 def _lower(v: str) -> str:

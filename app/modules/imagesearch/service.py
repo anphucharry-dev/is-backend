@@ -1,12 +1,14 @@
-"""FR-018 enhanced image search (barcode + preprocessed OCR + optional Vision API).
+"""FR-018 image search (open issue #13): exact product + similar products (Shopee-style).
 
-1. Barcode readable in the photo -> exact match on product.barcode (matched_by BARCODE).
-2. Otherwise preprocess the photo (grayscale/autocontrast/mild upscale) and read via OCR adapter,
-   matching words against product name, brand, and category (matched_by TEXT).
-3. If still empty and an optional Vision API provider is configured in .env (VISION_PROVIDER=gemini
-   + VISION_API_KEY), classify the packaged product or fresh produce (Shopee-style) and match by
-   detected Vietnamese/English keywords (matched_by VISION).
-All steps go through catalog.search so purchasability, diet, and avoid filters stay identical.
+Exact ("Đúng sản phẩm này", items / matched_by):
+1. A barcode readable in the photo is an exact match on the product barcode (matched_by BARCODE).
+2. Otherwise the OCR words of the photo (levelled, sparse-text mode) are matched against every product name
+   (matched_by TEXT).
+3. Optional Vision API (VISION_PROVIDER=gemini, off by default; it sends the photo to Google).
+Similar ("Sản phẩm tương tự", similar): IMAGE_SEARCH_ENGINE=clip with the model downloaded, up to 8 products whose
+product photos and type look like the photo, above a relevance floor, exact matches left out
+(app/modules/imagesearch/similar.py). Both lists can be filled at once; "not found" only when both are empty.
+Everything goes through catalog.search, so purchasability and the diet / avoid filters are those of the text search.
 """
 
 import difflib
@@ -14,24 +16,27 @@ import io
 import re
 import unicodedata
 
+import numpy as np
 import zxingcpp
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy.orm import Session
 
 from app.core.errors import Invalid
-from app.integrations import ocr, vision
+from app.integrations import image_embedding, ocr, vision
+from app.modules.imagesearch.similar import similar_products
 from app.modules.products import catalog, schemas
 from app.shared.storage import IncomingFile
 
-NOT_FOUND_MESSAGE = "Không tìm thấy sản phẩm phù hợp với ảnh. Hãy thử chụp rõ mã vạch hoặc tên sản phẩm hơn."
+NOT_FOUND_MESSAGE = "Không tìm thấy sản phẩm tương tự. Hãy thử chụp rõ sản phẩm, nhãn hoặc mã vạch hơn."
 MAX_PIXELS = 30_000_000
 MATCH_SHARE = 0.6
 VISION_MATCH_SHARE = 0.4
 FUZZY_CUTOFF = 0.8
+SPARSE_TEXT = 11  # Tesseract --psm 11: find as much text as possible, in no particular order
 SUFFIX = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
 
 
-def _open(file: IncomingFile) -> Image.Image:
+def open_photo(file: IncomingFile) -> Image.Image:
     try:
         image = Image.open(io.BytesIO(file.content))
         if image.width * image.height > MAX_PIXELS:
@@ -43,22 +48,49 @@ def _open(file: IncomingFile) -> Image.Image:
         raise Invalid("BAD_IMAGE", "Không đọc được ảnh, hãy thử ảnh khác.") from exc
 
 
-def preprocess_for_ocr(image: Image.Image) -> bytes:
-    """Convert photo to high-contrast grayscale PNG and gently upscale small crops for better OCR."""
+def deskew_angle(image: Image.Image) -> float:
+    """Degrees to rotate the photo so the label's text lines are level (webcam shots are often tilted up to ~15°).
+    Projection profile: the angle whose row-by-row dark-pixel counts change most sharply. ~20 ms on a small copy."""
+    small = ImageOps.autocontrast(image.convert("L"))
+    small.thumbnail((400, 400))
+    best_angle, best_score = 0.0, -1.0
+    for angle in range(-16, 17):
+        rows = np.asarray(small.rotate(angle, resample=Image.Resampling.BILINEAR, fillcolor=255), dtype=np.float32)
+        profile = np.diff((rows < 110).sum(axis=1).astype(np.float32))
+        score = float((profile * profile).sum())
+        if score > best_score:
+            best_angle, best_score = float(angle), score
+    return best_angle
+
+
+def level(image: Image.Image) -> Image.Image:
+    """Grayscale, deskewed, contrast stretched and upscaled up to 2x (a 640x480 frame has small text)."""
     gray = ImageOps.autocontrast(image.convert("L"))
+    angle = deskew_angle(gray)
+    if angle:
+        gray = gray.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True, fillcolor=255)
     w, h = gray.size
-    if max(w, h) < 1000:
-        scale = min(2.0, 1200.0 / max(w, h, 1))
+    scale = min(2.0, 1600.0 / max(w, h, 1))
+    if scale > 1.05:
         gray = gray.resize((max(1, int(w * scale)), max(1, int(h * scale))), Image.Resampling.LANCZOS)
+    return gray
+
+
+def preprocess_for_ocr(image: Image.Image) -> bytes:
+    """The levelled photo as PNG bytes for the OCR engine."""
     buf = io.BytesIO()
-    gray.save(buf, format="PNG")
+    level(image).save(buf, format="PNG")
     return buf.getvalue()
 
 
 def barcodes(image: Image.Image) -> list[str]:
-    """Product codes readable in the photo (digits only), most plausible first."""
-    found = []
-    for code in zxingcpp.read_barcodes(image):
+    """Product codes readable in the photo (digits only), most plausible first. A tilted or small code is
+    tried again on the levelled, upscaled photo."""
+    found: list[str] = []
+    codes = zxingcpp.read_barcodes(image)
+    if not codes:
+        codes = zxingcpp.read_barcodes(level(image))
+    for code in codes:
         text = code.text.strip()
         if text.isdigit() and 6 <= len(text) <= 14 and text not in found:
             found.append(text)
@@ -90,17 +122,18 @@ def name_score(name: str, photo_words: set[str]) -> tuple[float, int]:
 
 
 def _text_of(file: IncomingFile, image: Image.Image) -> tuple[str, str]:
-    engine = ocr.get_engine()
-    raw_result = engine.read(file.content, SUFFIX.get(file.content_type, ".png"))
-    raw_text = raw_result.text if raw_result is not None else ""
+    """OCR of the levelled photo (sparse-text mode); the photo as sent is read too when that finds fewer words."""
+    engine = ocr.get_engine(page_mode=SPARSE_TEXT)
     if engine.name == "none":
         return "", "none"
-    # If original image yielded very little text, retry once with preprocessed image
-    if len(_words(raw_text)) < 3:
-        pre_result = engine.read(preprocess_for_ocr(image), ".png")
-        pre_text = pre_result.text if pre_result is not None else ""
-        if len(_words(pre_text)) > len(_words(raw_text)):
-            return pre_text, f"{engine.name}+preprocess"
+    pre_result = engine.read(preprocess_for_ocr(image), ".png")
+    pre_text = pre_result.text if pre_result is not None else ""
+    if len(_words(pre_text)) >= 3:
+        return pre_text, f"{engine.name}+preprocess"
+    raw_result = engine.read(file.content, SUFFIX.get(file.content_type, ".png"))
+    raw_text = raw_result.text if raw_result is not None else ""
+    if len(_words(pre_text)) > len(_words(raw_text)):
+        return pre_text, f"{engine.name}+preprocess"
     return raw_text, engine.name
 
 
@@ -120,72 +153,61 @@ def _rank_items(items: list[schemas.CatalogItem], query_words: set[str], min_sha
 
 def search(session: Session, file: IncomingFile, *, diet: str | None, avoid: list[int]) -> schemas.ImageSearchOut:
     catalog.check_avoid_items(session, avoid)
-    image = _open(file)
+    image = open_photo(file)
+    buyable: list[schemas.CatalogItem] | None = None
 
-    def filtered(**kw):
-        return catalog.search(
-            session, q=None, barcode=kw.get("barcode"), category_id=None, diet=diet, avoid=avoid,
-            sort="relevance", page=1, page_size=100_000,
-        )
+    def filtered(barcode: str | None = None) -> schemas.CatalogPage:
+        return catalog.search(session, q=None, barcode=barcode, category_id=None, diet=diet, avoid=avoid,
+                              sort="relevance", page=1, page_size=100_000)
 
-    # 1. Exact barcode match
+    def all_buyable() -> list[schemas.CatalogItem]:
+        nonlocal buyable
+        if buyable is None:
+            buyable = filtered().items
+        return buyable
+
+    exact, matched_by, detected_text, keywords, engine = _exact(file, image, filtered, all_buyable)
+    similar: list[schemas.SimilarItem] = []
+    embedder = image_embedding.get_embedder()
+    if embedder is not None:
+        similar = similar_products(session, embedder, image, all_buyable(), {i.product_id for i in exact})
+        engine = f"{embedder.name}+{engine}"
+    return schemas.ImageSearchOut(
+        matched_by=matched_by, message=None if exact or similar else NOT_FOUND_MESSAGE,
+        items=exact, total=len(exact), similar=similar,
+        detected_text=(detected_text or "")[:500] or None, detected_keywords=keywords, engine_used=engine,
+    )
+
+
+def _exact(file: IncomingFile, image: Image.Image, filtered, all_buyable):
+    """(items, matched_by, detected_text, keywords, engine) of the exact steps: barcode, OCR text, Vision API."""
     for code in barcodes(image):
         page = filtered(barcode=code)
         if page.items:
-            return schemas.ImageSearchOut(
-                matched_by="BARCODE", message=None, items=page.items, total=page.total,
-                detected_keywords=[code], engine_used="barcode",
-            )
+            return page.items, "BARCODE", None, [code], "barcode"
 
-    # 2. OCR text match (with preprocessing retry)
     detected_text, ocr_engine = _text_of(file, image)
     photo_words = set(_words(detected_text))
+    keywords = sorted(photo_words)[:12]
     if photo_words:
-        items = _rank_items(filtered().items, photo_words, MATCH_SHARE, 2)
+        items = _rank_items(all_buyable(), photo_words, MATCH_SHARE, 2)
         if items:
-            return schemas.ImageSearchOut(
-                matched_by="TEXT", message=None, items=items, total=len(items),
-                detected_text=detected_text[:500],
-                detected_keywords=sorted(photo_words)[:12],
-                engine_used=ocr_engine,
-            )
+            return items, "TEXT", detected_text, keywords, ocr_engine
 
-    # 3. Optional Vision API fallback (packaged goods & fresh produce)
-    vis = vision.get_provider()
-    vis_result = vis.analyze(file.content, file.content_type)
+    vis_result = vision.get_provider().analyze(file.content, file.content_type)
     if vis_result is not None:
+        text = vis_result.raw_text or vis_result.product_name or ""
         if vis_result.barcode:
             digits = re.sub(r"\D", "", vis_result.barcode)
             if 6 <= len(digits) <= 14:
                 page = filtered(barcode=digits)
                 if page.items:
-                    return schemas.ImageSearchOut(
-                        matched_by="BARCODE", message=None, items=page.items, total=page.total,
-                        detected_text=vis_result.raw_text[:500] or None,
-                        detected_keywords=vis_result.keywords,
-                        engine_used=vis_result.engine,
-                    )
+                    return page.items, "BARCODE", vis_result.raw_text, vis_result.keywords, vis_result.engine
         combined = " ".join(filter(None, [vis_result.product_name, *vis_result.keywords, vis_result.raw_text]))
         vis_words = set(_words(combined))
         if vis_words:
-            items = _rank_items(filtered().items, vis_words, VISION_MATCH_SHARE, 1)
+            items = _rank_items(all_buyable(), vis_words, VISION_MATCH_SHARE, 1)
             if items:
-                return schemas.ImageSearchOut(
-                    matched_by="VISION", message=None, items=items, total=len(items),
-                    detected_text=(vis_result.raw_text or vis_result.product_name or "")[:500] or None,
-                    detected_keywords=vis_result.keywords,
-                    engine_used=vis_result.engine,
-                )
-        return schemas.ImageSearchOut(
-            matched_by=None, message=NOT_FOUND_MESSAGE, items=[], total=0,
-            detected_text=(vis_result.raw_text or vis_result.product_name or "")[:500] or None,
-            detected_keywords=vis_result.keywords,
-            engine_used=vis_result.engine,
-        )
-
-    return schemas.ImageSearchOut(
-        matched_by=None, message=NOT_FOUND_MESSAGE, items=[], total=0,
-        detected_text=detected_text[:500] if detected_text else None,
-        detected_keywords=sorted(photo_words)[:12] if photo_words else [],
-        engine_used=ocr_engine,
-    )
+                return items, "VISION", text, vis_result.keywords, vis_result.engine
+        return [], None, text, vis_result.keywords, vis_result.engine
+    return [], None, detected_text, keywords, ocr_engine

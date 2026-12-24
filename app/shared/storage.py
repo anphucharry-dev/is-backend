@@ -36,7 +36,7 @@ def read_uploads(files: list[UploadFile] | None) -> list[IncomingFile]:
         if ctype not in ALLOWED:
             raise Invalid("BAD_FILE_TYPE", "Chỉ nhận tệp PDF, JPG, PNG hoặc WEBP.", {"filename": f.filename})
         if len(content) == 0 or len(content) > settings.max_upload_bytes:
-            raise Invalid("BAD_FILE_SIZE", "Tệp rỗng hoặc quá lớn.", {"filename": f.filename, "max_bytes": settings.max_upload_bytes})
+            raise Invalid("BAD_FILE_SIZE", f"Tệp rỗng hoặc lớn hơn {settings.max_upload_bytes // 2**20} MB.", {"filename": f.filename, "max_bytes": settings.max_upload_bytes})
         result.append(IncomingFile(content=content, content_type=ctype, filename=f.filename or ""))
     return result
 

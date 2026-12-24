@@ -29,7 +29,7 @@ from app.models import (
     VersionImage,
 )
 from app.models.enums import AppliesTo, CheckStatus, ImageFace, ReviewStatus, SellingStatus
-from app.modules.products import label, rules, schemas
+from app.modules.products import field_checks, label, review_notes, rules, schemas
 from app.modules.sellers.schemas import CategoryRef, DocTypeRef, DocumentOut
 from app.shared import storage
 from app.shared.audit import Actor, record
@@ -104,18 +104,11 @@ def _set_avoid_statuses(session: Session, version_id: int, statuses: list[schema
     session.flush()
 
 
-def refresh_label_check(session: Session, version: ProductVersion) -> label.LabelCheck:
+def refresh_label_check(session: Session, version: ProductVersion) -> field_checks.LabelCheck:
     """Re-compare the OCR text of the photos with the declaration; sets label_conflict and conflict_flag."""
-    texts = list(session.scalars(select(VersionImage.ocr_text).where(VersionImage.version_id == version.version_id)
-                                 .order_by(VersionImage.image_id)))
-    rows = session.execute(
-        select(VersionAvoidStatus, AvoidItem).join(AvoidItem, AvoidItem.avoid_item_id == VersionAvoidStatus.avoid_item_id)
-        .where(VersionAvoidStatus.version_id == version.version_id)
-    ).all()
-    result = label.check([t for t in texts if t], version.diet_type,
-                         [(i.avoid_item_id, i.item_name, i.is_animal_product, s.status) for s, i in rows])
+    result, _ = field_checks.version_label_check(session, version)
     conflicting = {c.avoid_item_id for c in result.avoid_conflicts}
-    for s, _ in rows:
+    for s in session.scalars(select(VersionAvoidStatus).where(VersionAvoidStatus.version_id == version.version_id)):
         s.label_conflict = s.avoid_item_id in conflicting
     version.conflict_flag = result.conflict_flag
     session.flush()
@@ -164,19 +157,23 @@ def version_out(session: Session, version: ProductVersion, model: type[schemas.V
         .join(DocumentType, DocumentType.doc_type_id == Document.doc_type_id)
         .where(VersionDocument.version_id == version.version_id).order_by(Document.document_id)
     ).all()
+    reasons = rules.seller_rules.check_reasons(session, [d for d, _ in docs])
     decisions = session.scalars(select(VersionDecision).where(VersionDecision.version_id == version.version_id)
                                 .order_by(VersionDecision.decision_id)).all()
-    texts = [i.ocr_text for i in images if i.ocr_text]
-    check = label.check(texts, version.diet_type, [(i.avoid_item_id, i.item_name, i.is_animal_product, s.status) for s, i in avoid])
+    # Read again now, not taken from the stored flags: those were set by the reading of the day the version was saved.
+    check, readings = field_checks.version_label_check(session, version)
+    conflicting = {c.avoid_item_id for c in check.avoid_conflicts}
     return model(
-        **version_summary(version).model_dump(),
+        **{**version_summary(version).model_dump(), "conflict_flag": check.conflict_flag},
         product_id=version.product_id,
         **{f: getattr(version, f) for f in CONTENT_FIELDS if f not in ("product_name", "diet_type")},
         avoid_statuses=[schemas.AvoidStatusOut(avoid_item_id=i.avoid_item_id, item_name=i.item_name,
                                                is_animal_product=i.is_animal_product, status=s.status,
-                                               label_conflict=s.label_conflict) for s, i in avoid],
+                                               label_conflict=i.avoid_item_id in conflicting,
+                                               label_reading=readings[i.avoid_item_id][0],
+                                               label_words=readings[i.avoid_item_id][1]) for s, i in avoid],
         images=images,
-        documents=[document_out(d, name) for d, name in docs],
+        documents=[document_out(d, name).model_copy(update={"check_reason": reasons.get(d.document_id)}) for d, name in docs],
         decisions=[schemas.VersionDecisionOut(decision_type=d.decision_type, reason=d.reason, decided_at=d.decided_at)
                    for d in decisions],
         label_check=schemas.LabelCheckOut(
@@ -186,8 +183,14 @@ def version_out(session: Session, version: ProductVersion, model: type[schemas.V
         missing_document_types=[_doc_ref(t) for t in
                                 rules.missing_docs_at_submission(session, version.version_id, product.category_id, today)],
         missing_avoid_items=[avoid_item_out(i) for i in rules.missing_avoid_items(session, version.version_id)],
+        field_issues=issues_out(field_checks.version_issues(session, version, product)),
+        last_review=review_notes.last_review(session, version, product),
         **extra,
     )
+
+
+def issues_out(issues: list[field_checks.Issue]) -> list[schemas.FieldIssueOut]:
+    return [schemas.FieldIssueOut(**i.__dict__) for i in issues]
 
 
 def avoid_item_out(i: AvoidItem) -> schemas.AvoidItemOut:
@@ -195,17 +198,26 @@ def avoid_item_out(i: AvoidItem) -> schemas.AvoidItemOut:
                                 is_mandatory=i.is_mandatory)
 
 
-def batch_out(b: Batch, reserved: int, today: date) -> schemas.BatchOut:
+def batch_out(b: Batch, reserved: int, today: date, correction_block: str | None = None) -> schemas.BatchOut:
+    sellable = rules.is_sellable(b, reserved, today)
     return schemas.BatchOut(batch_id=b.batch_id, batch_code=b.batch_code, expiry_date=b.expiry_date,
                             quantity_on_hand=b.quantity_on_hand, reserved_quantity=reserved,
-                            available_quantity=rules.available(b, reserved), is_locked=b.is_locked,
-                            is_expired=rules.is_expired(b, today), is_sellable=rules.is_sellable(b, reserved, today),
+                            available_quantity=rules.available(b, reserved), sellable_quantity=rules.available(b, reserved) if sellable else 0,
+                            correction_block=correction_block, is_locked=b.is_locked,
+                            is_expired=rules.is_expired(b, today), is_sellable=sellable,
                             updated_at=b.updated_at)
 
 
 def _category_ref(session: Session, category_id: int) -> CategoryRef:
     c = session.get(Category, category_id)
     return CategoryRef(category_id=c.category_id, category_name=c.category_name)
+
+
+def _thumbnail(session: Session, product_id: int) -> int | None:
+    """The newest version that has a photo: its product photo, else its front label."""
+    return session.scalars(select(VersionImage.image_id).join(ProductVersion, ProductVersion.version_id == VersionImage.version_id)
+                           .where(ProductVersion.product_id == product_id, VersionImage.face.in_(("OTHER", "FRONT")))
+                           .order_by(ProductVersion.version_no.desc(), VersionImage.face.desc(), VersionImage.image_id).limit(1)).first()
 
 
 def product_out(session: Session, product: Product, detail: bool = False) -> schemas.ProductOut:
@@ -218,16 +230,16 @@ def product_out(session: Session, product: Product, detail: bool = False) -> sch
         current_price=int(product.current_price), seller_hidden=product.seller_hidden, staff_hidden=product.staff_hidden,
         created_at=product.created_at, latest_version=version_summary(rules.latest_version(session, product.product_id)),
         approved_version_no=approved, available_quantity=rules.sellable_quantity(session, product.product_id, today),
-        is_purchasable=not blocks, purchase_blocks=blocks,
+        thumbnail_image_id=_thumbnail(session, product.product_id), is_purchasable=not blocks, purchase_blocks=blocks,
     )
     if not detail:
         return schemas.ProductOut(**base)
     versions = session.scalars(select(ProductVersion).where(ProductVersion.product_id == product.product_id)
                                .order_by(ProductVersion.version_no.desc())).all()
-    batches = session.scalars(select(Batch).where(Batch.product_id == product.product_id).order_by(Batch.batch_id)).all()
-    reserved = rules.reserved_quantities(session, [b.batch_id for b in batches])
-    return schemas.ProductDetailOut(**base, versions=[version_summary(v) for v in versions],
-                                    batches=[batch_out(b, reserved.get(b.batch_id, 0), today) for b in batches])
+    batches = rules.batches_with_reserved(session, product.product_id)
+    fixed = rules.correction_blocks(session, [b.batch_id for b, _ in batches])
+    return schemas.ProductDetailOut(**base, category_lock=rules.category_lock(session, product.product_id), versions=[version_summary(v) for v in versions],
+                                    batches=[batch_out(b, r, today, fixed.get(b.batch_id)) for b, r in batches])
 
 
 # --- reads -----------------------------------------------------------------------------------
@@ -248,6 +260,14 @@ def get_product(session: Session, seller: Seller, product_id: int) -> schemas.Pr
 
 def get_version(session: Session, seller: Seller, version_id: int) -> schemas.VersionOut:
     return version_out(session, _owned_version(session, seller.seller_id, version_id))
+
+
+def check_fields(session: Session, seller: Seller, version_id: int, data: schemas.FieldCheckIn) -> list[schemas.FieldIssueOut]:
+    """The field checks on values still being typed. Saves nothing."""
+    version = _owned_version(session, seller.seller_id, version_id)
+    values = data.model_dump(exclude={"avoid_statuses"})
+    return issues_out(field_checks.version_issues(session, version, session.get(Product, version.product_id), values,
+                                                  {a.avoid_item_id: a.status for a in data.avoid_statuses}))
 
 
 # --- UC02: product, drafts -------------------------------------------------------------------
@@ -277,10 +297,12 @@ def create_product(session: Session, seller: Seller, data: schemas.ProductCreate
 
 
 def update_product(session: Session, seller: Seller, product_id: int, data: schemas.ProductPatchIn) -> schemas.ProductDetailOut:
-    """UC04 price (no re-review) and the seller's own hide / show."""
+    """UC04 price (no re-review), the seller's own hide / show, and the category while #26 allows it."""
     require_writable(seller)
     product = _owned_product(session, seller.seller_id, product_id, lock=True)
     actor = Actor.seller(seller.seller_id)
+    if data.category_id is not None and data.category_id != product.category_id:
+        _change_category(session, actor, product, data.category_id)
     if data.current_price is not None and data.current_price != int(product.current_price):
         old = int(product.current_price)
         product.current_price = data.current_price
@@ -292,6 +314,48 @@ def update_product(session: Session, seller: Seller, product_id: int, data: sche
                old={"seller_hidden": not data.seller_hidden}, new={"seller_hidden": data.seller_hidden})
     session.flush()
     return product_out(session, product, detail=True)
+
+
+def _change_category(session: Session, actor: Actor, product: Product, category_id: int) -> None:
+    """#26, on the locked product. The required papers follow by themselves: they are always read from the product's category."""
+    if session.get(Category, category_id) is None:
+        raise Invalid("UNKNOWN_CATEGORY", "Danh mục không tồn tại.", {"category_ids": [category_id]})
+    lock = rules.category_lock(session, product.product_id)
+    if lock == "APPROVED":
+        raise Conflict("CATEGORY_LOCKED_APPROVED", "Sản phẩm đã từng được duyệt nên không đổi được ngành hàng. Hãy tạo sản phẩm mới ở đúng ngành hàng.")
+    if lock == "PENDING":
+        raise Conflict("CATEGORY_LOCKED_PENDING", "Sản phẩm đang chờ duyệt nên chưa đổi được ngành hàng. Hãy bấm “Rút lại để sửa” trước.")
+    if not rules.category_granted(session, product.seller_id, category_id):
+        raise Conflict("CATEGORY_NOT_GRANTED", "Danh mục của sản phẩm chưa được cấp trong phạm vi bán hiện tại của shop.",
+                       {"category_id": category_id})
+    record(session, actor, "PRODUCT", product.product_id, "CATEGORY_CHANGE", old={"category_id": product.category_id},
+           new={"category_id": category_id})
+    product.category_id = category_id
+
+
+def price_guide(session: Session, category_id: int, product_id: int | None) -> schemas.PriceGuideOut:
+    usual = field_checks.usual_price(session, category_id, product_id)
+    return schemas.PriceGuideOut(usual_price=usual, warn_above=field_checks.price_limit(usual))
+
+
+def withdraw(session: Session, seller: Seller, version_id: int) -> schemas.VersionOut:
+    """"Rút lại để sửa" (owner's rule 2026-12-24): PENDING -> SUPERSEDED and a new DRAFT copied from it, in one transaction.
+    The submitted version itself never changes, so a moderator only approves content they opened. The product lock decides
+    the race with review.decide: whoever comes second gets a conflict."""
+    require_writable(seller)
+    version = _owned_version(session, seller.seller_id, version_id)
+    lock_product(session, version.product_id)
+    session.refresh(version)
+    if version.review_status != ReviewStatus.PENDING.value:
+        raise Conflict("VERSION_NOT_WITHDRAWABLE", "Bản này không còn chờ duyệt (đã có kết quả hoặc đã được rút lại) nên không rút lại được.",
+                       {"review_status": version.review_status})
+    record(session, Actor.seller(seller.seller_id), "PRODUCT_VERSION", version_id, "WITHDRAW", old={"review_status": "PENDING"},
+           new={"review_status": "SUPERSEDED", "version_no": version.version_no})
+    version.review_status = ReviewStatus.SUPERSEDED.value
+    session.flush()
+    draft = open_draft(session, seller, version.product_id)
+    notify("STAFF", None, "PRODUCT_VERSION_WITHDRAWN", {"version_id": version_id, "product_id": version.product_id})
+    return draft
 
 
 def open_draft(session: Session, seller: Seller, product_id: int) -> schemas.VersionOut:
@@ -313,7 +377,7 @@ def open_draft(session: Session, seller: Seller, product_id: int) -> schemas.Ver
                                        label_conflict=False))
     for img in session.scalars(select(VersionImage).where(VersionImage.version_id == latest.version_id)).all():
         copy = VersionImage(version_id=draft.version_id, face=img.face, file_url=img.file_url, ocr_text=img.ocr_text,
-                            image_vector=None, uploaded_at=img.uploaded_at)
+                            image_vector=img.image_vector, uploaded_at=img.uploaded_at)
         session.add(copy)
         session.flush()
         for f in session.scalars(select(OcrField).where(OcrField.image_id == img.image_id)).all():
@@ -500,10 +564,19 @@ def update_batch(session: Session, seller: Seller, batch_id: int, data: schemas.
     if batch is None or session.get(Product, batch.product_id).seller_id != seller.seller_id:
         raise NotFound("BATCH_NOT_FOUND", "Không tìm thấy lô hàng.")
     lock_product(session, batch.product_id)
-    batch = session.scalars(select(Batch).where(Batch.batch_id == batch_id).with_for_update()
-                            .execution_options(populate_existing=True)).one()
+    batch = rules.lock_batches(session, [batch_id])[0]
+    if data.expected_quantity is not None and data.expected_quantity != batch.quantity_on_hand:
+        raise Conflict("BATCH_QUANTITY_CHANGED", "Tồn kho của lô vừa thay đổi (có đơn vừa giao), hãy xem lại số lượng rồi lưu.",
+                       {"quantity_on_hand": batch.quantity_on_hand})
     reserved = rules.reserved_quantities(session, [batch_id]).get(batch_id, 0)
-    changes = data.model_dump(exclude_unset=True, exclude_none=True)
+    changes = {k: v for k, v in data.model_dump(exclude_unset=True, exclude_none=True, exclude={"expected_quantity"}).items() if v != getattr(batch, k)}
+    block = rules.correction_blocks(session, [batch_id]).get(batch_id)
+    if block is not None and changes.keys() & {"batch_code", "expiry_date"}:
+        raise Conflict("BATCH_IN_USE", "Lô này đã có trong đơn hàng nên không sửa được mã lô và hạn dùng. Hãy nhập lô mới nếu cần.",
+                       {"correction_block": block})
+    if "batch_code" in changes and session.scalar(select(Batch.batch_id).where(
+            Batch.product_id == batch.product_id, Batch.batch_code == changes["batch_code"], Batch.batch_id != batch_id)) is not None:
+        raise Conflict("BATCH_CODE_TAKEN", "Mã lô đã có ở sản phẩm này.", {"batch_code": changes["batch_code"]})
     if "quantity_on_hand" in changes and changes["quantity_on_hand"] < reserved:
         raise Conflict("QUANTITY_BELOW_RESERVED", "Số lượng tồn không được thấp hơn số lượng đã giữ cho đơn hàng.",
                        {"reserved_quantity": reserved})
@@ -514,4 +587,4 @@ def update_batch(session: Session, seller: Seller, batch_id: int, data: schemas.
         batch.updated_at = clock.now()
         session.flush()
         record(session, Actor.seller(seller.seller_id), "BATCH", batch_id, "UPDATE", old=old, new=changes)
-    return batch_out(batch, reserved, clock.today())
+    return batch_out(batch, reserved, clock.today(), block)

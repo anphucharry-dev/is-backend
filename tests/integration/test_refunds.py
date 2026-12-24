@@ -16,6 +16,7 @@ from tests.refund_factories import (
     case,
     decide,
     moderator,
+    nobody,
     open_refund,
     refund_result,
     refunds_in_db,
@@ -62,13 +63,13 @@ def test_only_the_assignee_can_open_a_refund_and_closed_cases_cannot(demo_client
 def test_a_refund_can_follow_a_resolved_complaint(demo_client, session, fake_ocr):
     c = case(demo_client, session, fake_ocr)
     assert demo_client.post(f"/staff/complaints/{c['cid']}/resolve", headers=c["sp"],
-                            json={"verification": "CONFIRMED", "resolution": "Hoàn tiền"}).status_code == 200
+                            json={"verification": "CONFIRMED", "resolution": "Hoàn tiền cho người mua"}).status_code == 200
     assert open_refund(demo_client, c["sp"], c["cid"], 10000).status_code == 201
 
 
 def test_opening_a_refund_needs_complaint_handle_and_a_known_complaint(demo_client, session, fake_ocr):
     c = case(demo_client, session, fake_ocr)
-    r = open_refund(demo_client, moderator(demo_client, session), c["cid"], 1000)
+    r = open_refund(demo_client, admin(demo_client, session), c["cid"], 1000)
     assert (r.status_code, r.json()["error"]["code"]) == (403, "PERMISSION_DENIED")
     r = open_refund(demo_client, c["sp"], 99999, 1000)
     assert (r.status_code, r.json()["error"]["code"]) == (404, "COMPLAINT_NOT_FOUND")
@@ -173,9 +174,9 @@ def test_the_administrator_can_reject_an_escalated_refund(demo_client, session, 
 def test_refund_decisions_need_refund_approve_and_a_decided_refund_cannot_be_decided_again(demo_client, session, fake_ocr):
     c = case(demo_client, session, fake_ocr)
     rid = open_refund(demo_client, c["sp"], c["cid"], 20000).json()["refund_id"]
-    mod = moderator(demo_client, session)
-    for call in (decide(demo_client, mod, rid, "approve"), reject(demo_client, mod, rid),
-                 demo_client.get("/staff/refunds", headers=mod), demo_client.get(f"/staff/refunds/{rid}", headers=mod)):
+    none = nobody(demo_client, session)
+    for call in (decide(demo_client, none, rid, "approve"), reject(demo_client, none, rid),
+                 demo_client.get("/staff/refunds", headers=none), demo_client.get(f"/staff/refunds/{rid}", headers=none)):
         assert (call.status_code, call.json()["error"]["code"]) == (403, "PERMISSION_DENIED")
     assert decide(demo_client, c["sp"], rid, "approve").status_code == 200
     for call in (decide(demo_client, c["sp"], rid, "approve"), reject(demo_client, c["sp"], rid)):

@@ -1,14 +1,14 @@
 """Bodies for UC15 (refunds)."""
 
-from typing import Annotated
-
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.modules.orders.schemas import PaymentOut, RefundOut
+from app.shared import limits
+from app.shared.limits import limited
 
 __all__ = ["OpenRefundIn", "RejectIn", "StaffRefundOut", "RefundOut"]
 
-Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+Reason = limited(limits.REFUND_REASON)
 
 
 class OpenRefundIn(BaseModel):

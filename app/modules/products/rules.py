@@ -17,9 +17,19 @@ from app.models import (
     Seller,
     StockReservation,
     VersionAvoidStatus,
+    VersionDecision,
     VersionDocument,
 )
-from app.models.enums import AppliesTo, AvoidStatus, CheckStatus, DietType, ReservationStatus, ReviewStatus, SellingStatus
+from app.models.enums import (
+    AppliesTo,
+    AvoidStatus,
+    CheckStatus,
+    DietType,
+    ReservationStatus,
+    ReviewStatus,
+    SellingStatus,
+    VersionDecisionType,
+)
 from app.modules.sellers import rules as seller_rules
 
 # --- batches ---------------------------------------------------------------------------------
@@ -36,6 +46,25 @@ def reserved_quantities(session: Session, batch_ids: list[int]) -> dict[int, int
     return {b: int(q) for b, q in rows}
 
 
+def lock_batches(session: Session, batch_ids: list[int]) -> list[Batch]:
+    """The BATCH rows locked in ascending batch_id and read again after the lock. Checkout, delivery, the shop's own edit
+    and the stock correction all lock batches here: one order everywhere, and never a quantity read before the wait."""
+    if not batch_ids:
+        return []
+    return list(session.scalars(select(Batch).where(Batch.batch_id.in_(batch_ids)).order_by(Batch.batch_id).with_for_update()
+                                .execution_options(populate_existing=True)))
+
+
+def batches_with_reserved(session: Session, product_id: int) -> list[tuple[Batch, int]]:
+    """Every batch of the product with its RESERVED quantity, in one statement: read apart, a delivery committed in between
+    would show the goods as neither reserved nor gone, and the available quantity would jump up."""
+    held = (select(func.coalesce(func.sum(StockReservation.quantity), 0))
+            .where(StockReservation.batch_id == Batch.batch_id, StockReservation.status == ReservationStatus.RESERVED.value)
+            .correlate(Batch).scalar_subquery())
+    return [(b, int(r)) for b, r in session.execute(select(Batch, held).where(Batch.product_id == product_id).order_by(Batch.batch_id)
+                                                    .execution_options(populate_existing=True))]
+
+
 def is_expired(batch: Batch, today: date) -> bool:
     return batch.expiry_date < today
 
@@ -50,10 +79,20 @@ def is_sellable(batch: Batch, reserved: int, today: date) -> bool:
     return not batch.is_locked and not is_expired(batch, today) and available(batch, reserved) > 0
 
 
+def correction_blocks(session: Session, batch_ids: list[int]) -> dict[int, str]:
+    """Why the code and expiry date of a batch are fixed: RESERVED (an open order holds stock of it) or ORDERED (an order line
+    was ever filled from it; order lines reach a batch only through STOCK_RESERVATION). Batches left out are untouched."""
+    blocks: dict[int, str] = {}
+    if batch_ids:
+        for batch_id, status in session.execute(select(StockReservation.batch_id, StockReservation.status).distinct()
+                                                .where(StockReservation.batch_id.in_(batch_ids))):
+            if status == ReservationStatus.RESERVED.value or batch_id not in blocks:
+                blocks[batch_id] = "RESERVED" if status == ReservationStatus.RESERVED.value else "ORDERED"
+    return blocks
+
+
 def sellable_quantity(session: Session, product_id: int, today: date) -> int:
-    batches = session.scalars(select(Batch).where(Batch.product_id == product_id)).all()
-    reserved = reserved_quantities(session, [b.batch_id for b in batches])
-    return sum(available(b, reserved.get(b.batch_id, 0)) for b in batches if is_sellable(b, reserved.get(b.batch_id, 0), today))
+    return sum(available(b, r) for b, r in batches_with_reserved(session, product_id) if is_sellable(b, r, today))
 
 
 # --- versions --------------------------------------------------------------------------------
@@ -69,6 +108,20 @@ def latest_submitted_version(session: Session, product_id: int) -> ProductVersio
 def latest_version(session: Session, product_id: int) -> ProductVersion:
     return session.scalars(select(ProductVersion).where(ProductVersion.product_id == product_id)
                            .order_by(ProductVersion.version_no.desc()).limit(1)).one()
+
+
+def category_lock(session: Session, product_id: int) -> str | None:
+    """#26: APPROVED once any version was ever approved, PENDING while a moderator is looking at one, else None (may change)."""
+    approved = session.scalar(
+        select(ProductVersion.version_id).outerjoin(VersionDecision, VersionDecision.version_id == ProductVersion.version_id)
+        .where(ProductVersion.product_id == product_id,
+               or_(ProductVersion.review_status == ReviewStatus.APPROVED.value,
+                   VersionDecision.decision_type == VersionDecisionType.APPROVE.value)).limit(1))
+    if approved is not None:
+        return "APPROVED"
+    pending = session.scalar(select(ProductVersion.version_id).where(
+        ProductVersion.product_id == product_id, ProductVersion.review_status == ReviewStatus.PENDING.value).limit(1))
+    return "PENDING" if pending is not None else None
 
 
 def category_granted(session: Session, seller_id: int, category_id: int) -> bool:
@@ -128,6 +181,14 @@ def missing_docs_at_submission(session: Session, version_id: int, category_id: i
 def missing_docs_for_approval(session: Session, version_id: int, category_id: int, today: date) -> list[DocumentType]:
     """Mandatory types without a linked VALID, unexpired document (blocks APPROVE, §8)."""
     return _missing_docs(session, version_id, category_id, today, [CheckStatus.VALID.value])
+
+
+def document_needs(session: Session, version_id: int, category_id: int, today: date) -> list[tuple[DocumentType, str]]:
+    """Mandatory papers of a version that block APPROVE, each with its state (seller_rules.need_state)."""
+    return [(t, seller_rules.need_state(list(session.scalars(
+        select(Document).join(VersionDocument, VersionDocument.document_id == Document.document_id)
+        .where(VersionDocument.version_id == version_id, Document.doc_type_id == t.doc_type_id))), today))
+        for t in missing_docs_for_approval(session, version_id, category_id, today)]
 
 
 def missing_avoid_items(session: Session, version_id: int) -> list[AvoidItem]:

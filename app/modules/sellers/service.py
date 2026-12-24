@@ -130,6 +130,33 @@ def submit_round(session: Session, seller_id: int, data: schemas.ApplicationIn,
 
 # --- reads for the seller -------------------------------------------------------------
 
+def category_standing(session: Session, seller: Seller, held: set[int]) -> list[schemas.CategoryStanding]:
+    """Each category the shop ever asked for, as its newest round that names it left it. What the shop holds stays GRANTED
+    whatever a newer round says."""
+    rows = session.execute(
+        select(SellerApplication, SellerScope, Category.category_name)
+        .join(SellerScope, SellerScope.application_id == SellerApplication.application_id)
+        .join(Category, Category.category_id == SellerScope.category_id)
+        .where(SellerApplication.seller_id == seller.seller_id, SellerApplication.status != ApplicationStatus.SUPERSEDED.value)
+        .order_by(SellerApplication.round_no.desc(), SellerScope.category_id)).all()
+    reasons = rules.category_reasons(session, list({a.application_id for a, *_ in rows}))
+    found: dict[int, schemas.CategoryStanding] = {}
+    for a, scope, name in rows:
+        if scope.category_id in found:
+            continue
+        if scope.category_id in held:
+            state = "GRANTED"
+        elif a.status == ApplicationStatus.APPROVED.value:
+            state = "REFUSED" if scope.scope_status == ScopeStatus.REFUSED.value else "NOT_HELD"
+        else:
+            state = a.status
+        found[scope.category_id] = schemas.CategoryStanding(
+            category_id=scope.category_id, category_name=name, state=state,
+            reason=None if state in ("GRANTED", "PENDING") else reasons.get((a.application_id, scope.category_id)),
+            can_ask_again=state not in ("GRANTED", "PENDING") and seller.selling_status != SellingStatus.SUSPENDED.value)
+    return sorted(found.values(), key=lambda c: c.category_id)
+
+
 def me(session: Session, seller: Seller) -> schemas.SellerMeOut:
     cats = rules.granted_categories(session, seller.seller_id)
     latest = session.scalars(select(SellerApplication).where(SellerApplication.seller_id == seller.seller_id)
@@ -142,6 +169,7 @@ def me(session: Session, seller: Seller) -> schemas.SellerMeOut:
         business_type=seller.business_type, representative_name=seller.representative_name,
         selling_status=seller.selling_status, registered_at=seller.registered_at,
         granted_categories=[schemas.CategoryRef(category_id=c.category_id, category_name=c.category_name) for c in cats],
+        category_standing=category_standing(session, seller, {c.category_id for c in cats}),
         missing_document_types=[schemas.DocTypeRef(doc_type_id=t.doc_type_id, type_name=t.type_name) for t in missing],
     )
 
@@ -151,6 +179,7 @@ def application_out(session: Session, application: SellerApplication) -> schemas
         select(SellerScope, Category.category_name).join(Category, Category.category_id == SellerScope.category_id)
         .where(SellerScope.application_id == application.application_id).order_by(SellerScope.category_id)
     ).all()
+    reasons = rules.category_reasons(session, [application.application_id])
     decisions = session.scalars(select(SellerDecision).where(SellerDecision.application_id == application.application_id)
                                 .order_by(SellerDecision.decision_id)).all()
     return schemas.ApplicationOut(
@@ -158,7 +187,8 @@ def application_out(session: Session, application: SellerApplication) -> schemas
         submitted_at=application.submitted_at, legal_name=application.legal_name, tax_code=application.tax_code,
         business_type=application.business_type, business_address=application.business_address,
         representative_name=application.representative_name, attp_exempt_basis=application.attp_exempt_basis,
-        scopes=[schemas.ScopeOut(category_id=s.category_id, category_name=name, scope_status=s.scope_status) for s, name in scopes],
+        scopes=[schemas.ScopeOut(category_id=s.category_id, category_name=name, scope_status=s.scope_status,
+                                 reason=reasons.get((application.application_id, s.category_id))) for s, name in scopes],
         decisions=[schemas.DecisionOut(decision_type=d.decision_type, reason=d.reason, decided_at=d.decided_at,
                                        valid_until=d.valid_until) for d in decisions],
     )
@@ -175,8 +205,9 @@ def documents_out(session: Session, seller_id: int) -> list[schemas.DocumentOut]
         select(Document, DocumentType.type_name).join(DocumentType, DocumentType.doc_type_id == Document.doc_type_id)
         .where(Document.seller_id == seller_id).order_by(Document.document_id)
     ).all()
+    reasons = rules.check_reasons(session, [d for d, _ in rows])
     return [schemas.DocumentOut(
-        document_id=d.document_id, doc_type_id=d.doc_type_id, type_name=name, application_id=d.application_id,
+        check_reason=reasons.get(d.document_id), document_id=d.document_id, doc_type_id=d.doc_type_id, type_name=name, application_id=d.application_id,
         document_no=d.document_no, issuer=d.issuer, issue_date=d.issue_date, expiry_date=d.expiry_date,
         review_due_date=d.review_due_date, file_url=d.file_url, check_status=d.check_status,
         checked_at=d.checked_at, verify_source=d.verify_source) for d, name in rows]

@@ -1,7 +1,7 @@
 import '@fontsource/be-vietnam-pro/400.css'
 import '@fontsource/be-vietnam-pro/500.css'
 import '@fontsource/be-vietnam-pro/700.css'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -11,7 +11,16 @@ import { PrefsProvider } from './auth/Prefs'
 import { ToastProvider } from './components/Toast'
 import './styles.css'
 
-const client = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 30_000 } } })
+const client: QueryClient = new QueryClient({
+  // The numbers on the seller and staff tabs follow every action, whichever page did it.
+  mutationCache: new MutationCache({
+    onSettled: () => {
+      client.invalidateQueries({ queryKey: ['seller', 'badges'] })
+      client.invalidateQueries({ queryKey: ['staff', 'badges'] })
+    },
+  }),
+  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 30_000 } },
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

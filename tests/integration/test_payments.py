@@ -196,6 +196,20 @@ def test_demo_route_plays_the_gateway_for_the_orders_buyer_only(demo_client, ses
     assert paid.gateway_ref and int(paid.amount) == 160000 and paid.confirmed_at is not None
 
 
+def test_pressing_the_demo_button_twice_repeats_the_first_answer(demo_client, session, m):
+    """QA Q01: a double click turned a paid order to NEEDS_CHECK."""
+    order = online_order(demo_client, m)
+    txn = pay(demo_client, m["hb"], order["order_id"]).json()
+    url = f"/demo/payments/{txn['txn_id']}/result"
+    first = demo_client.post(url, headers=m["hb"], json={"result": "SUCCESS"}).json()
+    for result in ("SUCCESS", "FAILED"):
+        again = demo_client.post(url, headers=m["hb"], json={"result": result})
+        assert again.status_code == 200 and again.json()["result_status"] == "SUCCESS"
+    session.expire_all()
+    assert session.get(PaymentTxn, txn["txn_id"]).result_status == "SUCCESS" == first["result_status"]
+    assert demo_client.get(f"/buyers/me/orders/{order['order_id']}", headers=m["hb"]).json()["payment_status"] == "PAID"
+
+
 def test_late_deadline_constant():
     from app.modules.payments import service
     assert service.PAYMENT_WINDOW == timedelta(minutes=30)

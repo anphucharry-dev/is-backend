@@ -162,7 +162,7 @@ def test_document_check_records_moderator_source_and_audit(client, session, ref,
     d = session.get(Document, d.document_id)
     assert d.check_status == "VALID" and d.checked_by is not None and d.checked_at and d.verify_source == "Cổng ATTP"
     assert session.scalars(select(AuditLog).where(AuditLog.entity_name == "DOCUMENT")).one().action == "CHECK_VALID"
-    again = client.post(f"/staff/documents/{d.document_id}/check", headers=mod, json={"result": "INVALID", "verify_source": "x"})
+    again = client.post(f"/staff/documents/{d.document_id}/check", headers=mod, json={"result": "INVALID", "reason": "Ảnh mờ"})
     assert again.status_code == 409 and again.json()["error"]["code"] == "DOCUMENT_ALREADY_CHECKED"
 
 
@@ -170,6 +170,42 @@ def test_valid_needs_a_source(client, session, ref, mod):
     body, _ = _seller(client, ref)
     d = session.scalars(select(Document).where(Document.seller_id == body["seller_id"])).first()
     assert client.post(f"/staff/documents/{d.document_id}/check", headers=mod, json={"result": "VALID"}).status_code == 422
+
+
+def test_invalid_needs_a_reason_which_is_audited_and_shown(client, session, ref, mod):
+    """QA Q04: a paper refused by one click left no trace of why."""
+    body, h = _seller(client, ref)
+    d = session.scalars(select(Document).where(Document.seller_id == body["seller_id"])).first()
+    url = f"/staff/documents/{d.document_id}/check"
+    assert client.post(url, headers=mod, json={"result": "INVALID"}).status_code == 422
+    assert client.post(url, headers=mod, json={"result": "INVALID", "reason": "   "}).status_code == 422
+    r = client.post(url, headers=mod, json={"result": "INVALID", "reason": "Tên trên giấy khác hồ sơ"})
+    assert r.status_code == 200 and r.json()["check_reason"] == "Tên trên giấy khác hồ sơ"
+    assert session.scalars(select(AuditLog).where(AuditLog.action == "CHECK_INVALID")).one().reason == "Tên trên giấy khác hồ sơ"
+    mine = {x["document_id"]: x["check_reason"] for x in client.get("/sellers/me/documents", headers=h).json()}
+    assert mine.pop(d.document_id) == "Tên trên giấy khác hồ sơ" and set(mine.values()) == {None}
+
+
+def test_the_detail_says_why_each_mandatory_paper_blocks_approval(client, session, ref, mod):
+    """QA Q03: "Còn thiếu" was shown for papers that were there but unchecked, invalid or expired."""
+    expired = doc(ref["dt_attp"], 0, expiry=date.today() - timedelta(days=1))
+    body, h = _seller(client, ref, documents=[expired])
+    url = f"/staff/seller-applications/{body['application_id']}"
+
+    def states(where=url):
+        return {n["doc_type_id"]: n["state"] for n in client.get(where, headers=mod).json()["document_needs"]}
+    assert states() == {ref["dt_household"]: "NOT_SUBMITTED", ref["dt_attp"]: "EXPIRED"}
+    second = submit_round(client, h, ref, [doc(ref["dt_household"], 0), doc(ref["dt_attp"], 1, expiry=IN_A_YEAR)]).json()
+    url2 = f"/staff/seller-applications/{second['application_id']}"
+    assert states(url2) == {ref["dt_household"]: "UNCHECKED", ref["dt_attp"]: "UNCHECKED"}
+    household = session.scalars(select(Document).where(Document.doc_type_id == ref["dt_household"])).one()
+    client.post(f"/staff/documents/{household.document_id}/check", headers=mod, json={"result": "INVALID", "reason": "Ảnh mờ"})
+    assert states(url2) == {ref["dt_household"]: "INVALID", ref["dt_attp"]: "UNCHECKED"}
+    third = submit_round(client, h, ref, [doc(ref["dt_household"], 0)]).json()
+    for d in session.scalars(select(Document).where(Document.check_status == "UNCHECKED", Document.expiry_date.is_(None)
+                                                    | (Document.expiry_date >= date.today()))):
+        client.post(f"/staff/documents/{d.document_id}/check", headers=mod, json={"result": "VALID", "verify_source": "Cổng ATTP"})
+    assert states(f"/staff/seller-applications/{third['application_id']}") == {}
 
 
 # --- decisions --------------------------------------------------------------------
@@ -189,7 +225,7 @@ def test_approve_activates_seller_copies_profile_grants_scope(client, session, r
         f"/staff/seller-applications/{body['application_id']}/decision", headers=mod,
         json={"decision": "APPROVE", "reason": "Đủ hồ sơ",
               "scopes": [{"category_id": ref["cat_sauce"], "status": "GRANTED"},
-                         {"category_id": ref["cat_snack"], "status": "REFUSED"}]})
+                         {"category_id": ref["cat_snack"], "status": "REFUSED", "reason": "Chưa có phiếu kiểm nghiệm"}]})
     assert r.status_code == 200, r.text
     session.expire_all()
     seller = session.get(Seller, body["seller_id"])
@@ -210,7 +246,7 @@ def test_approve_needs_a_decision_for_every_requested_category_and_one_grant(cli
     partial = _approve(client, mod, body["application_id"], ref, grant=("cat_sauce",))
     assert partial.status_code == 422 and partial.json()["error"]["code"] == "SCOPE_DECISION_REQUIRED"
     none = client.post(f"/staff/seller-applications/{body['application_id']}/decision", headers=mod,
-                       json={"decision": "APPROVE", "reason": "x",
+                       json={"decision": "APPROVE", "reason": "Đủ hồ sơ",
                              "scopes": [{"category_id": ref["cat_sauce"], "status": "REFUSED"},
                                         {"category_id": ref["cat_snack"], "status": "REFUSED"}]})
     assert none.status_code == 422 and none.json()["error"]["code"] == "NO_CATEGORY_GRANTED"
@@ -297,7 +333,7 @@ def test_active_seller_new_round_keeps_old_data_until_approved(client, session, 
     assert seller.selling_status == "ACTIVE" and seller.tax_code == "0312345678"
 
 
-def test_active_seller_new_round_approved_replaces_profile_and_scope(client, session, ref, mod):
+def test_active_seller_new_round_approved_replaces_the_profile_and_keeps_the_scope(client, session, ref, mod):
     body, seller_h = _seller(client, ref)
     _validate_all_docs(client, mod, session, body["seller_id"])
     _approve(client, mod, body["application_id"], ref)
@@ -306,7 +342,7 @@ def test_active_seller_new_round_approved_replaces_profile_and_scope(client, ses
     session.expire_all()
     assert session.get(Seller, body["seller_id"]).tax_code == "0399999999"
     me = client.get("/sellers/me", headers=seller_h).json()
-    assert [c["category_id"] for c in me["granted_categories"]] == [ref["cat_snack"]]
+    assert [c["category_id"] for c in me["granted_categories"]] == [ref["cat_sauce"], ref["cat_snack"]]  # updated 2026-12-24: never taken away
 
 
 def test_tax_code_already_used_by_another_seller_blocks_approval(client, session, ref, mod):

@@ -1,10 +1,13 @@
 import { X } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api, messageOf } from '../api/client'
 import type { ImageSearchOut } from '../api/types'
 import { usePrefs } from '../auth/Prefs'
-import { ProductCard } from './ProductCard'
+import { vnd } from '../lib/format'
+import { CAMERA_CONSTRAINTS, NOTHING_FOUND, viewOf } from '../lib/imageSearchView'
+import { ProductImage } from './ProductCard'
 
 /** Opens the photo-search dialog from anywhere under Layout. */
 export const ImageSearchCtx = createContext<() => void>(() => {})
@@ -22,7 +25,9 @@ function cameraError(e: unknown): string {
   return 'Không mở được camera. Hãy thử lại hoặc chọn ảnh có sẵn.'
 }
 
-/** FR-018: take or upload a photo of a pack; the backend reads its barcode, then its printed words. */
+/** FR-018: take or upload a photo (a pack, a dish, a product photo from the internet). The backend gives the exact
+ *  product when it can read the barcode or the label ("Đúng sản phẩm này"), and up to 8 products that look like the
+ *  photo ("Sản phẩm tương tự", Shopee-style), each with its similarity in %. */
 export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
   const { diet, avoid } = usePrefs()
   const [preview, setPreview] = useState<string | null>(null)
@@ -33,6 +38,7 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
   const closed = useRef(false)
   const [camera, setCamera] = useState<'off' | 'starting' | 'on'>('off')
   const [cameraMsg, setCameraMsg] = useState<string | null>(null)
+  const [fromCamera, setFromCamera] = useState(false)
 
   function stopCamera() {
     stream.current?.getTracks().forEach((t) => t.stop())
@@ -75,7 +81,7 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
     }
     setCamera('starting')
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+      const s = await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS)
       if (closed.current) {
         s.getTracks().forEach((t) => t.stop()) // the dialog closed while the browser was asking
         return
@@ -102,7 +108,7 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
           return
         }
         stopCamera()
-        pick(new File([blob], 'webcam.jpg', { type: 'image/jpeg' }))
+        pick(new File([blob], 'webcam.jpg', { type: 'image/jpeg' }), true)
       },
       'image/jpeg',
       0.9,
@@ -115,11 +121,20 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
     onClose()
   }
 
-  function pick(file: File | undefined) {
+  function pick(file: File | undefined, camera = false) {
     if (!file) return
+    setFromCamera(camera)
     setPreview(URL.createObjectURL(file))
     search.mutate(file)
   }
+
+  function retake() {
+    search.reset()
+    setPreview(null)
+    startCamera()
+  }
+
+  const view = viewOf(search.data)
 
   return (
     <dialog ref={dialog} className="dialog" onClose={close} aria-labelledby="img-title">
@@ -129,15 +144,15 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
           <X size={20} aria-hidden />
         </button>
       </div>
-      <p className="muted">Chụp mặt trước bao bì có mã vạch hoặc tên sản phẩm. Kết quả theo chế độ ăn và nguyên liệu bạn đang chọn.</p>
+      <p className="muted">Chụp hoặc chọn ảnh một sản phẩm, món ăn hay bao bì để xem sản phẩm tương tự trên sàn; thấy rõ mã vạch hoặc tên trên bao bì thì có thêm “Đúng sản phẩm này”. Kết quả theo chế độ ăn và nguyên liệu bạn đang chọn.</p>
       <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
       <div className="dialog-actions">
         <button type="button" className="btn btn-primary" onClick={() => { stopCamera(); input.current?.click() }} disabled={search.isPending}>
           {preview ? 'Chọn ảnh khác' : 'Chụp hoặc chọn ảnh'}
         </button>
         {camera === 'off' ? (
-          <button type="button" className="btn btn-ghost" onClick={startCamera} disabled={search.isPending}>
-            Dùng webcam
+          <button type="button" className="btn btn-ghost" onClick={preview && fromCamera ? retake : startCamera} disabled={search.isPending}>
+            {preview && fromCamera ? 'Chụp lại' : 'Dùng webcam'}
           </button>
         ) : (
           <button type="button" className="btn btn-ghost" onClick={stopCamera}>
@@ -176,18 +191,51 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
           {messageOf(search.error)}
         </div>
       )}
-      {search.data && search.data.items.length === 0 && (
+      {search.data && view.empty && (
         <div className="state" role="status">
-          <strong>{search.data.message ?? 'Không tìm thấy'}</strong>
+          <strong>{NOTHING_FOUND}</strong>
           <span className="muted">Thử chụp gần hơn, đủ sáng, hoặc tìm bằng tên sản phẩm.</span>
         </div>
       )}
-      {search.data && search.data.items.length > 0 && (
-        <div className="grid grid-dialog" onClick={() => dialog.current?.close()}>
-          {search.data.items.map((item) => (
-            <ProductCard key={item.product_id} item={item} tag={search.data.matched_by ? TAGS[search.data.matched_by] : undefined} />
-          ))}
-        </div>
+      {view.exact.length > 0 && (
+        <section className="candidates" aria-labelledby="exact-title">
+          <h3 id="exact-title">Đúng sản phẩm này</h3>
+          <ol className="candidate-list">
+            {view.exact.map((item) => (
+              <li key={item.product_id}>
+                <Link to={`/san-pham/${item.product_id}`} className="candidate" onClick={() => dialog.current?.close()}>
+                  <ProductImage item={item} />
+                  <span className="candidate-text">
+                    <b>{item.product_name}</b>
+                    <span className="muted">{item.shop.shop_name} · {item.pack_size}</span>
+                    <span className="price">{vnd(item.current_price)}</span>
+                  </span>
+                  {search.data?.matched_by && <span className="candidate-score">{TAGS[search.data.matched_by]}</span>}
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      {view.similar.length > 0 && (
+        <section className="similar" aria-labelledby="similar-title">
+          <h3 id="similar-title">Sản phẩm tương tự</h3>
+          <ul className="similar-grid">
+            {view.similar.map(({ item, percent }) => (
+              <li key={item.product_id}>
+                <Link to={`/san-pham/${item.product_id}`} className="sim-card" onClick={() => dialog.current?.close()}>
+                  <span className="sim-img">
+                    <ProductImage item={item} />
+                    <span className="sim-score" title="Độ giống với ảnh của bạn">{percent}%</span>
+                  </span>
+                  <b>{item.product_name}</b>
+                  <span className="muted">{item.shop.shop_name}</span>
+                  <span className="price">{vnd(item.current_price)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </dialog>
   )

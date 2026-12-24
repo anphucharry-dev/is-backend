@@ -49,7 +49,7 @@ class VersionImage(Base):
     face: Mapped[str] = mapped_column(String(11))
     file_url: Mapped[str] = mapped_column(String(255))
     ocr_text: Mapped[str | None] = mapped_column(Text)
-    image_vector: Mapped[bytes | None] = mapped_column(LargeBinary)  # stays NULL (Decision #13)
+    image_vector: Mapped[bytes | None] = mapped_column(LargeBinary)  # 512 float32 (app/integrations/image_embedding.py); NULL until computed
     uploaded_at: Mapped[datetime] = mapped_column(DateTime)
 
 
