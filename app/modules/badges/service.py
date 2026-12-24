@@ -10,10 +10,13 @@ from app.models import (
     Complaint,
     Document,
     DocumentType,
+    Measure,
     Order,
     PaymentTxn,
     Product,
     ProductVersion,
+    Refund,
+    Seller,
     SellerApplication,
     ShopOrder,
 )
@@ -29,8 +32,9 @@ from app.models.enums import (
     TxnType,
 )
 from app.modules.complaints.service import ANSWERABLE, needs_action
-from app.modules.reports.service import EXPIRY_WINDOW_DAYS
-from app.shared.permissions import has_permission
+from app.modules.reports import todo
+from app.modules.reports.queue_items import EXPIRY_WINDOW_DAYS
+from app.shared.permissions import staff_roles_and_permissions
 
 
 class PaperOut(BaseModel):
@@ -52,6 +56,10 @@ class StaffBadgesOut(BaseModel):
     applications: int | None = Field(description="Hồ sơ chờ duyệt (SELLER_REVIEW)")
     product_versions: int | None = Field(description="Phiên bản chờ duyệt (PRODUCT_REVIEW)")
     complaints: int | None = Field(description="Khiếu nại người này xử lý được ngay (COMPLAINT_HANDLE) hoặc có khoản hoàn họ quyết định được (REFUND_APPROVE)")
+    sellers: int | None = Field(description="Cửa hàng tạm dừng đã đủ giấy tờ để khôi phục (SELLER_RESTORE)")
+    measures: int | None = Field(description="Biện pháp chờ người này quyết định (MEASURE_DECIDE)")
+    refunds: int | None = Field(description="Khoản hoàn người này duyệt hoặc chuyển lại được (REFUND_APPROVE)")
+    payments: int | None = Field(description="Giao dịch cần đối soát (PAYMENT_RECONCILE)")
 
 
 def _count(session: Session, column, *where) -> int:
@@ -108,11 +116,15 @@ def for_seller(session: Session, seller_id: int, today: date) -> SellerBadgesOut
                            overview=int(_application_needs_more(session, seller_id)) + len(papers), papers=papers)
 
 
-def for_staff(session: Session, staff_id: int) -> StaffBadgesOut:
-    def when(permission: str, column, *where) -> int | None:
-        return _count(session, column, *where) if has_permission(session, staff_id, permission) else None
-    cases = needs_action(session, staff_id)
+def for_staff(session: Session, staff_id: int, today: date) -> StaffBadgesOut:
+    rules = todo.rules(session, staff_id, set(staff_roles_and_permissions(session, staff_id)[1]), today)
+    rules["complaints"] = needs_action(session, staff_id)  # also for a holder of REFUND_APPROVE alone, who has no complaint queue
+
+    def number(rule: str, column) -> int | None:
+        return None if rules.get(rule) is None else _count(session, column, rules[rule])
     return StaffBadgesOut(
-        applications=when("SELLER_REVIEW", SellerApplication.application_id, SellerApplication.status == ApplicationStatus.PENDING.value),
-        product_versions=when("PRODUCT_REVIEW", ProductVersion.version_id, ProductVersion.review_status == ReviewStatus.PENDING.value),
-        complaints=None if cases is None else _count(session, Complaint.complaint_id, cases))
+        applications=number("applications_pending", SellerApplication.application_id),
+        product_versions=number("product_versions_pending", ProductVersion.version_id),
+        complaints=number("complaints", Complaint.complaint_id), sellers=number("sellers_temp_suspended", Seller.seller_id),
+        measures=number("measures_to_decide", Measure.measure_id), refunds=number("refunds_to_decide", Refund.refund_id),
+        payments=number("payments_needs_check", PaymentTxn.txn_id))

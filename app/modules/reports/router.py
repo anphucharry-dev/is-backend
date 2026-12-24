@@ -27,7 +27,7 @@ def _needs(code: str):
 
 @router.get("/work-queues", response_model=schemas.WorkQueuesOut, responses=error_responses(*_BASE))
 def work_queues(staff: Staff = Depends(_needs("WORKQUEUE_VIEW")), session: Session = _S):
-    """Chỉ trả hàng đợi mà người gọi có quyền xử lý: số lượng và tối đa 10 mã cũ nhất."""
+    """Chỉ trả hàng đợi mà người gọi có quyền xử lý: số lượng, tối đa 10 mã cũ nhất, và những việc họ làm được ngay."""
     return service.work_queues(session, staff.staff_id, clock.today())
 
 
@@ -36,6 +36,13 @@ def overview(date_from: date = Query(alias="from"), date_to: date = Query(alias=
              staff: Staff = Depends(_needs("REPORT_VIEW")), session: Session = _S):
     """Số đơn, giá trị hàng bán, đơn bị hủy, hoàn tiền theo trạng thái; đơn ONLINE chưa thanh toán tách riêng (pending_payment)."""
     return service.overview(session, date_from, date_to)
+
+
+@router.get("/reports/daily", response_model=schemas.DailyOut, responses=error_responses(*_BASE, "INVALID_PERIOD", VALIDATION))
+def daily(date_from: date = Query(alias="from"), date_to: date = Query(alias="to"),
+          staff: Staff = Depends(_needs("REPORT_VIEW")), session: Session = _S):
+    """Các số của /reports/overview theo từng ngày (giờ Việt Nam); cộng lại đúng bằng tổng."""
+    return service.daily(session, date_from, date_to)
 
 
 @router.get("/reports/sellers", response_model=list[schemas.ShopReport], responses=error_responses(*_BASE, "INVALID_PERIOD", VALIDATION))

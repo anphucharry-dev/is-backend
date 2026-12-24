@@ -1,6 +1,7 @@
 """Bodies and views for UC18 · selling rights."""
 
 from datetime import date
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -16,6 +17,7 @@ class DecisionOut(BaseModel):
     decision_id: int
     decision_type: str
     staff_id: int | None
+    staff_name: str | None
     trigger_document_id: int | None
     reason: str
     valid_until: date | None
@@ -34,6 +36,7 @@ class DocumentOut(BaseModel):
 class MissingOut(BaseModel):
     doc_type_id: int
     type_name: str
+    state: Literal["NOT_SUBMITTED", "UNCHECKED", "INVALID", "EXPIRED"]
 
 
 class SellerRow(BaseModel):
@@ -44,8 +47,35 @@ class SellerRow(BaseModel):
     eligible_for_restore: bool
 
 
+class SellerFoundOut(BaseModel):
+    seller_id: int
+    shop_name: str
+    email: str
+    business_type: str | None
+    selling_status: str
+
+
+class SellerPage(BaseModel):
+    items: list[SellerFoundOut]
+    total: int
+    page: int
+    page_size: int
+
+
+class SellerActionsOut(BaseModel):
+    """What the status and this person's permission allow; missing papers are listed apart."""
+    suspend: bool
+    restore: bool
+
+
 class SellerRightsOut(SellerRow):
     legal_name: str | None
+    email: str
+    registered_at: ApiDateTime
+    categories: list[str]
+    products_on_sale: int
+    open_orders: int
+    actions: SellerActionsOut
     decisions: list[DecisionOut]
     documents: list[DocumentOut]
     missing_documents: list[MissingOut]

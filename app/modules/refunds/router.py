@@ -1,5 +1,7 @@
 """UC15 endpoints: refunds opened from a complaint, the approval queue and the buyer's own refunds."""
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
@@ -7,7 +9,7 @@ from app.core.db import get_session
 from app.core.errors import AUTH_BUYER, AUTH_STAFF, VALIDATION, error_responses
 from app.models import Buyer, Staff
 from app.modules.auth.deps import current_buyer, current_staff
-from app.modules.refunds import schemas, service
+from app.modules.refunds import board_schemas, desk, schemas, service
 from app.shared.permissions import require_permission
 
 buyer_router = APIRouter(prefix="/buyers/me", tags=["refunds (UC15) buyer"])
@@ -50,6 +52,14 @@ def open_refund(complaint_id: int, body: schemas.OpenRefundIn, staff: Staff = De
                   responses=error_responses(*AUTH_STAFF, "PERMISSION_DENIED", VALIDATION))
 def queue(status: str | None = _STATUS, staff: Staff = Depends(refund_staff), session: Session = _S):
     return service.list_for_staff(session, status)
+
+
+@staff_router.get("/refunds/board", response_model=board_schemas.RefundBoard,
+                  responses=error_responses(*AUTH_STAFF, "PERMISSION_DENIED", VALIDATION))
+def board(tab: Literal["todo", "moving", "done", "failed"], page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=50),
+          staff: Staff = Depends(refund_staff), session: Session = _S):
+    """Các khoản hoàn theo bước: cần quyết định, đang chuyển, xong, lỗi; kèm điều người đang xem được làm."""
+    return desk.board(session, staff.staff_id, tab, page, page_size)
 
 
 @staff_router.get("/refunds/{refund_id}", response_model=schemas.StaffRefundOut,

@@ -22,6 +22,7 @@ from app.models.enums import (
     AppliesTo,
     CheckStatus,
     ScopeStatus,
+    SellerDecisionType,
     SellingStatus,
 )
 from app.modules.sellers import rules, schemas
@@ -157,6 +158,18 @@ def category_standing(session: Session, seller: Seller, held: set[int]) -> list[
     return sorted(found.values(), key=lambda c: c.category_id)
 
 
+def _suspension(session: Session, seller: Seller) -> schemas.SuspensionOut | None:
+    """Why the shop cannot sell now: the newest suspension, not the newest decision (papers sent back come after it).
+    Who decided is not told to the shop."""
+    if seller.selling_status not in (SellingStatus.TEMP_SUSPENDED.value, SellingStatus.SUSPENDED.value):
+        return None
+    d = session.scalars(select(SellerDecision).where(
+        SellerDecision.seller_id == seller.seller_id,
+        SellerDecision.decision_type.in_((SellerDecisionType.SUSPEND.value, SellerDecisionType.AUTO_SUSPEND.value)))
+        .order_by(SellerDecision.decision_id.desc()).limit(1)).first()
+    return schemas.SuspensionOut(decision_type=d.decision_type, reason=d.reason, decided_at=d.decided_at) if d else None
+
+
 def me(session: Session, seller: Seller) -> schemas.SellerMeOut:
     cats = rules.granted_categories(session, seller.seller_id)
     latest = session.scalars(select(SellerApplication).where(SellerApplication.seller_id == seller.seller_id)
@@ -171,6 +184,7 @@ def me(session: Session, seller: Seller) -> schemas.SellerMeOut:
         granted_categories=[schemas.CategoryRef(category_id=c.category_id, category_name=c.category_name) for c in cats],
         category_standing=category_standing(session, seller, {c.category_id for c in cats}),
         missing_document_types=[schemas.DocTypeRef(doc_type_id=t.doc_type_id, type_name=t.type_name) for t in missing],
+        suspension=_suspension(session, seller),
     )
 
 

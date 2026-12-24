@@ -1,7 +1,7 @@
 """UC03 · Search products and the public product page (ERD §8 dietary filter; Decisions
 2026-12-15 M3 #31–#34). Purchasability comes from rules.purchase_blocks, never re-implemented here."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 from sqlalchemy import and_, case, exists, func, or_, select
 from sqlalchemy.orm import Session, aliased
@@ -40,11 +40,11 @@ NEW_DAYS = 14  # "Mới lên sàn": approved within this many days
 SOLD_STATUSES = (ShopOrderStatus.DELIVERED.value, ShopOrderStatus.COMPLETED.value)
 
 
-def _ci(column):
+def ci(column):
     return column.collate(COLLATION)
 
 
-def _like_escape(text: str) -> str:
+def like_escape(text: str) -> str:
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
@@ -130,8 +130,8 @@ def search(session: Session, *, q: str | None, barcode: str | None, category_id:
         stmt = stmt.where(ProductVersion.barcode == barcode)
     keyword = " ".join((q or "").split())  # names are stored with single spaces
     if keyword:
-        k = _like_escape(keyword)
-        name, brand, maker = _ci(ProductVersion.product_name), _ci(ProductVersion.brand), _ci(ProductVersion.manufacturer)
+        k = like_escape(keyword)
+        name, brand, maker = ci(ProductVersion.product_name), ci(ProductVersion.brand), ci(ProductVersion.manufacturer)
         contains, prefix = f"%{k}%", f"{k}%"
         stmt = stmt.where(or_(name.like(contains, escape="\\"), brand.like(contains, escape="\\"),
                               maker.like(contains, escape="\\"), ProductVersion.barcode == keyword))
@@ -236,6 +236,15 @@ def detail(session: Session, product_id: int) -> schemas.CatalogDetail:
         verified_documents=[{"type_name": t, "issuer": i, "expiry_date": e, "checked_at": c} for t, i, e, c in docs],
         avoid_statuses=[{"avoid_item_id": a, "item_name": n, "is_animal_product": an, "status": s} for a, n, an, s in statuses],
         images=[{"image_id": i, "face": f} for i, f in images])
+
+
+def count_on_sale(session: Session, seller: Seller, today: date) -> int:
+    """How many products of this shop a buyer can find now: the same products as search()."""
+    if seller.selling_status != SellingStatus.ACTIVE.value:
+        return 0
+    rows = session.scalars(select(Product).join(ProductVersion, _on_sale_version()).where(
+        Product.seller_id == seller.seller_id, Product.seller_hidden.is_(False), Product.staff_hidden.is_(False)))
+    return sum(not rules.purchase_blocks(session, p, today) for p in rows.all())
 
 
 def image_is_public(session: Session, image: VersionImage) -> bool:

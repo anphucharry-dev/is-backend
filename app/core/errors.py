@@ -163,6 +163,7 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "DUPLICATE_PAYMENT": (409, "Đơn đã có một khoản thanh toán thành công khác; chỉ đánh dấu thất bại và hoàn tiền ở cổng thanh toán."),
     "MEASURE_NOT_FOUND": (404, "Không tìm thấy biện pháp."),
     "MEASURE_STATUS_CONFLICT": (409, "Trạng thái hiện tại của biện pháp không cho phép thao tác này."),
+    "CASE_PRODUCT_MISMATCH": (409, "Sản phẩm này không có trong đơn hàng của khiếu nại."),
     "MEASURE_EXISTS": (409, "Sản phẩm hoặc lô này đã có một biện pháp đang hiệu lực hoặc chờ quyết định."),
     # permissions, criteria, selling rights and reports (app/modules/rbac, criteria, selling, reports)
     "STALE_VERSION": (409, "Dữ liệu đã được người khác thay đổi sau khi bạn mở; hãy mở lại bản hiện tại và xem lại."),

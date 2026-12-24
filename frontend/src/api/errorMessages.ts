@@ -23,6 +23,7 @@ export const errorMessages: Record<string, string> = {
   "CART_EMPTY": "Giỏ hàng đang trống.",
   "CART_HAS_UNAVAILABLE_ITEMS": "Có sản phẩm trong giỏ không còn mua được, vui lòng sửa giỏ hàng.",
   "CART_ITEM_NOT_FOUND": "Sản phẩm này không có trong giỏ hàng.",
+  "CASE_PRODUCT_MISMATCH": "Sản phẩm này không có trong đơn hàng của khiếu nại.",
   "CATEGORY_ALREADY_GRANTED": "Danh mục đã cấp cho cửa hàng thì giữ nguyên, không từ chối ở hồ sơ mới.",
   "CATEGORY_LOCKED_APPROVED": "Sản phẩm đã từng được duyệt nên không đổi được ngành hàng. Hãy tạo sản phẩm mới ở đúng ngành hàng.",
   "CATEGORY_LOCKED_PENDING": "Sản phẩm đang chờ duyệt nên chưa đổi được ngành hàng. Hãy bấm “Rút lại để sửa” trước.",

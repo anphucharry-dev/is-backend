@@ -9,7 +9,7 @@ from app.core.db import get_session
 from app.core.errors import AUTH_BUYER, AUTH_STAFF, VALIDATION, error_responses
 from app.models import Buyer, Staff
 from app.modules.auth.deps import current_buyer, current_staff
-from app.modules.payments import schemas, service
+from app.modules.payments import desk, schemas, service
 from app.shared.permissions import require_permission
 
 buyer_router = APIRouter(prefix="/buyers/me", tags=["payments (UC06) buyer"])
@@ -57,6 +57,13 @@ def payments_to_check(result_status: str = Query("NEEDS_CHECK", pattern="^(PENDI
                       staff: Staff = Depends(refund_staff), session: Session = _S):
     """Giao dịch cần đối soát (mặc định NEEDS_CHECK), cả CHARGE và REFUND."""
     return service.list_for_staff(session, result_status)
+
+
+@staff_router.get("/payments/board", response_model=schemas.PaymentBoard,
+                  responses=error_responses(*AUTH_STAFF, "PERMISSION_DENIED", VALIDATION))
+def board(page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=50), staff: Staff = Depends(refund_staff), session: Session = _S):
+    """Giao dịch cần đối soát kèm lý do, và điều sẽ xảy ra với đơn hoặc khoản hoàn khi chốt theo từng cách."""
+    return desk.board(session, page, page_size)
 
 
 @staff_router.post("/payments/{txn_id}/reconcile", response_model=schemas.StaffPaymentOut,

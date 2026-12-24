@@ -1,5 +1,6 @@
 """Bodies for UC16 (problem products)."""
 
+from datetime import date
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -44,6 +45,120 @@ class MeasureOut(BaseModel):
     proposed_at: ApiDateTime
     decided_at: ApiDateTime | None
     lifted_at: ApiDateTime | None
+
+
+class TargetBatchOut(BaseModel):
+    batch_id: int
+    batch_code: str
+    expiry_date: date
+    quantity_on_hand: int
+    is_locked: bool
+    live_measure_id: int | None
+    open_orders: int = Field(description="Đơn đang mở đã giữ hàng từ lô này")
+    lock_now: bool = Field(description="Người đang xem khóa được ngay, không phải chuyển lên")
+    in_case: bool = Field(description="Lô mà người mua trong khiếu nại đã nhận")
+
+
+class TargetOut(BaseModel):
+    product_id: int
+    product_name: str
+    barcode: str | None
+    seller_id: int
+    shop_name: str
+    image_id: int | None
+    staff_hidden: bool
+    live_measure_id: int | None
+    open_orders: int = Field(description="Đơn đang mở có sản phẩm này")
+    hide_now: bool = Field(description="Người đang xem ẩn được ngay, không phải chuyển lên")
+    in_case: bool
+    batches: list[TargetBatchOut]
+
+
+class TargetPage(BaseModel):
+    items: list[TargetOut]
+    total: int
+    page: int
+    page_size: int
+
+
+class BoardItemOut(BaseModel):
+    measure_id: int
+    action: Literal["HIDE_PRODUCT", "LOCK_BATCH"]
+    status: StatusName
+    product_id: int = Field(description="Cả khi biện pháp là khóa lô: sản phẩm của lô đó")
+    product_name: str
+    seller_id: int
+    shop_name: str
+    batch_id: int | None
+    batch_code: str | None
+    image_id: int | None
+    complaint_id: int | None
+    tracking_code: str | None
+    reason: str
+    proposed_by_name: str
+    proposed_at: ApiDateTime
+    decided_by_name: str | None
+    decided_at: ApiDateTime | None
+    lifted_at: ApiDateTime | None
+
+
+class BoardCounts(BaseModel):
+    pending: int
+    active: int
+    ended: int
+
+
+class BoardPage(BaseModel):
+    items: list[BoardItemOut]
+    total: int
+    page: int
+    page_size: int
+    counts: BoardCounts
+
+
+class MeasureEvidenceOut(BaseModel):
+    evidence_id: int
+    submitted_by: str
+    uploaded_at: ApiDateTime
+
+
+class MeasureCaseOut(BaseModel):
+    complaint_id: int
+    tracking_code: str
+    issue_type: str
+    status: str
+    verification: str | None
+    description: str
+    resolution: str | None
+    seller_explanation: str | None
+    seller_agrees: bool | None
+    evidence: list[MeasureEvidenceOut]
+    can_open: bool = Field(description="Người đang xem mở được trang khiếu nại")
+
+
+class MeasureOrderOut(BaseModel):
+    shop_order_id: int
+    status: str
+    quantity: int
+    placed_at: ApiDateTime
+    open: bool
+
+
+class MeasureActionsOut(BaseModel):
+    apply: bool
+    reject: bool
+    lift: bool
+
+
+class MeasureDetailOut(BoardItemOut):
+    decision_reason: str | None = Field(description="Lý do từ chối đề xuất")
+    lift_reason: str | None
+    lifted_by_name: str | None
+    case: MeasureCaseOut | None
+    orders: list[MeasureOrderOut] = Field(description="Tối đa 200 đơn, đơn đang mở trước")
+    open_orders: int
+    delivered_orders: int
+    actions: MeasureActionsOut
 
 
 class AffectedOrderOut(BaseModel):

@@ -109,12 +109,17 @@ def buyer_out(session: Session, c: Complaint) -> schemas.BuyerComplaintOut:
     return schemas.BuyerComplaintOut(**_common(session, c, "BUYER"), refunds=[orders.refund_out(r) for r in _refunds(session, c.complaint_id)])
 
 
-def _answer(session: Session, c: Complaint) -> dict:
-    """The shop's one answer. Its choice has no column: it is kept in AUDIT_LOG.new_value of the EXPLAIN action."""
+def seller_agrees(session: Session, complaint_id: int) -> bool | None:
+    """The shop's choice has no column: it is kept in AUDIT_LOG.new_value of the EXPLAIN action."""
     value = session.scalar(select(AuditLog.new_value).where(
-        AuditLog.entity_name == "COMPLAINT", AuditLog.entity_id == str(c.complaint_id), AuditLog.action == "EXPLAIN")
+        AuditLog.entity_name == "COMPLAINT", AuditLog.entity_id == str(complaint_id), AuditLog.action == "EXPLAIN")
         .order_by(AuditLog.log_id.desc()).limit(1))
-    return dict(seller_explanation=c.seller_explanation, seller_agrees=json.loads(value).get("agrees") if value else None,
+    return json.loads(value).get("agrees") if value else None
+
+
+def _answer(session: Session, c: Complaint) -> dict:
+    """The shop's one answer."""
+    return dict(seller_explanation=c.seller_explanation, seller_agrees=seller_agrees(session, c.complaint_id),
                 can_answer=c.status in ANSWERABLE and c.seller_explanation is None)
 
 
@@ -161,7 +166,7 @@ def _history(session: Session, c: Complaint, found: list[Refund]) -> list[schema
     return out
 
 
-def _viewer(session: Session, staff_id: int) -> schemas.CaseViewer:
+def viewer(session: Session, staff_id: int) -> schemas.CaseViewer:
     decides = has_permission(session, staff_id, "REFUND_APPROVE")
     limit = permission_limit(session, staff_id, "REFUND_APPROVE") if decides else None
     return schemas.CaseViewer(
@@ -183,7 +188,7 @@ def staff_out(session: Session, c: Complaint, staff_id: int) -> schemas.StaffCom
         shop_name=session.get(Seller, so.seller_id).shop_name,
         assigned_name=holder.full_name if holder else None, assigned_active=holder.is_active if holder else None, order=_case_order(session, so),
         history=_history(session, c, found), refunds=[refunds.staff_out(session, r) for r in found], collected=collected,
-        refund_available=max(collected - refunds.committed(session, so.shop_order_id), 0), viewer=_viewer(session, staff_id))
+        refund_available=max(collected - refunds.committed(session, so.shop_order_id), 0), viewer=viewer(session, staff_id))
 
 
 # --- buyer -------------------------------------------------------------------------------------------------

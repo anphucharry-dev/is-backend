@@ -101,6 +101,12 @@ class CategoryStanding(BaseModel):
     can_ask_again: bool
 
 
+class SuspensionOut(BaseModel):
+    decision_type: Literal["SUSPEND", "AUTO_SUSPEND"]
+    reason: str
+    decided_at: ApiDateTime
+
+
 class SellerMeOut(BaseModel):
     seller_id: int
     shop_name: str
@@ -118,6 +124,7 @@ class SellerMeOut(BaseModel):
     # Mandatory types for the business_type of the latest round with no VALID or UNCHECKED,
     # unexpired document: same rule as SubmissionOut (rules.missing_at_submission).
     missing_document_types: list[DocTypeRef]
+    suspension: SuspensionOut | None = Field(description="Vì sao cửa hàng đang bị tạm dừng hoặc đình chỉ; null khi không bị")
 
 
 class ScopeOut(BaseModel):

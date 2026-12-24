@@ -1,10 +1,26 @@
 """Views for UC10 · work queues, reports and the audit log."""
 
+import datetime
 from datetime import date
+from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.shared.types import ApiDateTime
+
+
+class TodoTargetOut(BaseModel):
+    kind: Literal["application", "version", "seller", "complaint", "refund", "payment", "measure"]
+    id: int
+
+
+class TodoItemOut(BaseModel):
+    id: int
+    title: str = Field(description="Tên cửa hàng, sản phẩm hoặc loại giấy tờ; không nêu tên người mua")
+    detail: str | None
+    since: ApiDateTime = Field(description="Chờ từ lúc nào")
+    status: str | None = Field(description="Trạng thái của vụ việc, ví dụ để mở đúng tab của khoản hoàn")
+    target: TodoTargetOut = Field(description="Trang mở ra để xử lý")
 
 
 class QueueOut(BaseModel):
@@ -12,6 +28,8 @@ class QueueOut(BaseModel):
     permission: str
     count: int
     oldest_ids: list[int]
+    todo_count: int = Field(description="Số việc người gọi làm được ngay, cùng quy tắc với số trên menu")
+    items: list[TodoItemOut] = Field(description="Tối đa 10 việc trong số đó, chờ lâu nhất trước")
 
 
 class WorkQueuesOut(BaseModel):
@@ -40,6 +58,21 @@ class OverviewOut(BaseModel):
     orders: OrdersOut
     pending_payment: PendingPaymentOut
     refunds: list[RefundSummary]
+
+
+class DayOut(BaseModel):
+    date: datetime.date
+    placed: int
+    goods_value: int
+    cancelled_shop_orders: int
+    pending_orders: int
+    pending_value: int
+    refunds: list[RefundSummary]
+
+
+class DailyOut(BaseModel):
+    period: dict[str, date]
+    days: list[DayOut] = Field(description="Mỗi ngày một dòng, kể cả ngày không có đơn")
 
 
 class ShopReport(BaseModel):

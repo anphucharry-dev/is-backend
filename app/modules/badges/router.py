@@ -22,5 +22,5 @@ def seller_badges(seller: Seller = Depends(current_seller), session: Session = _
 
 @router.get("/staff/badges", response_model=service.StaffBadgesOut, responses=error_responses(*AUTH_STAFF))
 def staff_badges(staff: Staff = Depends(current_staff), session: Session = _S):
-    """Số việc đang chờ nhân viên, theo từng tab; null khi không có quyền."""
-    return service.for_staff(session, staff.staff_id)
+    """Số việc đang chờ nhân viên, theo từng mục menu; null khi không có quyền."""
+    return service.for_staff(session, staff.staff_id, clock.today())
