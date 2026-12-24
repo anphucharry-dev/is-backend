@@ -1,7 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireBuyer, RequireSeller, RequireStaff } from './auth/Guards'
-import { AdminLayout } from './admin/AdminLayout'
+import { AdminHome, AdminLayout } from './admin/AdminLayout'
 import { ApplicationDetail, Applications } from './admin/Applications'
+import { StaffComplaintDetail, StaffComplaints } from './admin/Complaints'
 import { VersionDetail, Versions } from './admin/Versions'
 import { Layout } from './components/Layout'
 import { Addresses } from './pages/Addresses'
@@ -23,6 +24,7 @@ import { Search } from './pages/Search'
 import { Channel } from './seller/Channel'
 import { ShopComplaints, ShopMeasures } from './seller/Complaints'
 import { Dashboard } from './seller/Dashboard'
+import { ShopFinance } from './seller/Finance'
 import { ShopOrders } from './seller/Orders'
 import { ProductEdit } from './seller/ProductEdit'
 import { NewProduct, ShopProducts } from './seller/Products'
@@ -68,16 +70,19 @@ export function App() {
             <Route path="don-hang" element={<ShopOrders />} />
             <Route path="khieu-nai" element={<ShopComplaints />} />
             <Route path="danh-gia" element={<ShopReviews />} />
+            <Route path="bao-cao" element={<ShopFinance />} />
             <Route path="bien-phap" element={<ShopMeasures />} />
           </Route>
         </Route>
         <Route path="admin" element={<RequireStaff />}>
           <Route element={<AdminLayout />}>
-            <Route index element={<Navigate to="ho-so-nguoi-ban" replace />} />
+            <Route index element={<AdminHome />} />
             <Route path="ho-so-nguoi-ban" element={<Applications />} />
             <Route path="ho-so-nguoi-ban/:id" element={<ApplicationDetail />} />
             <Route path="phien-ban-san-pham" element={<Versions />} />
             <Route path="phien-ban-san-pham/:id" element={<VersionDetail />} />
+            <Route path="khieu-nai" element={<StaffComplaints />} />
+            <Route path="khieu-nai/:id" element={<StaffComplaintDetail />} />
           </Route>
         </Route>
         <Route path="*" element={<NotFound />} />

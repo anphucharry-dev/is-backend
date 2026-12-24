@@ -11,6 +11,7 @@ const LINKS = [
   { to: '/ban-hang/don-hang', label: 'Đơn hàng', badge: 'orders', what: 'đơn cần nhận hoặc giao' },
   { to: '/ban-hang/khieu-nai', label: 'Khiếu nại', badge: 'complaints', what: 'khiếu nại chờ cửa hàng trả lời' },
   { to: '/ban-hang/danh-gia', label: 'Đánh giá' },
+  { to: '/ban-hang/bao-cao', label: 'Báo cáo tài chính' },
   { to: '/ban-hang/bien-phap', label: 'Biện pháp' },
 ] as const
 

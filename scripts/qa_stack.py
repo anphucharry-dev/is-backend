@@ -30,7 +30,8 @@ QA_DIR = ROOT / "var" / "qa"
 UPLOADS = QA_DIR / "uploads"
 PIDS = QA_DIR / "pids.json"
 API_PORT, WEB_PORT = 8010, 5180
-SEEDS = ["01_roles_permissions.sql", "02_reference_data.sql", "03_m7_permissions.sql"]
+SEEDS = ["01_roles_permissions.sql", "02_reference_data.sql", "03_m7_permissions.sql",
+         "04_moderator_complaints.sql"]
 MODERATOR = "qa.moderator@example.com"
 STAFF = {MODERATOR: ("QA Kiểm duyệt", ["Moderator"]), "qa.support@example.com": ("QA Hỗ trợ", ["Support"]),
          "qa.admin@example.com": ("QA Quản trị", ["Administrator"])}

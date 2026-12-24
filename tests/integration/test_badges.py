@@ -9,7 +9,8 @@ from app.core import clock
 from app.models import Document, SellerApplication
 from tests.fulfilment_factories import accept, demo_event, placed, reject, seller_event, waybill
 from tests.product_factories import decide, product_reference, staff_headers, submitted_version
-from tests.refund_factories import admin, callback
+from tests.refund_factories import admin, callback, moderator, nobody, open_refund, set_support_limit
+from tests.refund_factories import decide as refund_decide
 from tests.support_factories import act, claim, complain, delivered, support
 
 SELLER, STAFF = "/sellers/me/badges", "/staff/badges"
@@ -57,11 +58,12 @@ def test_complaints_waiting_for_the_shop(demo_client, session, fake_ocr):
     p = delivered(demo_client, session, fake_ocr)
     cid = complain(demo_client, p["hb"], p["so1"]).json()["complaint_id"]
     sp = support(demo_client, session)
+    assert seller(demo_client, p["h1"])["complaints"] == 1  # it may answer before anybody asks
     claim(demo_client, sp, cid)
     act(demo_client, sp, cid, "ask-seller")
     assert seller(demo_client, p["h1"])["complaints"] == 1 and seller(demo_client, p["h2"])["complaints"] == 0
     r = demo_client.post(f"/sellers/me/complaints/{cid}/explanation", headers=p["h1"],
-                         data={"explanation": "Hàng được đóng gói đúng quy cách"})
+                         data={"explanation": "Hàng được đóng gói đúng quy cách", "agrees": "false"})
     assert r.status_code == 200, r.text
     assert seller(demo_client, p["h1"])["complaints"] == 0
 
@@ -102,6 +104,27 @@ def test_staff_badges_follow_the_permissions(client, session, fake_ocr):
     assert (mod["applications"], mod["product_versions"]) == (0, 1)
     ad = client.get(STAFF, headers=admin(client, session)).json()
     assert (ad["applications"], ad["product_versions"]) == (None, None)  # no permission: no number
+    assert (mod["complaints"], ad["complaints"]) == (0, 0)
+    assert client.get(STAFF, headers=nobody(client, session)).json() == {"applications": None, "product_versions": None, "complaints": None}
+
+
+def test_the_staff_complaint_number_is_what_that_person_can_do_now(demo_client, session, fake_ocr):
+    p = delivered(demo_client, session, fake_ocr)
+    cid = complain(demo_client, p["hb"], p["so1"]).json()["complaint_id"]
+    sp, other, ad = support(demo_client, session), moderator(demo_client, session), admin(demo_client, session)
+    n = lambda h: demo_client.get(STAFF, headers=h).json()["complaints"]  # noqa: E731
+    todo = lambda h: [x["complaint_id"] for x in demo_client.get("/staff/complaints", headers=h, params={"todo": True}).json()]  # noqa: E731
+    assert (n(sp), n(other), n(ad)) == (1, 1, 0)
+    claim(demo_client, sp, cid)
+    assert (n(sp), n(other), n(ad)) == (1, 0, 0)
+    act(demo_client, sp, cid, "ask-seller")
+    assert n(sp) == 0  # it is the shop's turn
+    set_support_limit(session, 1000)
+    act(demo_client, sp, cid, "resume")
+    rid = open_refund(demo_client, sp, cid, 20000).json()["refund_id"]
+    assert (n(sp), n(other), n(ad)) == (1, 1, 1)  # a refund waits for anybody who may decide it
+    refund_decide(demo_client, sp, rid, "approve")  # above the limit
+    assert (n(sp), n(other), n(ad)) == (1, 0, 1) and todo(ad) == [cid] and todo(other) == []
 
 
 def test_badges_are_for_their_own_kind_of_account(demo_client, session, fake_ocr):

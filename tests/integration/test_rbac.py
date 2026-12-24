@@ -163,12 +163,13 @@ def test_assigning_and_removing_a_role_changes_the_staff_permissions_and_is_audi
     sid, support = staff_id(session, MOD), role_id(session, "Support")
     r = client.post(f"/staff/accounts/{sid}/roles/{support}", headers=h["ad"], json={"reason": "Trực thêm hỗ trợ"})
     assert r.status_code == 200 and r.json()["roles"] == ["Moderator", "Support"]
-    assert "COMPLAINT_HANDLE" in me_permissions(client, h["mo"])
+    assert "MEASURE_PROPOSE" in me_permissions(client, h["mo"])
     dup = client.post(f"/staff/accounts/{sid}/roles/{support}", headers=h["ad"], json={"reason": "Lại"})
     assert (dup.status_code, dup.json()["error"]["code"]) == (409, "ROLE_ASSIGNMENT_CONFLICT")
     r = client.post(f"/staff/accounts/{sid}/roles/{support}/remove", headers=h["ad"], json={"reason": "Hết ca"})
     assert r.status_code == 200 and r.json()["roles"] == ["Moderator"]
-    assert "COMPLAINT_HANDLE" not in me_permissions(client, h["mo"])
+    assert "MEASURE_PROPOSE" not in me_permissions(client, h["mo"])
+    assert "COMPLAINT_HANDLE" in me_permissions(client, h["mo"])  # the Moderator's own (2026-12-24)
     again = client.post(f"/staff/accounts/{sid}/roles/{support}/remove", headers=h["ad"], json={"reason": "Lại"})
     assert (again.status_code, again.json()["error"]["code"]) == (409, "ROLE_ASSIGNMENT_CONFLICT")
     assert [a.reason for a in audits(session, "STAFF_ROLE", "ASSIGN")] == ["Trực thêm hỗ trợ"]

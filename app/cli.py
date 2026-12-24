@@ -14,7 +14,11 @@ fetches the image-search model (OpenCLIP ViT-B/32: image tower ~350 MB, text tow
 IMAGE_MODEL_DIR (default var/models) and computes the product-type text vectors.
 
     .venv\\Scripts\\python -m app.cli rebuild-image-vectors [--all]
-computes VERSION_IMAGE.image_vector for the photos of approved versions (only the missing ones unless --all)."""
+computes VERSION_IMAGE.image_vector for the photos of approved versions (only the missing ones unless --all).
+
+    .venv\\Scripts\\python -m app.cli grant-moderator-complaints
+runs db/seed/04_moderator_complaints.sql on the database of DATABASE_URL: the Moderator role may handle complaints and
+approve refunds up to 500 000 đ (owner's decision 2026-12-24). Repeatable; nothing else changes."""
 
 import argparse
 import getpass
@@ -31,10 +35,12 @@ from app.models import Role, Staff, StaffRole
 from app.shared.audit import Actor, record
 
 
-def create_staff(email: str, name: str, roles: list[str]) -> int:
-    password = getpass.getpass("Mật khẩu (≥ 8 ký tự): ")
-    if len(password) < 8 or password != getpass.getpass("Nhập lại: "):
-        sys.exit("Mật khẩu quá ngắn hoặc không khớp.")
+def create_staff(email: str, name: str, roles: list[str], password: str | None = None) -> int:
+    """`password` is for scripts/simulate_sales.py, which asks for it itself; the command line always prompts."""
+    if password is None:
+        password = getpass.getpass("Mật khẩu (≥ 8 ký tự): ")
+        if len(password) < 8 or password != getpass.getpass("Nhập lại: "):
+            sys.exit("Mật khẩu quá ngắn hoặc không khớp.")
     with new_session() as s:
         if s.scalar(select(func.count()).select_from(Staff).where(func.lower(Staff.email) == email.lower())):
             sys.exit(f"Đã có nhân viên với email {email}.")
@@ -100,6 +106,41 @@ def rebuild_image_vectors(everything: bool) -> None:
     print(f"Đã tính {done} vector ảnh" + (f", {failed} ảnh không đọc được (thiếu tệp?)" if failed else ""))
 
 
+def grant_moderator_complaints(ask=input) -> int:
+    from sqlalchemy import text
+
+    from app.core.config import ROOT_DIR
+    from app.dbtools import split_sql
+
+    grants = text("""SELECT p.permission_code, rp.max_amount, rp.role_id, rp.permission_id FROM role_permission rp JOIN role r ON r.role_id = rp.role_id
+                     JOIN permission p ON p.permission_id = rp.permission_id
+                     WHERE r.role_name = 'Moderator' AND p.permission_code IN ('COMPLAINT_HANDLE', 'REFUND_APPROVE') ORDER BY 1""")
+    with new_session() as s:
+        name = s.scalar(text("SELECT DATABASE()"))
+        before = s.execute(grants).all()
+        print(f"Database '{name}': cấp cho vai trò Moderator quyền COMPLAINT_HANDLE và REFUND_APPROVE (tối đa 500.000đ).")
+        if ask(f"Gõ đúng tên database ({name}) để tiếp tục: ").strip() != name:
+            print("Đã hủy, không thay đổi gì.")
+            return 1
+        for stmt in split_sql((ROOT_DIR / "db" / "seed" / "04_moderator_complaints.sql").read_text(encoding="utf-8")):
+            if not stmt.upper().startswith("USE "):  # stay on the database of DATABASE_URL
+                s.execute(text(stmt))
+        after = s.execute(grants).all()
+        for code, limit, role_id, permission_id in after:
+            if code not in {row[0] for row in before}:
+                record(s, Actor.system(), "ROLE_PERMISSION", f"{role_id}/{permission_id}", "GRANT",
+                       new={"permission": code, "max_amount": None if limit is None else int(limit)},
+                       reason="Quyết định của chủ dự án 2026-12-24")
+        s.commit()
+    if len(after) != 2:
+        print("Thiếu vai trò hoặc quyền: đã chạy db/seed/01_roles_permissions.sql chưa?")
+        return 1
+    for code, limit, *_ in after:
+        print(f"  {code}: {'có' if limit is None else f'có, tối đa {int(limit):,}đ'.replace(',', '.')}")
+    print("Không có gì mới (đã cấp từ trước)." if before == after else "Xong. Có hiệu lực ngay, không cần khởi động lại.")
+    return 0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -111,6 +152,7 @@ def main() -> None:
     eo.add_argument("--out", type=Path, default=OPENAPI_PATH)
     sub.add_parser("run-jobs", help="Chạy các job định kỳ một lần (hủy đơn ONLINE chưa thanh toán sau 30 phút)")
     sub.add_parser("download-image-model", help="Tải mô hình tìm kiếm bằng ảnh (OpenCLIP ViT-B/32, ~350 MB) vào IMAGE_MODEL_DIR")
+    sub.add_parser("grant-moderator-complaints", help="Cấp quyền xử lý khiếu nại và hoàn tiền cho Moderator (db/seed/04)")
     rv = sub.add_parser("rebuild-image-vectors", help="Tính lại image_vector cho ảnh của các phiên bản đã duyệt")
     rv.add_argument("--all", action="store_true", help="tính lại cả những ảnh đã có vector")
     args = parser.parse_args()
@@ -120,6 +162,8 @@ def main() -> None:
     if args.cmd == "rebuild-image-vectors":
         rebuild_image_vectors(args.all)
         return
+    if args.cmd == "grant-moderator-complaints":
+        sys.exit(grant_moderator_complaints())
     if args.cmd == "export-openapi":
         print(f"Đã ghi {export_openapi(args.out)}")
     elif args.cmd == "run-jobs":

@@ -51,8 +51,8 @@ Q10, Q14, Q15, Q18, Q19, Q20) have no automated test, because the project has no
 
 The API has these; the site has no page for them, so staff still use Swagger:
 
-- **Support:** complaint queue and decisions, refund approval within the limit, proposing measures (hide a product, lock a batch).
-- **Administrator:** payment reconciliation ("Đang đối soát"), refunds above the limit, suspending and restoring sellers, staff roles, criteria
+- **Support:** proposing measures (hide a product, lock a batch). Complaints and their refunds got a screen on 2026-12-24 (`/admin/khieu-nai`, shared with the Moderator and the Administrator).
+- **Administrator:** payment reconciliation ("Đang đối soát"), refunds of cancelled orders, suspending and restoring sellers, staff roles, criteria
   (document types, required documents, avoid items), reports, work queues.
 - **Moderator:** writing blog posts, restoring a suspended seller.
 

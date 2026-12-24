@@ -21,7 +21,6 @@ from app.models.enums import (
     ApplicationStatus,
     AppliesTo,
     CheckStatus,
-    ComplaintStatus,
     FulfillmentType,
     PaymentMethod,
     ResultStatus,
@@ -29,6 +28,7 @@ from app.models.enums import (
     ShopOrderStatus,
     TxnType,
 )
+from app.modules.complaints.service import ANSWERABLE, needs_action
 from app.modules.reports.service import EXPIRY_WINDOW_DAYS
 from app.shared.permissions import has_permission
 
@@ -42,7 +42,7 @@ class PaperOut(BaseModel):
 class SellerBadgesOut(BaseModel):
     orders: int = Field(description="Đơn cần nhận (đơn online: đã thanh toán) hoặc đã nhận mà chưa giao cho đơn vị vận chuyển")
     products: int = Field(description="Sản phẩm có phiên bản mới nhất cần bổ sung hoặc bị từ chối")
-    complaints: int = Field(description="Khiếu nại đang chờ cửa hàng trả lời")
+    complaints: int = Field(description="Khiếu nại cửa hàng còn trả lời được (OPEN hoặc AWAITING_SELLER, chưa trả lời)")
     overview: int = Field(description="Hồ sơ cần bổ sung (1) + số giấy tờ trong `papers`")
     papers: list[PaperOut] = Field(description="Giấy tờ của cửa hàng đã hết hạn hoặc hết hạn trong 30 ngày, chưa có bản mới hơn")
 
@@ -51,6 +51,7 @@ class StaffBadgesOut(BaseModel):
     """null: the caller does not hold the permission of that tab."""
     applications: int | None = Field(description="Hồ sơ chờ duyệt (SELLER_REVIEW)")
     product_versions: int | None = Field(description="Phiên bản chờ duyệt (PRODUCT_REVIEW)")
+    complaints: int | None = Field(description="Khiếu nại người này xử lý được ngay (COMPLAINT_HANDLE) hoặc có khoản hoàn họ quyết định được (REFUND_APPROVE)")
 
 
 def _count(session: Session, column, *where) -> int:
@@ -79,7 +80,8 @@ def _products(session: Session, seller_id: int) -> int:
 def _complaints(session: Session, seller_id: int) -> int:
     return session.scalar(select(func.count()).select_from(Complaint)
                           .join(ShopOrder, ShopOrder.shop_order_id == Complaint.shop_order_id)
-                          .where(ShopOrder.seller_id == seller_id, Complaint.status == ComplaintStatus.AWAITING_SELLER.value)) or 0
+                          .where(ShopOrder.seller_id == seller_id, Complaint.status.in_(ANSWERABLE),
+                                 Complaint.seller_explanation.is_(None))) or 0
 
 
 def _papers(session: Session, seller_id: int, today: date) -> list[PaperOut]:
@@ -109,6 +111,8 @@ def for_seller(session: Session, seller_id: int, today: date) -> SellerBadgesOut
 def for_staff(session: Session, staff_id: int) -> StaffBadgesOut:
     def when(permission: str, column, *where) -> int | None:
         return _count(session, column, *where) if has_permission(session, staff_id, permission) else None
+    cases = needs_action(session, staff_id)
     return StaffBadgesOut(
         applications=when("SELLER_REVIEW", SellerApplication.application_id, SellerApplication.status == ApplicationStatus.PENDING.value),
-        product_versions=when("PRODUCT_REVIEW", ProductVersion.version_id, ProductVersion.review_status == ReviewStatus.PENDING.value))
+        product_versions=when("PRODUCT_REVIEW", ProductVersion.version_id, ProductVersion.review_status == ReviewStatus.PENDING.value),
+        complaints=None if cases is None else _count(session, Complaint.complaint_id, cases))

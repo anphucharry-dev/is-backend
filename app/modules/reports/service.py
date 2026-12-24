@@ -86,14 +86,14 @@ def work_queues(session: Session, staff_id: int, today: date) -> schemas.WorkQue
 
 # --- reports -----------------------------------------------------------------------------------------------------
 
-def _bounds(start: date, end: date) -> tuple[datetime, datetime]:
+def period_bounds(start: date, end: date) -> tuple[datetime, datetime]:
     if end < start or (end - start).days > 365:
         raise Invalid("INVALID_PERIOD", "Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày.",
                       {"from": str(start), "to": str(end)})
     return datetime.combine(start, time.min), datetime.combine(end + timedelta(days=1), time.min)
 
 
-def _paid():
+def was_paid():
     return exists().where(PaymentTxn.order_id == Order.order_id, PaymentTxn.txn_type == TxnType.CHARGE.value,
                           PaymentTxn.result_status == ResultStatus.SUCCESS.value)
 
@@ -106,11 +106,11 @@ def _line_value(session: Session, where) -> int:
 
 
 def overview(session: Session, start: date, end: date) -> schemas.OverviewOut:
-    lo, hi = _bounds(start, end)
+    lo, hi = period_bounds(start, end)
     in_period = and_(Order.placed_at >= lo, Order.placed_at < hi)
     live = ShopOrder.status.not_in(DEAD)
-    cod_or_paid = or_(Order.payment_method == PaymentMethod.COD.value, _paid())
-    unpaid_online = and_(Order.payment_method == PaymentMethod.ONLINE.value, ~_paid())
+    cod_or_paid = or_(Order.payment_method == PaymentMethod.COD.value, was_paid())
+    unpaid_online = and_(Order.payment_method == PaymentMethod.ONLINE.value, ~was_paid())
     placed = session.scalar(select(func.count()).select_from(Order).where(in_period)) or 0
     cancelled = session.scalar(select(func.count()).select_from(ShopOrder).join(Order, Order.order_id == ShopOrder.order_id)
                                .where(in_period, ShopOrder.status.in_(DEAD))) or 0
@@ -137,7 +137,7 @@ def _rate(part: int, whole: int) -> float | None:
 
 
 def sellers(session: Session, start: date, end: date) -> list[schemas.ShopReport]:
-    lo, hi = _bounds(start, end)
+    lo, hi = period_bounds(start, end)
     in_period = and_(Order.placed_at >= lo, Order.placed_at < hi)
     base = select(ShopOrder.seller_id).join(Order, Order.order_id == ShopOrder.order_id).where(in_period)
     shop_orders = _pairs(session.execute(select(ShopOrder.seller_id, func.count()).join(Order, Order.order_id == ShopOrder.order_id)

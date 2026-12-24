@@ -17,7 +17,7 @@ import os
 import sys
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from scripts import demo_documents
@@ -88,14 +88,14 @@ def _ok(response, expected: int, step: str) -> dict:
 
 class Loader:
     def __init__(self, client, mod_email: str, mod_password: str, seller_password: str, data_dir: Path, out,
-                 buyer: tuple[str, str] | None = None):
+                 buyer: tuple[str, str] | None = None, today: date | None = None):
         self.c, self.seller_password, self.data_dir, self.out = client, seller_password, data_dir, out
         self.buyer = buyer
         self.shops: list[dict[str, str]] = []  # headers of every ACTIVE demo seller
         self.mod_email, self.mod_password = mod_email, mod_password
         self.created, self.skipped = Counter(), Counter()
         self.summary = Summary()
-        self.today = datetime.now(VN).date()
+        self.today = today or datetime.now(VN).date()  # expiry dates of papers and batches are counted from here
         self.photos = product_photos(data_dir)
 
     # --- helpers -------------------------------------------------------------------------------
@@ -361,8 +361,8 @@ class Loader:
 
 
 def load(client, *, mod_email: str, mod_password: str, seller_password: str, data_dir: Path = DATA_DIR, out=print,
-         buyer: tuple[str, str] | None = None) -> Summary:
-    return Loader(client, mod_email, mod_password, seller_password, data_dir, out, buyer).run()
+         buyer: tuple[str, str] | None = None, today: date | None = None) -> Summary:
+    return Loader(client, mod_email, mod_password, seller_password, data_dir, out, buyer, today).run()
 
 
 def main(argv: list[str] | None = None, client=None) -> int:

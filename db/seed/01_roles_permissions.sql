@@ -10,7 +10,7 @@ USE is_backend;
 SET @now_vn = UTC_TIMESTAMP() + INTERVAL 7 HOUR;
 
 INSERT INTO role (role_name, description) VALUES
-  ('Moderator',     'Kiểm duyệt nhà bán, giấy tờ và phiên bản sản phẩm (UC01, UC02)'),
+  ('Moderator',     'Kiểm duyệt nhà bán, giấy tờ, phiên bản sản phẩm; quyết định khiếu nại và hoàn tiền trong hạn mức (UC01, UC02, UC09, UC15)'),
   ('Support',       'Hỗ trợ khách hàng: khiếu nại, hoàn tiền trong hạn mức, đề xuất/quyết định biện pháp (UC09, UC15, UC16)'),
   ('Administrator', 'Quản trị: phân quyền, tiêu chí, báo cáo, đình chỉ/khôi phục, quyết định vụ việc vượt quyền (UC10, UC17, UC18)');
 
@@ -66,6 +66,9 @@ FROM (
   UNION ALL SELECT 'Administrator', 'PAYMENT_RECONCILE', NULL
   UNION ALL SELECT 'Administrator', 'MEASURE_ESCALATED', NULL
   UNION ALL SELECT 'Moderator',     'BLOG_MANAGE',       NULL
+  -- Owner's decision 2026-12-24 (db/seed/04_moderator_complaints.sql adds these to a database seeded before it)
+  UNION ALL SELECT 'Moderator',     'COMPLAINT_HANDLE',  NULL
+  UNION ALL SELECT 'Moderator',     'REFUND_APPROVE',    500000
   UNION ALL SELECT 'Administrator', 'BLOG_MANAGE',       NULL
 ) AS g
 JOIN role r       ON r.role_name = g.role_name

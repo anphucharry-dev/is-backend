@@ -2,7 +2,7 @@
 
     .venv\Scripts\python -m scripts.reset_demo            (or scripts\reset_demo.ps1)
 
-Steps: (1) drop and recreate the database named in DATABASE_URL, run docs/schema.sql and db/seed 01-03 and empty the
+Steps: (1) drop and recreate the database named in DATABASE_URL, run docs/schema.sql and db/seed 01-04 and empty the
 upload folder; (2) create a moderator with `python -m app.cli create-staff` (the password is typed at that program's
 own prompt, never stored); (3) after you start the backend with DEMO_MODE=true, run scripts/load_demo_data.py;
 (4) compute the image-search vectors of the approved photos (`python -m app.cli rebuild-image-vectors`; skipped with
@@ -25,7 +25,8 @@ from sqlalchemy.engine import make_url
 from app.core.config import ROOT_DIR, get_settings
 from app.dbtools import recreate_database, split_sql
 
-SEEDS = ["01_roles_permissions.sql", "02_reference_data.sql", "03_m7_permissions.sql"]
+SEEDS = ["01_roles_permissions.sql", "02_reference_data.sql", "03_m7_permissions.sql",
+         "04_moderator_complaints.sql"]
 PYTHON = sys.executable
 
 

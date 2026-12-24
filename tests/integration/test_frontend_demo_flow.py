@@ -46,7 +46,8 @@ def test_shop_signup_request_more_resubmit_check_approve(client, session):
         "email": "mod1@chaydemo.vn", "password": PASSWORD}).json()["access_token"]}
     me = client.get("/staff/me", headers=staff).json()
     assert me["roles"] == ["Moderator"]
-    assert me["permissions"] == ["BLOG_MANAGE", "DOCUMENT_CHECK", "PRODUCT_REVIEW", "SELLER_RESTORE", "SELLER_REVIEW", "WORKQUEUE_VIEW"]
+    assert me["permissions"] == ["BLOG_MANAGE", "COMPLAINT_HANDLE", "DOCUMENT_CHECK", "PRODUCT_REVIEW", "REFUND_APPROVE", "SELLER_RESTORE",
+                                 "SELLER_REVIEW", "WORKQUEUE_VIEW"]
     queue = client.get("/staff/seller-applications", headers=staff).json()
     assert [q["application_id"] for q in queue] == [application_id]
     detail = client.get(f"/staff/seller-applications/{application_id}", headers=staff).json()

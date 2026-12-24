@@ -34,7 +34,7 @@ export const complaintStatus = pick({
   RESOLVED: 'Đã giải quyết',
   CLOSED: 'Đã đóng',
 })
-export const verification = pick({ UNVERIFIED: 'Chưa xác minh', CONFIRMED: 'Đã xác minh có vấn đề', NOT_CONFIRMED: 'Chưa thấy vấn đề' })
+export const verification = pick({ UNVERIFIED: 'Chưa xác minh', CONFIRMED: 'Khiếu nại đúng', NOT_CONFIRMED: 'Khiếu nại không đúng' })
 export const issueType = pick({
   WRONG_DESCRIPTION: 'Sai với mô tả',
   INGREDIENT: 'Thành phần khác với nhãn',
@@ -53,6 +53,7 @@ export const refundStatus = pick({
 /** Who sent a piece of evidence, as the reader sees it: "Bạn" is the one looking at the page. */
 export const evidenceBy = pick({ BUYER: 'Bạn', SELLER: 'Cửa hàng', STAFF: 'Nhân viên' })
 export const evidenceBySeller = pick({ BUYER: 'Người mua', SELLER: 'Bạn', STAFF: 'Nhân viên' })
+export const evidenceByStaff = pick({ BUYER: 'Người mua', SELLER: 'Cửa hàng', STAFF: 'Nhân viên' })
 export const complaintOpen = (status: string) => !['RESOLVED', 'CLOSED'].includes(status)
 
 export const sellingStatus = pick({

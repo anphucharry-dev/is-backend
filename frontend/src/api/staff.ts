@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { API_URL, api } from './client'
-import type { ApplicationDetailOut, ApplicationQueueItem, ReviewDetailOut, ReviewQueueItem, StaffBadges, StaffMeOut } from './types'
+import type { ApplicationDetailOut, ApplicationQueueItem, ReviewDetailOut, ReviewQueueItem, StaffBadges, StaffComplaintItem, StaffComplaintOut, StaffMeOut } from './types'
 
 type Options = Parameters<typeof api>[1]
 
@@ -12,9 +12,9 @@ export function useStaffApi() {
   return useCallback(<T,>(path: string, options: Options = {}) => api<T>(path, { ...options, token: staffToken }), [staffToken])
 }
 
-export function useStaffQuery<T>(key: unknown[], path: string, query?: Record<string, string>, refetchInterval?: number) {
+export function useStaffQuery<T>(key: unknown[], path: string, query?: Record<string, string>, refetchInterval?: number, enabled = true) {
   const { staffToken } = useAuth()
-  return useQuery({ queryKey: ['staff', ...key, staffToken], queryFn: () => api<T>(path, { token: staffToken, query }), enabled: !!staffToken, refetchInterval })
+  return useQuery({ queryKey: ['staff', ...key, staffToken], queryFn: () => api<T>(path, { token: staffToken, query }), enabled: enabled && !!staffToken, refetchInterval })
 }
 
 export const useStaffMe = () => useStaffQuery<StaffMeOut>(['me'], '/staff/me')
@@ -24,6 +24,8 @@ export const useApplicationQueue = (status: string) => useStaffQuery<Application
 export const useApplication = (id: number) => useStaffQuery<ApplicationDetailOut>(['application', id], `/staff/seller-applications/${id}`)
 export const useVersionQueue = (status: string) => useStaffQuery<ReviewQueueItem[]>(['versions', status], '/staff/product-versions', { status })
 export const useVersion = (id: number) => useStaffQuery<ReviewDetailOut>(['version', id], `/staff/product-versions/${id}`)
+export const useStaffComplaints = (query: Record<string, string>) => useStaffQuery<StaffComplaintItem[]>(['complaints', query], '/staff/complaints', query)
+export const useStaffComplaint = (id: number) => useStaffQuery<StaffComplaintOut>(['complaint', id], `/staff/complaints/${id}`, undefined, undefined, Number.isFinite(id))
 
 /** Private files need the Authorization header, so they are fetched and opened as a blob. */
 export async function openFile(path: string, token: string | null) {

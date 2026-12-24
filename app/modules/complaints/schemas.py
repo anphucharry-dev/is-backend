@@ -1,9 +1,12 @@
 """Request and response bodies for UC09 (complaints)."""
 
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.modules.orders.schemas import RefundOut
+from app.modules.refunds.schemas import StaffRefundOut
 from app.shared import limits
 from app.shared.limits import limited
 from app.shared.types import ApiDateTime
@@ -26,6 +29,7 @@ class ComplaintIn(_Strict):
 
 class ExplanationIn(_Strict):
     explanation: limited(limits.EXPLANATION)
+    agrees: bool = Field(description="true: đồng ý với khiếu nại; false: không đồng ý. Đồng ý không tự hoàn tiền")
 
 
 class NoteIn(_Strict):
@@ -69,11 +73,61 @@ class BuyerComplaintOut(BaseModel):
     evidence: list[EvidenceOut]
     staff_notes: list[StaffNoteOut] = Field(
         description="Ghi chú của nhân viên gửi riêng cho bên này, mới nhất trước (đọc từ nhật ký; không có cột riêng)")
+    refunds: list[RefundOut] = Field(description="Các khoản hoàn mở từ khiếu nại này")
 
 
 class SellerComplaintOut(BuyerComplaintOut):
     """What the shop sees: no buyer name, phone or address."""
     seller_explanation: str | None
+    seller_agrees: bool | None = Field(description="Lựa chọn của cửa hàng khi trả lời; null khi chưa trả lời hoặc trả lời trước 2026-12-24")
+    can_answer: bool = Field(description="Cửa hàng còn trả lời được: khiếu nại OPEN hoặc AWAITING_SELLER và chưa trả lời")
+
+
+class CaseBatch(BaseModel):
+    batch_id: int
+    batch_code: str
+    expiry_date: date
+    quantity: int
+    is_locked: bool
+
+
+class CaseLine(BaseModel):
+    line_id: int
+    product_id: int
+    product_name: str
+    quantity: int
+    unit_price: int
+    batches: list[CaseBatch] = Field(description="Lô đã xuất cho dòng hàng này")
+
+
+class CaseOrder(BaseModel):
+    order_id: int
+    placed_at: ApiDateTime
+    payment_method: str
+    fulfillment_type: str
+    goods_total: int
+    delivery_fee: int
+    lines: list[CaseLine]
+
+
+class CaseEvent(BaseModel):
+    at: ApiDateTime
+    actor: Literal["BUYER", "SELLER", "STAFF", "SYSTEM", "PARTNER"]
+    actor_name: str | None = Field(description="Tên nhân viên hoặc cửa hàng; người mua không nêu tên")
+    subject: Literal["COMPLAINT", "REFUND"]
+    action: str
+    status: str | None = Field(description="Trạng thái sau thao tác, nếu có đổi")
+    note: str | None
+    amount: int | None
+
+
+class CaseViewer(BaseModel):
+    """What the staff member reading the case may do; the page shows only these actions."""
+    staff_id: int
+    can_handle: bool = Field(description="COMPLAINT_HANDLE")
+    can_decide_refund: bool = Field(description="REFUND_APPROVE")
+    refund_limit: int | None = Field(description="Hạn mức duyệt hoàn tiền; null = không giới hạn (chỉ có nghĩa khi can_decide_refund)")
+    can_settle_payout: bool = Field(description="Máy chủ demo và có PAYMENT_RECONCILE: giả lập kết quả chuyển tiền")
 
 
 class StaffComplaintOut(SellerComplaintOut):
@@ -82,6 +136,14 @@ class StaffComplaintOut(SellerComplaintOut):
     assigned_to: int | None
     shop_order_status: str
     product_id: int | None
+    shop_name: str
+    assigned_name: str | None
+    order: CaseOrder
+    history: list[CaseEvent] = Field(description="Diễn biến của khiếu nại và các khoản hoàn, cũ nhất trước")
+    refunds: list[StaffRefundOut]
+    collected: int = Field(description="Số tiền đã thu của đơn shop này")
+    refund_available: int = Field(description="Còn hoàn được: đã thu trừ các khoản hoàn còn hiệu lực")
+    viewer: CaseViewer
 
 
 class StaffQueueItem(BaseModel):
@@ -94,3 +156,7 @@ class StaffQueueItem(BaseModel):
     verification: str
     assigned_to: int | None
     submitted_at: ApiDateTime
+    shop_name: str
+    assigned_name: str | None
+    seller_answered: bool
+    refund_status: str | None = Field(description="Trạng thái của khoản hoàn mới nhất từ khiếu nại này")

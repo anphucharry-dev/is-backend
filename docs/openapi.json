@@ -11429,7 +11429,7 @@
           "complaints (UC09) seller"
         ],
         "summary": "Explain",
-        "description": "Shop giải trình khi được hỏi (khiếu nại AWAITING_SELLER → OPEN), có thể kèm tệp.",
+        "description": "Shop trả lời một lần khi khiếu nại OPEN hoặc AWAITING_SELLER (→ OPEN): đồng ý hay không, giải thích, có thể kèm tệp.\nĐồng ý không tự hoàn tiền; nhân viên vẫn là người quyết định.",
         "operationId": "explain_sellers_me_complaints__complaint_id__explanation_post",
         "security": [
           {
@@ -11541,7 +11541,7 @@
             }
           },
           "409": {
-            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `COMPLAINT_STATUS_CONFLICT`: Trạng thái hiện tại của khiếu nại không cho phép thao tác này.",
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `COMPLAINT_STATUS_CONFLICT`: Trạng thái hiện tại của khiếu nại không cho phép thao tác này.\n- `COMPLAINT_ALREADY_ANSWERED`: Cửa hàng đã trả lời khiếu nại này; mỗi khiếu nại chỉ trả lời một lần.",
             "content": {
               "application/json": {
                 "examples": {
@@ -11551,6 +11551,15 @@
                       "error": {
                         "code": "COMPLAINT_STATUS_CONFLICT",
                         "message": "Trạng thái hiện tại của khiếu nại không cho phép thao tác này."
+                      }
+                    }
+                  },
+                  "COMPLAINT_ALREADY_ANSWERED": {
+                    "summary": "Cửa hàng đã trả lời khiếu nại này; mỗi khiếu nại chỉ trả lời một lần.",
+                    "value": {
+                      "error": {
+                        "code": "COMPLAINT_ALREADY_ANSWERED",
+                        "message": "Cửa hàng đã trả lời khiếu nại này; mỗi khiếu nại chỉ trả lời một lần."
                       }
                     }
                   }
@@ -11624,7 +11633,7 @@
           "complaints (UC09) support"
         ],
         "summary": "Queue",
-        "description": "Hàng đợi khiếu nại; lọc theo trạng thái, người phụ trách (ALL/ME/NONE), shop hoặc sản phẩm.",
+        "description": "Hàng đợi khiếu nại; lọc theo trạng thái, người phụ trách (ALL/ME/NONE), shop hoặc sản phẩm. Người chỉ có\nREFUND_APPROVE thấy những vụ đã có khoản hoàn.",
         "operationId": "queue_staff_complaints_get",
         "security": [
           {
@@ -11698,6 +11707,18 @@
               ],
               "title": "Product Id"
             }
+          },
+          {
+            "name": "todo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Chỉ những vụ người gọi xử lý được ngay (cùng số với badge)",
+              "default": false,
+              "title": "Todo"
+            },
+            "description": "Chỉ những vụ người gọi xử lý được ngay (cùng số với badge)"
           }
         ],
         "responses": {
@@ -12354,7 +12375,7 @@
           "complaints (UC09) support"
         ],
         "summary": "Ask Seller",
-        "description": "OPEN → AWAITING_SELLER: nhờ shop giải trình.",
+        "description": "OPEN → AWAITING_SELLER: nhờ shop giải trình; không hỏi lại khi shop đã trả lời.",
         "operationId": "ask_seller_staff_complaints__complaint_id__ask_seller_post",
         "security": [
           {
@@ -12484,7 +12505,7 @@
             }
           },
           "409": {
-            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `NOT_ASSIGNEE`: Chỉ nhân viên đang phụ trách khiếu nại này mới thao tác được.\n- `COMPLAINT_STATUS_CONFLICT`: Trạng thái hiện tại của khiếu nại không cho phép thao tác này.",
+            "description": "Xung đột với trạng thái hiện tại. Mã lỗi:\n- `NOT_ASSIGNEE`: Chỉ nhân viên đang phụ trách khiếu nại này mới thao tác được.\n- `COMPLAINT_STATUS_CONFLICT`: Trạng thái hiện tại của khiếu nại không cho phép thao tác này.\n- `COMPLAINT_ALREADY_ANSWERED`: Cửa hàng đã trả lời khiếu nại này; mỗi khiếu nại chỉ trả lời một lần.",
             "content": {
               "application/json": {
                 "examples": {
@@ -12503,6 +12524,15 @@
                       "error": {
                         "code": "COMPLAINT_STATUS_CONFLICT",
                         "message": "Trạng thái hiện tại của khiếu nại không cho phép thao tác này."
+                      }
+                    }
+                  },
+                  "COMPLAINT_ALREADY_ANSWERED": {
+                    "summary": "Cửa hàng đã trả lời khiếu nại này; mỗi khiếu nại chỉ trả lời một lần.",
+                    "value": {
+                      "error": {
+                        "code": "COMPLAINT_ALREADY_ANSWERED",
+                        "message": "Cửa hàng đã trả lời khiếu nại này; mỗi khiếu nại chỉ trả lời một lần."
                       }
                     }
                   }
@@ -13329,7 +13359,7 @@
           "complaints (UC09) files"
         ],
         "summary": "Evidence File",
-        "description": "Chỉ người mua của khiếu nại, shop của đơn và nhân viên có quyền COMPLAINT_HANDLE tải được.",
+        "description": "Chỉ người mua của khiếu nại, shop của đơn và nhân viên đọc được khiếu nại này tải được.",
         "operationId": "evidence_file_complaint_evidence__evidence_id__file_get",
         "security": [
           {
@@ -16384,6 +16414,146 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/sellers/me/finance": {
+      "get": {
+        "tags": [
+          "finance report (UC10) seller"
+        ],
+        "summary": "Finance",
+        "description": "Doanh thu của cửa hàng trong kỳ, so với kỳ liền trước cùng độ dài. Chưa trừ giá vốn và chi phí.",
+        "operationId": "finance_sellers_me_finance_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Ngày đầu (giờ Việt Nam), tính cả ngày này",
+              "title": "From"
+            },
+            "description": "Ngày đầu (giờ Việt Nam), tính cả ngày này"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Ngày cuối, tính cả ngày này; tối đa 366 ngày",
+              "title": "To"
+            },
+            "description": "Ngày cuối, tính cả ngày này; tối đa 366 ngày"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:\n- `NOT_AUTHENTICATED`: Bạn cần đăng nhập.\n- `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_AUTHENTICATED": {
+                    "summary": "Bạn cần đăng nhập.",
+                    "value": {
+                      "error": {
+                        "code": "NOT_AUTHENTICATED",
+                        "message": "Bạn cần đăng nhập."
+                      }
+                    }
+                  },
+                  "INVALID_TOKEN": {
+                    "summary": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_TOKEN",
+                        "message": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không được phép. Mã lỗi:\n- `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WRONG_ACCOUNT_KIND": {
+                    "summary": "Tài khoản này không dùng được chức năng này.",
+                    "value": {
+                      "error": {
+                        "code": "WRONG_ACCOUNT_KIND",
+                        "message": "Tài khoản này không dùng được chức năng này."
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ. Mã lỗi:\n- `INVALID_PERIOD`: Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày.\n- `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_PERIOD": {
+                    "summary": "Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày.",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_PERIOD",
+                        "message": "Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày."
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "summary": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.",
+                        "details": [
+                          {
+                            "field": "email",
+                            "message": "value is not a valid email address"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/staff/permissions": {
@@ -23004,6 +23174,11 @@
             "type": "string",
             "title": "Explanation"
           },
+          "agrees": {
+            "type": "boolean",
+            "title": "Agrees",
+            "description": "true: đồng ý với khiếu nại, false: không đồng ý"
+          },
           "files": {
             "anyOf": [
               {
@@ -23023,7 +23198,8 @@
         },
         "type": "object",
         "required": [
-          "explanation"
+          "explanation",
+          "agrees"
         ],
         "title": "Body_explain_sellers_me_complaints__complaint_id__explanation_post"
       },
@@ -23302,6 +23478,14 @@
             "type": "array",
             "title": "Staff Notes",
             "description": "Ghi chú của nhân viên gửi riêng cho bên này, mới nhất trước (đọc từ nhật ký; không có cột riêng)"
+          },
+          "refunds": {
+            "items": {
+              "$ref": "#/components/schemas/RefundOut"
+            },
+            "type": "array",
+            "title": "Refunds",
+            "description": "Các khoản hoàn mở từ khiếu nại này"
           }
         },
         "type": "object",
@@ -23318,7 +23502,8 @@
           "submitted_at",
           "resolved_at",
           "evidence",
-          "staff_notes"
+          "staff_notes",
+          "refunds"
         ],
         "title": "BuyerComplaintOut"
       },
@@ -23562,6 +23747,264 @@
           "lines"
         ],
         "title": "CartShopOut"
+      },
+      "CaseBatch": {
+        "properties": {
+          "batch_id": {
+            "type": "integer",
+            "title": "Batch Id"
+          },
+          "batch_code": {
+            "type": "string",
+            "title": "Batch Code"
+          },
+          "expiry_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Expiry Date"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "is_locked": {
+            "type": "boolean",
+            "title": "Is Locked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_id",
+          "batch_code",
+          "expiry_date",
+          "quantity",
+          "is_locked"
+        ],
+        "title": "CaseBatch"
+      },
+      "CaseEvent": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "actor": {
+            "type": "string",
+            "enum": [
+              "BUYER",
+              "SELLER",
+              "STAFF",
+              "SYSTEM",
+              "PARTNER"
+            ],
+            "title": "Actor"
+          },
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Name",
+            "description": "Tên nhân viên hoặc cửa hàng; người mua không nêu tên"
+          },
+          "subject": {
+            "type": "string",
+            "enum": [
+              "COMPLAINT",
+              "REFUND"
+            ],
+            "title": "Subject"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status",
+            "description": "Trạng thái sau thao tác, nếu có đổi"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "actor",
+          "actor_name",
+          "subject",
+          "action",
+          "status",
+          "note",
+          "amount"
+        ],
+        "title": "CaseEvent"
+      },
+      "CaseLine": {
+        "properties": {
+          "line_id": {
+            "type": "integer",
+            "title": "Line Id"
+          },
+          "product_id": {
+            "type": "integer",
+            "title": "Product Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "unit_price": {
+            "type": "integer",
+            "title": "Unit Price"
+          },
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/CaseBatch"
+            },
+            "type": "array",
+            "title": "Batches",
+            "description": "Lô đã xuất cho dòng hàng này"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line_id",
+          "product_id",
+          "product_name",
+          "quantity",
+          "unit_price",
+          "batches"
+        ],
+        "title": "CaseLine"
+      },
+      "CaseOrder": {
+        "properties": {
+          "order_id": {
+            "type": "integer",
+            "title": "Order Id"
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Placed At"
+          },
+          "payment_method": {
+            "type": "string",
+            "title": "Payment Method"
+          },
+          "fulfillment_type": {
+            "type": "string",
+            "title": "Fulfillment Type"
+          },
+          "goods_total": {
+            "type": "integer",
+            "title": "Goods Total"
+          },
+          "delivery_fee": {
+            "type": "integer",
+            "title": "Delivery Fee"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CaseLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "placed_at",
+          "payment_method",
+          "fulfillment_type",
+          "goods_total",
+          "delivery_fee",
+          "lines"
+        ],
+        "title": "CaseOrder"
+      },
+      "CaseViewer": {
+        "properties": {
+          "staff_id": {
+            "type": "integer",
+            "title": "Staff Id"
+          },
+          "can_handle": {
+            "type": "boolean",
+            "title": "Can Handle",
+            "description": "COMPLAINT_HANDLE"
+          },
+          "can_decide_refund": {
+            "type": "boolean",
+            "title": "Can Decide Refund",
+            "description": "REFUND_APPROVE"
+          },
+          "refund_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Limit",
+            "description": "Hạn mức duyệt hoàn tiền; null = không giới hạn (chỉ có nghĩa khi can_decide_refund)"
+          },
+          "can_settle_payout": {
+            "type": "boolean",
+            "title": "Can Settle Payout",
+            "description": "Máy chủ demo và có PAYMENT_RECONCILE: giả lập kết quả chuyển tiền"
+          }
+        },
+        "type": "object",
+        "required": [
+          "staff_id",
+          "can_handle",
+          "can_decide_refund",
+          "refund_limit",
+          "can_settle_payout"
+        ],
+        "title": "CaseViewer",
+        "description": "What the staff member reading the case may do; the page shows only these actions."
       },
       "CatalogDetail": {
         "properties": {
@@ -24498,6 +24941,263 @@
           "changed"
         ],
         "title": "FieldNoteOut"
+      },
+      "FinanceDay": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "gross_sales": {
+            "type": "integer",
+            "title": "Gross Sales"
+          },
+          "refunds": {
+            "type": "integer",
+            "title": "Refunds"
+          },
+          "net_revenue": {
+            "type": "integer",
+            "title": "Net Revenue",
+            "description": "Có thể âm khi hoàn tiền cho đơn giao ở ngày trước"
+          },
+          "orders_delivered": {
+            "type": "integer",
+            "title": "Orders Delivered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "gross_sales",
+          "refunds",
+          "net_revenue",
+          "orders_delivered"
+        ],
+        "title": "FinanceDay"
+      },
+      "FinanceInProgress": {
+        "properties": {
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "value": {
+            "type": "integer",
+            "title": "Value",
+            "description": "Tiền hàng của đơn chưa giao xong lúc này (đơn online: đã thanh toán); không thuộc kỳ nào"
+          }
+        },
+        "type": "object",
+        "required": [
+          "orders",
+          "value"
+        ],
+        "title": "FinanceInProgress"
+      },
+      "FinanceOut": {
+        "properties": {
+          "period": {
+            "additionalProperties": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "object",
+            "title": "Period"
+          },
+          "previous_period": {
+            "additionalProperties": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "object",
+            "title": "Previous Period",
+            "description": "Kỳ liền trước, cùng số ngày"
+          },
+          "current": {
+            "$ref": "#/components/schemas/FinanceTotals"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/FinanceTotals"
+          },
+          "in_progress": {
+            "$ref": "#/components/schemas/FinanceInProgress"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/FinanceDay"
+            },
+            "type": "array",
+            "title": "Daily"
+          },
+          "top_by_quantity": {
+            "items": {
+              "$ref": "#/components/schemas/FinanceProduct"
+            },
+            "type": "array",
+            "title": "Top By Quantity"
+          },
+          "top_by_revenue": {
+            "items": {
+              "$ref": "#/components/schemas/FinanceProduct"
+            },
+            "type": "array",
+            "title": "Top By Revenue"
+          },
+          "orders_by_status": {
+            "items": {
+              "$ref": "#/components/schemas/FinanceStatus"
+            },
+            "type": "array",
+            "title": "Orders By Status",
+            "description": "Đơn đặt trong kỳ, theo trạng thái hiện tại"
+          },
+          "simulated": {
+            "type": "boolean",
+            "title": "Simulated",
+            "description": "Máy chủ chạy ở chế độ demo: trang ghi rõ là dữ liệu mô phỏng"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "previous_period",
+          "current",
+          "previous",
+          "in_progress",
+          "daily",
+          "top_by_quantity",
+          "top_by_revenue",
+          "orders_by_status",
+          "simulated"
+        ],
+        "title": "FinanceOut"
+      },
+      "FinanceProduct": {
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "title": "Product Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "revenue": {
+            "type": "integer",
+            "title": "Revenue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "product_name",
+          "quantity",
+          "revenue"
+        ],
+        "title": "FinanceProduct"
+      },
+      "FinanceStatus": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "orders"
+        ],
+        "title": "FinanceStatus"
+      },
+      "FinanceTotals": {
+        "properties": {
+          "gross_sales": {
+            "type": "integer",
+            "title": "Gross Sales",
+            "description": "Tiền hàng (không gồm phí giao) của đơn DELIVERED/COMPLETED, tính theo ngày giao"
+          },
+          "refunds": {
+            "type": "integer",
+            "title": "Refunds",
+            "description": "Khoản hoàn COMPLETED của các đơn đã giao, tính theo ngày tiền được trả lại"
+          },
+          "net_revenue": {
+            "type": "integer",
+            "title": "Net Revenue",
+            "description": "gross_sales − refunds; chưa trừ giá vốn và chi phí"
+          },
+          "orders_delivered": {
+            "type": "integer",
+            "title": "Orders Delivered"
+          },
+          "items_sold": {
+            "type": "integer",
+            "title": "Items Sold"
+          },
+          "average_order_value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Order Value",
+            "description": "gross_sales / orders_delivered, làm tròn; null khi chưa giao đơn nào"
+          },
+          "orders_placed": {
+            "type": "integer",
+            "title": "Orders Placed",
+            "description": "Đơn đặt trong kỳ (mẫu số của tỷ lệ hủy)"
+          },
+          "orders_cancelled": {
+            "type": "integer",
+            "title": "Orders Cancelled",
+            "description": "Trong số đó, đơn CANCELLED hoặc REJECTED, bất kể bên nào hủy"
+          },
+          "cancellation_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancellation Rate"
+          },
+          "refunds_of_cancelled_orders": {
+            "type": "integer",
+            "title": "Refunds Of Cancelled Orders",
+            "description": "Tiền trả lại cho đơn hủy trước khi giao; chưa từng là doanh thu nên không trừ"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gross_sales",
+          "refunds",
+          "net_revenue",
+          "orders_delivered",
+          "items_sold",
+          "average_order_value",
+          "orders_placed",
+          "orders_cancelled",
+          "cancellation_rate",
+          "refunds_of_cancelled_orders"
+        ],
+        "title": "FinanceTotals"
       },
       "GrantIn": {
         "properties": {
@@ -27103,7 +27803,7 @@
           "complaints": {
             "type": "integer",
             "title": "Complaints",
-            "description": "Khiếu nại đang chờ cửa hàng trả lời"
+            "description": "Khiếu nại cửa hàng còn trả lời được (OPEN hoặc AWAITING_SELLER, chưa trả lời)"
           },
           "overview": {
             "type": "integer",
@@ -27213,6 +27913,14 @@
             "title": "Staff Notes",
             "description": "Ghi chú của nhân viên gửi riêng cho bên này, mới nhất trước (đọc từ nhật ký; không có cột riêng)"
           },
+          "refunds": {
+            "items": {
+              "$ref": "#/components/schemas/RefundOut"
+            },
+            "type": "array",
+            "title": "Refunds",
+            "description": "Các khoản hoàn mở từ khiếu nại này"
+          },
           "seller_explanation": {
             "anyOf": [
               {
@@ -27223,6 +27931,23 @@
               }
             ],
             "title": "Seller Explanation"
+          },
+          "seller_agrees": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Agrees",
+            "description": "Lựa chọn của cửa hàng khi trả lời; null khi chưa trả lời hoặc trả lời trước 2026-12-24"
+          },
+          "can_answer": {
+            "type": "boolean",
+            "title": "Can Answer",
+            "description": "Cửa hàng còn trả lời được: khiếu nại OPEN hoặc AWAITING_SELLER và chưa trả lời"
           }
         },
         "type": "object",
@@ -27240,7 +27965,10 @@
           "resolved_at",
           "evidence",
           "staff_notes",
-          "seller_explanation"
+          "refunds",
+          "seller_explanation",
+          "seller_agrees",
+          "can_answer"
         ],
         "title": "SellerComplaintOut",
         "description": "What the shop sees: no buyer name, phone or address."
@@ -28304,12 +29032,25 @@
             ],
             "title": "Product Versions",
             "description": "Phiên bản chờ duyệt (PRODUCT_REVIEW)"
+          },
+          "complaints": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Complaints",
+            "description": "Khiếu nại người này xử lý được ngay (COMPLAINT_HANDLE) hoặc có khoản hoàn họ quyết định được (REFUND_APPROVE)"
           }
         },
         "type": "object",
         "required": [
           "applications",
-          "product_versions"
+          "product_versions",
+          "complaints"
         ],
         "title": "StaffBadgesOut",
         "description": "null: the caller does not hold the permission of that tab."
@@ -28398,6 +29139,13 @@
             "title": "Staff Notes",
             "description": "Ghi chú của nhân viên gửi riêng cho bên này, mới nhất trước (đọc từ nhật ký; không có cột riêng)"
           },
+          "refunds": {
+            "items": {
+              "$ref": "#/components/schemas/StaffRefundOut"
+            },
+            "type": "array",
+            "title": "Refunds"
+          },
           "seller_explanation": {
             "anyOf": [
               {
@@ -28408,6 +29156,23 @@
               }
             ],
             "title": "Seller Explanation"
+          },
+          "seller_agrees": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Agrees",
+            "description": "Lựa chọn của cửa hàng khi trả lời; null khi chưa trả lời hoặc trả lời trước 2026-12-24"
+          },
+          "can_answer": {
+            "type": "boolean",
+            "title": "Can Answer",
+            "description": "Cửa hàng còn trả lời được: khiếu nại OPEN hoặc AWAITING_SELLER và chưa trả lời"
           },
           "buyer_id": {
             "type": "integer",
@@ -28442,6 +29207,45 @@
               }
             ],
             "title": "Product Id"
+          },
+          "shop_name": {
+            "type": "string",
+            "title": "Shop Name"
+          },
+          "assigned_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Name"
+          },
+          "order": {
+            "$ref": "#/components/schemas/CaseOrder"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/CaseEvent"
+            },
+            "type": "array",
+            "title": "History",
+            "description": "Diễn biến của khiếu nại và các khoản hoàn, cũ nhất trước"
+          },
+          "collected": {
+            "type": "integer",
+            "title": "Collected",
+            "description": "Số tiền đã thu của đơn shop này"
+          },
+          "refund_available": {
+            "type": "integer",
+            "title": "Refund Available",
+            "description": "Còn hoàn được: đã thu trừ các khoản hoàn còn hiệu lực"
+          },
+          "viewer": {
+            "$ref": "#/components/schemas/CaseViewer"
           }
         },
         "type": "object",
@@ -28459,12 +29263,22 @@
           "resolved_at",
           "evidence",
           "staff_notes",
+          "refunds",
           "seller_explanation",
+          "seller_agrees",
+          "can_answer",
           "buyer_id",
           "seller_id",
           "assigned_to",
           "shop_order_status",
-          "product_id"
+          "product_id",
+          "shop_name",
+          "assigned_name",
+          "order",
+          "history",
+          "collected",
+          "refund_available",
+          "viewer"
         ],
         "title": "StaffComplaintOut"
       },
@@ -28690,6 +29504,37 @@
             "type": "string",
             "format": "date-time",
             "title": "Submitted At"
+          },
+          "shop_name": {
+            "type": "string",
+            "title": "Shop Name"
+          },
+          "assigned_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Name"
+          },
+          "seller_answered": {
+            "type": "boolean",
+            "title": "Seller Answered"
+          },
+          "refund_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Status",
+            "description": "Trạng thái của khoản hoàn mới nhất từ khiếu nại này"
           }
         },
         "type": "object",
@@ -28702,7 +29547,11 @@
           "status",
           "verification",
           "assigned_to",
-          "submitted_at"
+          "submitted_at",
+          "shop_name",
+          "assigned_name",
+          "seller_answered",
+          "refund_status"
         ],
         "title": "StaffQueueItem"
       },

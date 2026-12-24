@@ -18,7 +18,7 @@ def test_require_permission_passes_through_any_role(session):
     staff_id = create_staff(session, "mod@san.vn", ["Moderator"])
     require_permission(session, staff_id, "SELLER_REVIEW")
     with pytest.raises(Forbidden) as exc:
-        require_permission(session, staff_id, "REFUND_APPROVE")
+        require_permission(session, staff_id, "PAYMENT_RECONCILE")
     assert exc.value.code == "PERMISSION_DENIED"
 
 
@@ -29,9 +29,11 @@ def test_administrator_has_no_moderation_permission_by_default(session):
         require_permission(session, admin, "SELLER_REVIEW")
 
 
-def test_refund_limit_is_500000_for_support_and_unlimited_with_admin_role(session):
+def test_refund_limit_is_500000_for_support_and_moderator_and_unlimited_with_admin_role(session):
     seed_roles(session)
     support = create_staff(session, "sp@san.vn", ["Support"])
+    moderator = create_staff(session, "mod@san.vn", ["Moderator"])
+    assert permission_limit(session, moderator, "REFUND_APPROVE") == Decimal(500000)
     both = create_staff(session, "sp2@san.vn", ["Support", "Administrator"])
     assert permission_limit(session, support, "REFUND_APPROVE") == Decimal(500000)
     assert permission_limit(session, both, "REFUND_APPROVE") is None  # NULL = no limit wins

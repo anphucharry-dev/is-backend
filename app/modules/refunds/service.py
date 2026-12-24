@@ -44,6 +44,11 @@ from app.shared.permissions import permission_limit
 logger = logging.getLogger(__name__)
 R = RefundStatus
 DECIDABLE = {R.UNDER_REVIEW.value, R.ESCALATED.value}
+def decidable(limit) -> set[str]:
+    """The refunds a holder of REFUND_APPROVE decides: an escalated one needs a holder without a limit."""
+    return DECIDABLE if limit is None else {R.UNDER_REVIEW.value}
+
+
 NOT_COUNTED = {R.REJECTED.value, R.FAILED.value}
 OPEN_COMPLAINT = {ComplaintStatus.OPEN.value, ComplaintStatus.ESCALATED.value, ComplaintStatus.RESOLVED.value}
 
@@ -223,11 +228,11 @@ def approve(session: Session, staff_id: int, refund_id: int) -> schemas.StaffRef
     if r.status == R.ESCALATED.value and limit is not None:
         raise _above_authority(limit)
     buyer_id = order.buyer_id
-    if limit is not None and r.amount > limit:  # above Support's authority: the administrator decides (§8)
+    if limit is not None and r.amount > limit:  # above this staff member's authority: the administrator decides (§8)
         r.status = R.ESCALATED.value
         session.flush()
         record(session, Actor.staff(staff_id), "REFUND", refund_id, "ESCALATE", old={"status": R.UNDER_REVIEW.value},
-               new={"status": r.status}, reason="Vượt hạn mức duyệt của nhân viên hỗ trợ")
+               new={"status": r.status}, reason="Vượt hạn mức duyệt của nhân viên")
         return staff_out(session, r)
     now = clock.now()
     old = r.status

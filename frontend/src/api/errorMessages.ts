@@ -25,6 +25,7 @@ export const errorMessages: Record<string, string> = {
   "CATEGORY_LOCKED_APPROVED": "Sản phẩm đã từng được duyệt nên không đổi được ngành hàng. Hãy tạo sản phẩm mới ở đúng ngành hàng.",
   "CATEGORY_LOCKED_PENDING": "Sản phẩm đang chờ duyệt nên chưa đổi được ngành hàng. Hãy bấm “Rút lại để sửa” trước.",
   "CATEGORY_NOT_GRANTED": "Danh mục của sản phẩm chưa được cấp trong phạm vi bán hiện tại của shop.",
+  "COMPLAINT_ALREADY_ANSWERED": "Cửa hàng đã trả lời khiếu nại này; mỗi khiếu nại chỉ trả lời một lần.",
   "COMPLAINT_ASSIGNED": "Khiếu nại đã được nhân viên khác nhận.",
   "COMPLAINT_EXISTS": "Đơn (dòng hàng) này đã có một khiếu nại chưa kết thúc.",
   "COMPLAINT_NOT_ALLOWED": "Đơn ở trạng thái này chưa khiếu nại được (cần đã giao; chưa nhận hàng chỉ khiếu nại sau ngày hẹn giao).",

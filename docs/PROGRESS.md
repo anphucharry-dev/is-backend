@@ -52,3 +52,10 @@
 - Kênh người bán có tab "Đánh giá" (chỉ đọc), ảnh nhỏ trước tên sản phẩm (tải khi cuộn tới), số việc cần làm trên các tab; khu quản trị cũng có số trên tab.
 - Ô có độ dài tối thiểu ghi rõ trước khi gõ và đếm trực tiếp; nút đang đóng nói lý do. Giới hạn giống nhau ở giao diện và máy chủ.
 - Ảnh chụp 1440 và 390 px: `docs/qa/screens/ra-*.png`.
+
+## Báo cáo tài chính, khiếu nại trọn vòng, lịch sử bán hàng mô phỏng (feature/demo-dataset-ocr-qa, 2026-12-24)
+- Kiểm duyệt viên quyết định khiếu nại (quyết định của chủ dự án 2026-12-24): tab "Khiếu nại" ở `/admin` có hàng đợi, nhận vụ, lời hai bên và tệp, đơn và lô, diễn biến, kết luận, khung hoàn tiền; vượt 500.000đ thì quản trị viên quyết định ngay trên cùng trang. Phần báo cáo cần sửa theo: `docs/open-issues.md` #97.
+- Người bán trả lời khiếu nại một lần (đồng ý / không đồng ý, giải thích, tệp) và luôn thấy bước tiếp theo; người mua thấy trạng thái, kết luận và khoản hoàn.
+- Tab "Báo cáo tài chính" của người bán: 7 / 30 / 90 ngày hoặc tự chọn, so với kỳ trước, biểu đồ vẽ bằng SVG/CSS của dự án (không thêm thư viện), bảng cùng số liệu.
+- `scripts/simulate_sales.py`: khoảng 30 ngày bán hàng mô phỏng qua API với đồng hồ mô phỏng, trong một database riêng.
+- Không đổi schema. Database cũ: `python -m app.cli grant-moderator-complaints`. Ảnh chụp: `docs/qa/screens/rb-*.png`.

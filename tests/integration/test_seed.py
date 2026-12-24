@@ -31,7 +31,7 @@ def test_seed_loads_and_matches_decisions(db_ready):
         refund = dict(q("""SELECT r.role_name, rp.max_amount FROM role_permission rp
                            JOIN role r ON r.role_id = rp.role_id JOIN permission p ON p.permission_id = rp.permission_id
                            WHERE p.permission_code = 'REFUND_APPROVE'"""))
-        assert refund == {"Support": 500000, "Administrator": None}
+        assert refund == {"Moderator": 500000, "Support": 500000, "Administrator": None}
         assert q("SELECT seller_requirement, has_expiry FROM document_type WHERE type_name = :n",
                  n="Giấy chứng nhận cơ sở đủ điều kiện ATTP") == [("ENTERPRISE", 1)]
         mandatory = {r[0] for r in q("SELECT item_name FROM avoid_item WHERE is_mandatory")}

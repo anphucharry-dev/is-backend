@@ -12,7 +12,7 @@ from app.core.security import AccountKind
 from app.models import Buyer, Seller, Staff
 from app.modules.auth.deps import account_of, current_buyer, current_seller, current_staff
 from app.modules.complaints import schemas, service
-from app.shared.permissions import require_permission
+from app.shared.permissions import has_permission, require_permission
 from app.shared.storage import read_uploads
 
 buyer_router = APIRouter(prefix="/buyers/me", tags=["complaints (UC09) buyer"])
@@ -33,6 +33,13 @@ def _form(model, **fields):
 def handler(staff: Staff = Depends(current_staff), session: Session = _S) -> Staff:
     """Support staff: COMPLAINT_HANDLE is checked inside the request's transaction."""
     require_permission(session, staff.staff_id, "COMPLAINT_HANDLE")
+    return staff
+
+
+def reader(staff: Staff = Depends(current_staff), session: Session = _S) -> Staff:
+    """Reading: COMPLAINT_HANDLE, or REFUND_APPROVE for the cases that have a refund (service.require_case_reader)."""
+    if not has_permission(session, staff.staff_id, "REFUND_APPROVE"):
+        require_permission(session, staff.staff_id, "COMPLAINT_HANDLE")
     return staff
 
 
@@ -95,13 +102,16 @@ def shop_complaint(complaint_id: int, seller: Seller = Depends(current_seller), 
 
 
 @seller_router.post("/complaints/{complaint_id}/explanation", response_model=schemas.SellerComplaintOut,
-                    responses=error_responses(*AUTH_SELLER, "COMPLAINT_NOT_FOUND", "COMPLAINT_STATUS_CONFLICT", "TOO_MANY_FILES",
-                                              "BAD_FILE_TYPE", "BAD_FILE_SIZE", VALIDATION))
-def explain(complaint_id: int, explanation: str = Form(...), files: list[UploadFile] | None = File(None, description=_FILES),
+                    responses=error_responses(*AUTH_SELLER, "COMPLAINT_NOT_FOUND", "COMPLAINT_STATUS_CONFLICT",
+                                              "COMPLAINT_ALREADY_ANSWERED", "TOO_MANY_FILES", "BAD_FILE_TYPE", "BAD_FILE_SIZE", VALIDATION))
+def explain(complaint_id: int, explanation: str = Form(...),
+            agrees: bool = Form(..., description="true: đồng ý với khiếu nại, false: không đồng ý"),
+            files: list[UploadFile] | None = File(None, description=_FILES),
             seller: Seller = Depends(current_seller), session: Session = _S):
-    """Shop giải trình khi được hỏi (khiếu nại AWAITING_SELLER → OPEN), có thể kèm tệp."""
-    body = _form(schemas.ExplanationIn, explanation=explanation)
-    return service.explain(session, seller.seller_id, complaint_id, body.explanation, read_uploads(files))
+    """Shop trả lời một lần khi khiếu nại OPEN hoặc AWAITING_SELLER (→ OPEN): đồng ý hay không, giải thích, có thể kèm tệp.
+    Đồng ý không tự hoàn tiền; nhân viên vẫn là người quyết định."""
+    body = _form(schemas.ExplanationIn, explanation=explanation, agrees=agrees)
+    return service.explain(session, seller.seller_id, complaint_id, body.explanation, body.agrees, read_uploads(files))
 
 
 # --- staff -------------------------------------------------------------------------------------------------
@@ -112,15 +122,18 @@ _ACT = (*_STAFF, "COMPLAINT_NOT_FOUND", "NOT_ASSIGNEE", "COMPLAINT_STATUS_CONFLI
 
 @staff_router.get("/complaints", response_model=list[schemas.StaffQueueItem], responses=error_responses(*_STAFF, VALIDATION))
 def queue(status: schemas.StatusName | None = None, assigned: str = Query("ALL", pattern="^(ALL|ME|NONE)$"),
-          seller_id: int | None = None, product_id: int | None = None, staff: Staff = Depends(handler), session: Session = _S):
-    """Hàng đợi khiếu nại; lọc theo trạng thái, người phụ trách (ALL/ME/NONE), shop hoặc sản phẩm."""
-    return service.queue(session, staff.staff_id, status, assigned, seller_id, product_id)
+          seller_id: int | None = None, product_id: int | None = None,
+          todo: bool = Query(False, description="Chỉ những vụ người gọi xử lý được ngay (cùng số với badge)"),
+          staff: Staff = Depends(reader), session: Session = _S):
+    """Hàng đợi khiếu nại; lọc theo trạng thái, người phụ trách (ALL/ME/NONE), shop hoặc sản phẩm. Người chỉ có
+    REFUND_APPROVE thấy những vụ đã có khoản hoàn."""
+    return service.queue(session, staff.staff_id, status, assigned, seller_id, product_id, todo)
 
 
 @staff_router.get("/complaints/{complaint_id}", response_model=schemas.StaffComplaintOut,
                   responses=error_responses(*_STAFF, "COMPLAINT_NOT_FOUND", VALIDATION))
-def detail(complaint_id: int, staff: Staff = Depends(handler), session: Session = _S):
-    return service.get_for_staff(session, complaint_id)
+def detail(complaint_id: int, staff: Staff = Depends(reader), session: Session = _S):
+    return service.get_for_staff(session, staff.staff_id, complaint_id)
 
 
 @staff_router.post("/complaints/{complaint_id}/claim", response_model=schemas.StaffComplaintOut,
@@ -139,9 +152,9 @@ def request_evidence(complaint_id: int, body: schemas.NoteIn, staff: Staff = Dep
 
 
 @staff_router.post("/complaints/{complaint_id}/ask-seller", response_model=schemas.StaffComplaintOut,
-                   responses=error_responses(*_ACT))
+                   responses=error_responses(*_ACT, "COMPLAINT_ALREADY_ANSWERED"))
 def ask_seller(complaint_id: int, body: schemas.NoteIn, staff: Staff = Depends(handler), session: Session = _S):
-    """OPEN → AWAITING_SELLER: nhờ shop giải trình."""
+    """OPEN → AWAITING_SELLER: nhờ shop giải trình; không hỏi lại khi shop đã trả lời."""
     return service.ask_seller(session, staff.staff_id, complaint_id, body.note)
 
 
@@ -183,10 +196,10 @@ def evidence_file(evidence_id: int,
                   account: tuple[AccountKind, Buyer | Seller | Staff] = Depends(
                       account_of(AccountKind.BUYER, AccountKind.SELLER, AccountKind.STAFF)),
                   session: Session = _S):
-    """Chỉ người mua của khiếu nại, shop của đơn và nhân viên có quyền COMPLAINT_HANDLE tải được."""
+    """Chỉ người mua của khiếu nại, shop của đơn và nhân viên đọc được khiếu nại này tải được."""
     kind, who = account
     if kind is AccountKind.STAFF:
-        require_permission(session, who.staff_id, "COMPLAINT_HANDLE")
+        reader(who, session)
     account_id = {AccountKind.BUYER: lambda: who.buyer_id, AccountKind.SELLER: lambda: who.seller_id,
                   AccountKind.STAFF: lambda: who.staff_id}[kind]()
     path, media_type = service.evidence_path(session, kind.value, account_id, evidence_id)

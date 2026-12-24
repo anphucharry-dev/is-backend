@@ -2,13 +2,15 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, messageOf } from '../api/client'
-import { openEvidence, useBuyerApi, useComplaint, useComplaints, useOrders, useRefunds } from '../api/buyer'
+import { useBuyerApi, useComplaint, useComplaints, useOrders, useRefunds } from '../api/buyer'
 import type { ComplaintOut } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
+import { EvidenceList, RefundLines } from '../components/CaseBits'
 import { Field } from '../components/Field'
 import { LimitedText, WhyClosed } from '../components/LimitedText'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
+import { buyerNext } from '../lib/complaintView'
 import { vnd, when } from '../lib/format'
 import { LIMITS, tooShort } from '../lib/limits'
 import { complaintOpen, complaintStatus, evidenceBy, issueType, refundStatus, verification } from '../lib/labels'
@@ -196,11 +198,12 @@ export function ComplaintDetail() {
         <span aria-current="page">{c.tracking_code}</span>
       </nav>
       <h1>Khiếu nại {c.tracking_code}</h1>
+      <p className="next-step"><b>{complaintOpen(c.status) ? 'Bước tiếp theo:' : 'Kết quả:'}</b> {buyerNext(c)}</p>
       <section className="panel">
         <dl className="facts wide">
           <dt>Trạng thái</dt>
           <dd>{complaintStatus(c.status)}</dd>
-          <dt>Xác minh</dt>
+          <dt>Kết luận</dt>
           <dd>{verification(c.verification)}</dd>
           <dt>Vấn đề</dt>
           <dd>{issueType(c.issue_type)}</dd>
@@ -218,31 +221,22 @@ export function ComplaintDetail() {
           )}
           {c.resolution && (
             <>
-              <dt>Kết quả</dt>
-              <dd>{c.resolution}</dd>
+              <dt>Giải thích</dt>
+              <dd className="user-text">{c.resolution}</dd>
             </>
           )}
         </dl>
-        <p>{c.description}</p>
+        <p className="user-text">{c.description}</p>
       </section>
+      {c.refunds.length > 0 && (
+        <section className="panel">
+          <h2>Hoàn tiền</h2>
+          <RefundLines refunds={c.refunds} />
+        </section>
+      )}
       <section className="panel">
         <h2>Bằng chứng</h2>
-        {c.evidence.length === 0 ? (
-          <p className="muted">Chưa có tệp nào.</p>
-        ) : (
-          <ul className="plain">
-            {c.evidence.map((ev) => (
-              <li key={ev.evidence_id}>
-                <button type="button" className="linklike" onClick={() => openEvidence(ev.evidence_id, buyerToken).catch(() => toast('Không mở được tệp.', 'error'))}>
-                  Tệp #{ev.evidence_id}
-                </button>{' '}
-                <span className="muted">
-                  {evidenceBy(ev.submitted_by)} · {when(ev.uploaded_at)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <EvidenceList files={c.evidence} token={buyerToken} by={evidenceBy} />
         {complaintOpen(c.status) && (
           <form
             className="form inline-form"
@@ -268,7 +262,7 @@ export function ComplaintDetail() {
           <ul className="plain">
             {c.staff_notes.map((n, i) => (
               <li key={i}>
-                <p>{n.note}</p>
+                <p className="user-text">{n.note}</p>
                 <p className="muted">{when(n.logged_at)}</p>
               </li>
             ))}

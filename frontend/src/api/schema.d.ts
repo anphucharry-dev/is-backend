@@ -1327,7 +1327,8 @@ export interface paths {
         put?: never;
         /**
          * Explain
-         * @description Shop giải trình khi được hỏi (khiếu nại AWAITING_SELLER → OPEN), có thể kèm tệp.
+         * @description Shop trả lời một lần khi khiếu nại OPEN hoặc AWAITING_SELLER (→ OPEN): đồng ý hay không, giải thích, có thể kèm tệp.
+         *     Đồng ý không tự hoàn tiền; nhân viên vẫn là người quyết định.
          */
         post: operations["explain_sellers_me_complaints__complaint_id__explanation_post"];
         delete?: never;
@@ -1345,7 +1346,8 @@ export interface paths {
         };
         /**
          * Queue
-         * @description Hàng đợi khiếu nại; lọc theo trạng thái, người phụ trách (ALL/ME/NONE), shop hoặc sản phẩm.
+         * @description Hàng đợi khiếu nại; lọc theo trạng thái, người phụ trách (ALL/ME/NONE), shop hoặc sản phẩm. Người chỉ có
+         *     REFUND_APPROVE thấy những vụ đã có khoản hoàn.
          */
         get: operations["queue_staff_complaints_get"];
         put?: never;
@@ -1424,7 +1426,7 @@ export interface paths {
         put?: never;
         /**
          * Ask Seller
-         * @description OPEN → AWAITING_SELLER: nhờ shop giải trình.
+         * @description OPEN → AWAITING_SELLER: nhờ shop giải trình; không hỏi lại khi shop đã trả lời.
          */
         post: operations["ask_seller_staff_complaints__complaint_id__ask_seller_post"];
         delete?: never;
@@ -1522,7 +1524,7 @@ export interface paths {
         };
         /**
          * Evidence File
-         * @description Chỉ người mua của khiếu nại, shop của đơn và nhân viên có quyền COMPLAINT_HANDLE tải được.
+         * @description Chỉ người mua của khiếu nại, shop của đơn và nhân viên đọc được khiếu nại này tải được.
          */
         get: operations["evidence_file_complaint_evidence__evidence_id__file_get"];
         put?: never;
@@ -1848,6 +1850,26 @@ export interface paths {
          * @description Các biện pháp trên sản phẩm và lô của shop (chỉ xem).
          */
         get: operations["my_measures_sellers_me_measures_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sellers/me/finance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finance
+         * @description Doanh thu của cửa hàng trong kỳ, so với kỳ liền trước cùng độ dài. Chưa trừ giá vốn và chi phí.
+         */
+        get: operations["finance_sellers_me_finance_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2920,6 +2942,11 @@ export interface components {
             /** Explanation */
             explanation: string;
             /**
+             * Agrees
+             * @description true: đồng ý với khiếu nại, false: không đồng ý
+             */
+            agrees: boolean;
+            /**
              * Files
              * @description Tệp bằng chứng (PDF, JPG, PNG, WEBP; tối đa 5 tệp mỗi lần).
              */
@@ -3031,6 +3058,11 @@ export interface components {
              * @description Ghi chú của nhân viên gửi riêng cho bên này, mới nhất trước (đọc từ nhật ký; không có cột riêng)
              */
             staff_notes: components["schemas"]["StaffNoteOut"][];
+            /**
+             * Refunds
+             * @description Các khoản hoàn mở từ khiếu nại này
+             */
+            refunds: components["schemas"]["RefundOut"][];
         };
         /** BuyerOut */
         BuyerOut: {
@@ -3114,6 +3146,122 @@ export interface components {
             goods_total: number;
             /** Lines */
             lines: components["schemas"]["CartLineOut"][];
+        };
+        /** CaseBatch */
+        CaseBatch: {
+            /** Batch Id */
+            batch_id: number;
+            /** Batch Code */
+            batch_code: string;
+            /**
+             * Expiry Date
+             * Format: date
+             */
+            expiry_date: string;
+            /** Quantity */
+            quantity: number;
+            /** Is Locked */
+            is_locked: boolean;
+        };
+        /** CaseEvent */
+        CaseEvent: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Actor
+             * @enum {string}
+             */
+            actor: "BUYER" | "SELLER" | "STAFF" | "SYSTEM" | "PARTNER";
+            /**
+             * Actor Name
+             * @description Tên nhân viên hoặc cửa hàng; người mua không nêu tên
+             */
+            actor_name: string | null;
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "COMPLAINT" | "REFUND";
+            /** Action */
+            action: string;
+            /**
+             * Status
+             * @description Trạng thái sau thao tác, nếu có đổi
+             */
+            status: string | null;
+            /** Note */
+            note: string | null;
+            /** Amount */
+            amount: number | null;
+        };
+        /** CaseLine */
+        CaseLine: {
+            /** Line Id */
+            line_id: number;
+            /** Product Id */
+            product_id: number;
+            /** Product Name */
+            product_name: string;
+            /** Quantity */
+            quantity: number;
+            /** Unit Price */
+            unit_price: number;
+            /**
+             * Batches
+             * @description Lô đã xuất cho dòng hàng này
+             */
+            batches: components["schemas"]["CaseBatch"][];
+        };
+        /** CaseOrder */
+        CaseOrder: {
+            /** Order Id */
+            order_id: number;
+            /**
+             * Placed At
+             * Format: date-time
+             */
+            placed_at: string;
+            /** Payment Method */
+            payment_method: string;
+            /** Fulfillment Type */
+            fulfillment_type: string;
+            /** Goods Total */
+            goods_total: number;
+            /** Delivery Fee */
+            delivery_fee: number;
+            /** Lines */
+            lines: components["schemas"]["CaseLine"][];
+        };
+        /**
+         * CaseViewer
+         * @description What the staff member reading the case may do; the page shows only these actions.
+         */
+        CaseViewer: {
+            /** Staff Id */
+            staff_id: number;
+            /**
+             * Can Handle
+             * @description COMPLAINT_HANDLE
+             */
+            can_handle: boolean;
+            /**
+             * Can Decide Refund
+             * @description REFUND_APPROVE
+             */
+            can_decide_refund: boolean;
+            /**
+             * Refund Limit
+             * @description Hạn mức duyệt hoàn tiền; null = không giới hạn (chỉ có nghĩa khi can_decide_refund)
+             */
+            refund_limit: number | null;
+            /**
+             * Can Settle Payout
+             * @description Máy chủ demo và có PAYMENT_RECONCILE: giả lập kết quả chuyển tiền
+             */
+            can_settle_payout: boolean;
         };
         /** CatalogDetail */
         CatalogDetail: {
@@ -3533,6 +3681,130 @@ export interface components {
              * @description Người bán đã đổi ô này sau khi có ghi chú
              */
             changed: boolean;
+        };
+        /** FinanceDay */
+        FinanceDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Gross Sales */
+            gross_sales: number;
+            /** Refunds */
+            refunds: number;
+            /**
+             * Net Revenue
+             * @description Có thể âm khi hoàn tiền cho đơn giao ở ngày trước
+             */
+            net_revenue: number;
+            /** Orders Delivered */
+            orders_delivered: number;
+        };
+        /** FinanceInProgress */
+        FinanceInProgress: {
+            /** Orders */
+            orders: number;
+            /**
+             * Value
+             * @description Tiền hàng của đơn chưa giao xong lúc này (đơn online: đã thanh toán); không thuộc kỳ nào
+             */
+            value: number;
+        };
+        /** FinanceOut */
+        FinanceOut: {
+            /** Period */
+            period: {
+                [key: string]: string;
+            };
+            /**
+             * Previous Period
+             * @description Kỳ liền trước, cùng số ngày
+             */
+            previous_period: {
+                [key: string]: string;
+            };
+            current: components["schemas"]["FinanceTotals"];
+            previous: components["schemas"]["FinanceTotals"];
+            in_progress: components["schemas"]["FinanceInProgress"];
+            /** Daily */
+            daily: components["schemas"]["FinanceDay"][];
+            /** Top By Quantity */
+            top_by_quantity: components["schemas"]["FinanceProduct"][];
+            /** Top By Revenue */
+            top_by_revenue: components["schemas"]["FinanceProduct"][];
+            /**
+             * Orders By Status
+             * @description Đơn đặt trong kỳ, theo trạng thái hiện tại
+             */
+            orders_by_status: components["schemas"]["FinanceStatus"][];
+            /**
+             * Simulated
+             * @description Máy chủ chạy ở chế độ demo: trang ghi rõ là dữ liệu mô phỏng
+             */
+            simulated: boolean;
+        };
+        /** FinanceProduct */
+        FinanceProduct: {
+            /** Product Id */
+            product_id: number;
+            /** Product Name */
+            product_name: string;
+            /** Quantity */
+            quantity: number;
+            /** Revenue */
+            revenue: number;
+        };
+        /** FinanceStatus */
+        FinanceStatus: {
+            /** Status */
+            status: string;
+            /** Orders */
+            orders: number;
+        };
+        /** FinanceTotals */
+        FinanceTotals: {
+            /**
+             * Gross Sales
+             * @description Tiền hàng (không gồm phí giao) của đơn DELIVERED/COMPLETED, tính theo ngày giao
+             */
+            gross_sales: number;
+            /**
+             * Refunds
+             * @description Khoản hoàn COMPLETED của các đơn đã giao, tính theo ngày tiền được trả lại
+             */
+            refunds: number;
+            /**
+             * Net Revenue
+             * @description gross_sales − refunds; chưa trừ giá vốn và chi phí
+             */
+            net_revenue: number;
+            /** Orders Delivered */
+            orders_delivered: number;
+            /** Items Sold */
+            items_sold: number;
+            /**
+             * Average Order Value
+             * @description gross_sales / orders_delivered, làm tròn; null khi chưa giao đơn nào
+             */
+            average_order_value: number | null;
+            /**
+             * Orders Placed
+             * @description Đơn đặt trong kỳ (mẫu số của tỷ lệ hủy)
+             */
+            orders_placed: number;
+            /**
+             * Orders Cancelled
+             * @description Trong số đó, đơn CANCELLED hoặc REJECTED, bất kể bên nào hủy
+             */
+            orders_cancelled: number;
+            /** Cancellation Rate */
+            cancellation_rate: number | null;
+            /**
+             * Refunds Of Cancelled Orders
+             * @description Tiền trả lại cho đơn hủy trước khi giao; chưa từng là doanh thu nên không trừ
+             */
+            refunds_of_cancelled_orders: number;
         };
         /** GrantIn */
         GrantIn: {
@@ -4553,7 +4825,7 @@ export interface components {
             products: number;
             /**
              * Complaints
-             * @description Khiếu nại đang chờ cửa hàng trả lời
+             * @description Khiếu nại cửa hàng còn trả lời được (OPEN hoặc AWAITING_SELLER, chưa trả lời)
              */
             complaints: number;
             /**
@@ -4604,8 +4876,23 @@ export interface components {
              * @description Ghi chú của nhân viên gửi riêng cho bên này, mới nhất trước (đọc từ nhật ký; không có cột riêng)
              */
             staff_notes: components["schemas"]["StaffNoteOut"][];
+            /**
+             * Refunds
+             * @description Các khoản hoàn mở từ khiếu nại này
+             */
+            refunds: components["schemas"]["RefundOut"][];
             /** Seller Explanation */
             seller_explanation: string | null;
+            /**
+             * Seller Agrees
+             * @description Lựa chọn của cửa hàng khi trả lời; null khi chưa trả lời hoặc trả lời trước 2026-12-24
+             */
+            seller_agrees: boolean | null;
+            /**
+             * Can Answer
+             * @description Cửa hàng còn trả lời được: khiếu nại OPEN hoặc AWAITING_SELLER và chưa trả lời
+             */
+            can_answer: boolean;
         };
         /** SellerEventIn */
         SellerEventIn: {
@@ -5018,6 +5305,11 @@ export interface components {
              * @description Phiên bản chờ duyệt (PRODUCT_REVIEW)
              */
             product_versions: number | null;
+            /**
+             * Complaints
+             * @description Khiếu nại người này xử lý được ngay (COMPLAINT_HANDLE) hoặc có khoản hoàn họ quyết định được (REFUND_APPROVE)
+             */
+            complaints: number | null;
         };
         /** StaffComplaintOut */
         StaffComplaintOut: {
@@ -5053,8 +5345,20 @@ export interface components {
              * @description Ghi chú của nhân viên gửi riêng cho bên này, mới nhất trước (đọc từ nhật ký; không có cột riêng)
              */
             staff_notes: components["schemas"]["StaffNoteOut"][];
+            /** Refunds */
+            refunds: components["schemas"]["StaffRefundOut"][];
             /** Seller Explanation */
             seller_explanation: string | null;
+            /**
+             * Seller Agrees
+             * @description Lựa chọn của cửa hàng khi trả lời; null khi chưa trả lời hoặc trả lời trước 2026-12-24
+             */
+            seller_agrees: boolean | null;
+            /**
+             * Can Answer
+             * @description Cửa hàng còn trả lời được: khiếu nại OPEN hoặc AWAITING_SELLER và chưa trả lời
+             */
+            can_answer: boolean;
             /** Buyer Id */
             buyer_id: number;
             /** Seller Id */
@@ -5065,6 +5369,27 @@ export interface components {
             shop_order_status: string;
             /** Product Id */
             product_id: number | null;
+            /** Shop Name */
+            shop_name: string;
+            /** Assigned Name */
+            assigned_name: string | null;
+            order: components["schemas"]["CaseOrder"];
+            /**
+             * History
+             * @description Diễn biến của khiếu nại và các khoản hoàn, cũ nhất trước
+             */
+            history: components["schemas"]["CaseEvent"][];
+            /**
+             * Collected
+             * @description Số tiền đã thu của đơn shop này
+             */
+            collected: number;
+            /**
+             * Refund Available
+             * @description Còn hoàn được: đã thu trừ các khoản hoàn còn hiệu lực
+             */
+            refund_available: number;
+            viewer: components["schemas"]["CaseViewer"];
         };
         /** StaffMeOut */
         StaffMeOut: {
@@ -5158,6 +5483,17 @@ export interface components {
              * Format: date-time
              */
             submitted_at: string;
+            /** Shop Name */
+            shop_name: string;
+            /** Assigned Name */
+            assigned_name: string | null;
+            /** Seller Answered */
+            seller_answered: boolean;
+            /**
+             * Refund Status
+             * @description Trạng thái của khoản hoàn mới nhất từ khiếu nại này
+             */
+            refund_status: string | null;
         };
         /** StaffRefundOut */
         StaffRefundOut: {
@@ -11025,6 +11361,7 @@ export interface operations {
             /**
              * @description Xung đột với trạng thái hiện tại. Mã lỗi:
              *     - `COMPLAINT_STATUS_CONFLICT`: Trạng thái hiện tại của khiếu nại không cho phép thao tác này.
+             *     - `COMPLAINT_ALREADY_ANSWERED`: Cửa hàng đã trả lời khiếu nại này; mỗi khiếu nại chỉ trả lời một lần.
              */
             409: {
                 headers: {
@@ -11058,6 +11395,8 @@ export interface operations {
                 assigned?: string;
                 seller_id?: number | null;
                 product_id?: number | null;
+                /** @description Chỉ những vụ người gọi xử lý được ngay (cùng số với badge) */
+                todo?: boolean;
             };
             header?: never;
             path?: never;
@@ -11431,6 +11770,7 @@ export interface operations {
              * @description Xung đột với trạng thái hiện tại. Mã lỗi:
              *     - `NOT_ASSIGNEE`: Chỉ nhân viên đang phụ trách khiếu nại này mới thao tác được.
              *     - `COMPLAINT_STATUS_CONFLICT`: Trạng thái hiện tại của khiếu nại không cho phép thao tác này.
+             *     - `COMPLAINT_ALREADY_ANSWERED`: Cửa hàng đã trả lời khiếu nại này; mỗi khiếu nại chỉ trả lời một lần.
              */
             409: {
                 headers: {
@@ -13236,6 +13576,69 @@ export interface operations {
              *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
              */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    finance_sellers_me_finance_get: {
+        parameters: {
+            query: {
+                /** @description Ngày đầu (giờ Việt Nam), tính cả ngày này */
+                from: string;
+                /** @description Ngày cuối, tính cả ngày này; tối đa 366 ngày */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceOut"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `INVALID_PERIOD`: Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày.
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

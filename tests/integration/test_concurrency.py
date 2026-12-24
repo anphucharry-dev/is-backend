@@ -426,3 +426,47 @@ def test_two_refunds_for_the_same_shop_order_at_once_cannot_exceed_what_was_coll
     assert next(r for r in results if isinstance(r, AppError)).code == "REFUND_EXCEEDS_COLLECTED"
     session.expire_all()
     assert session.scalar(select(func.count()).select_from(Refund)) == 1
+
+
+# --- 2026-12-24: the shop's answer and the staff's decision are serialised by the COMPLAINT lock ---------
+
+@pytest.mark.parametrize("shop_first", [True, False])
+def test_a_shop_answer_racing_with_a_decision(demo_client, session, fake_ocr, monkeypatch, shop_first):
+    from app.models import AuditLog, Complaint
+    from app.modules.complaints import service as complaints
+
+    p, cid, _, staff_id = _complaint_case(demo_client, session, fake_ocr)
+    answer = lambda s: complaints.explain(s, p["s1"], cid, "Hàng đóng gói đúng quy cách", False, [])  # noqa: E731
+
+    def resolve(s):
+        complaints._lock(s, cid)  # the lock is held before the clock is read, as `_in_order` expects
+        return complaints.resolve(s, staff_id, cid, "CONFIRMED", "Đã xác minh hộp móp")
+
+    first, second = _in_order(monkeypatch, *((answer, resolve) if shop_first else (resolve, answer)))
+    session.expire_all()
+    case = session.get(Complaint, cid)
+    assert not isinstance(first, AppError) and case.status == "RESOLVED"
+    if shop_first:  # the decision waited and was made with the answer on file
+        assert not isinstance(second, AppError) and second.seller_agrees is False and case.seller_explanation
+    else:  # too late: nothing of the answer is kept
+        assert second.code == "COMPLAINT_STATUS_CONFLICT" and case.seller_explanation is None
+        assert session.scalar(select(func.count()).select_from(AuditLog).where(AuditLog.action == "EXPLAIN")) == 0
+
+
+def test_two_staff_claiming_at_once_and_two_answers_at_once(demo_client, session, fake_ocr, monkeypatch):
+    from app.models import Complaint, Staff
+    from app.modules.complaints import service as complaints
+    from tests.support_factories import complain, delivered
+
+    p = delivered(demo_client, session, fake_ocr)
+    cid = complain(demo_client, p["hb"], p["so1"]).json()["complaint_id"]
+    staff = list(session.scalars(select(Staff.staff_id).where(Staff.email.in_(["sp@san.vn", "mod@san.vn"]))))
+    real_now = clock.now
+    monkeypatch.setattr(clock, "now", lambda: (time.sleep(0.3), real_now())[1])
+    claims = _run_together(2, lambda s, i: complaints.claim(s, staff[i], cid))
+    assert [r.code for r in claims if isinstance(r, AppError)] == ["COMPLAINT_ASSIGNED"], claims
+    answers = _run_together(2, lambda s, i: complaints.explain(s, p["s1"], cid, f"Câu trả lời số {i} của shop", bool(i), []))
+    assert [r.code for r in answers if isinstance(r, AppError)] == ["COMPLAINT_ALREADY_ANSWERED"], answers
+    session.expire_all()
+    won = next(r for r in answers if not isinstance(r, AppError))
+    assert session.get(Complaint, cid).seller_explanation == won.seller_explanation

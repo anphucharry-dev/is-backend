@@ -13,7 +13,7 @@ Stack: Python 3.10+ · FastAPI · SQLAlchemy 2 (map vào bảng có sẵn, khôn
    .venv\Scripts\python -m pip install -e ".[dev]"
    ```
 4. Tạo DB `is_backend`: mở `docs/schema.sql` trong Workbench → Execute all.
-5. Seed (chỉ sau khi đã duyệt): `db/seed/01_roles_permissions.sql`, rồi `db/seed/02_reference_data.sql`.
+5. Seed (chỉ sau khi đã duyệt): `db/seed/01_roles_permissions.sql`, rồi `02_reference_data.sql`, `03_m7_permissions.sql`, `04_moderator_complaints.sql`. Database đã có sẵn: chạy `.venv\Scripts\python -m app.cli grant-moderator-complaints` để kiểm duyệt viên xử lý được khiếu nại.
 6. Tạo tài khoản nhân viên: `.venv\Scripts\python -m app.cli create-staff --email admin@san.vn --name "Quản trị" --role Administrator`
 7. (Không bắt buộc) Cài Tesseract để đọc ảnh nhãn: xem mục "OCR (Tesseract)" bên dưới.
 
@@ -109,7 +109,7 @@ cd frontend; npm install; npm run dev
 ```
 Mở http://localhost:5173. Kiểm tra toàn bộ: `npm run check` (typecheck, lint, vitest, build). Muốn có đơn mẫu và mục "Bán chạy", đặt `DEMO_BUYER_EMAIL` và `DEMO_BUYER_PASSWORD` trong `.env` rồi chạy bộ nạp demo (không in mật khẩu). Ảnh banner/danh mục: xem `frontend/public/img/CREDITS.md`. Địa chỉ API đặt bằng `VITE_API_URL` (xem `frontend/.env.example`, mặc định http://localhost:8000). Bật `DEMO_MODE=true` ở backend nếu cần các route `/demo/*`.
 
-Khi API đổi: `npm run gen:api` (trong `frontend/`) sinh lại kiểu từ `docs/openapi.json` và bảng thông báo lỗi tiếng Việt theo `error.code` (`scripts/export_error_messages.py`). Khu quản trị có hai trang cho moderator (đăng nhập tab "Nhân viên" rồi vào `/admin`): duyệt hồ sơ người bán (kiểm tra giấy tờ, duyệt / yêu cầu bổ sung / từ chối) và duyệt phiên bản sản phẩm (ảnh nhãn cạnh bảng khai báo). Mọi việc khác của nhân viên vẫn làm qua Swagger (`/docs`).
+Khi API đổi: `npm run gen:api` (trong `frontend/`) sinh lại kiểu từ `docs/openapi.json` và bảng thông báo lỗi tiếng Việt theo `error.code` (`scripts/export_error_messages.py`). Khu quản trị có ba trang (đăng nhập tab "Nhân viên" rồi vào `/admin`): duyệt hồ sơ người bán (kiểm tra giấy tờ, duyệt / yêu cầu bổ sung / từ chối) và duyệt phiên bản sản phẩm (ảnh nhãn cạnh bảng khai báo), xử lý khiếu nại và hoàn tiền (quản trị viên dùng cùng trang cho khoản vượt hạn mức). Mọi việc khác của nhân viên vẫn làm qua Swagger (`/docs`).
 
 ## Dữ liệu demo
 
@@ -126,9 +126,20 @@ Muốn xóa sạch và nạp lại từ đầu, **tự chạy** (script không c
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\reset_demo.ps1
 ```
-Script xóa và tạo lại database trong `DATABASE_URL` (từ chối database `*_test`), chạy `docs/schema.sql` và `db/seed` 01–03, dọn thư mục tệp tải lên, rồi gọi `app.cli create-staff` (mật khẩu moderator gõ tại prompt, không lưu). Sau đó nhắc bạn khởi động lại backend với `DEMO_MODE=true` và chạy bộ nạp demo; mật khẩu cho bộ nạp lấy từ biến môi trường `DEMO_*` hoặc gõ tại prompt, chỉ truyền cho tiến trình nạp, không ghi vào file.
+Script xóa và tạo lại database trong `DATABASE_URL` (từ chối database `*_test`), chạy `docs/schema.sql` và `db/seed` 01–04, dọn thư mục tệp tải lên, rồi gọi `app.cli create-staff` (mật khẩu moderator gõ tại prompt, không lưu). Sau đó nhắc bạn khởi động lại backend với `DEMO_MODE=true` và chạy bộ nạp demo; mật khẩu cho bộ nạp lấy từ biến môi trường `DEMO_*` hoặc gõ tại prompt, chỉ truyền cho tiến trình nạp, không ghi vào file.
 
 Bộ nạp: cuối cùng in tóm tắt; mã thoát 1 nếu có bước lỗi, 2 nếu thiếu biến môi trường. Chạy lại sẽ bỏ qua phần đã có. Kịch bản `p41` chỉ hiện cảnh báo mâu thuẫn khi máy đã cài Tesseract.
+
+### Lịch sử bán hàng mô phỏng (cho tab "Báo cáo tài chính")
+
+Lệnh dưới tạo khoảng 30 ngày đơn hàng mô phỏng **qua mã API** với đồng hồ mô phỏng, trong một database riêng (`is_backend_history`); không đụng tới `is_backend`. Lý do cần database riêng: cửa hàng và sản phẩm demo trong `is_backend` mới được duyệt gần đây, đơn của 30 ngày trước sẽ có ngày trước khi được duyệt. Chạy một lần `db/scripts/grant-history-database.sql` bằng root trong MySQL Workbench, rồi:
+```powershell
+.venv\Scripts\python -m scripts.simulate_sales --new-database is_backend_history
+```
+Lệnh hỏi gõ lại tên database và đặt một mật khẩu chung cho các tài khoản mô phỏng. Sau đó chạy backend với database đó (tắt backend cũ trước, cùng cổng 8000):
+```powershell
+.venv\Scripts\python -m scripts.simulate_sales --serve is_backend_history
+```
 
 ## Job định kỳ và chế độ demo
 

@@ -29,6 +29,11 @@ def moderator(client, session):
     return staff_login(client, session, "mo@san.vn", ["Moderator"])
 
 
+def nobody(client, session):
+    """A staff member without any role: every permission is missing."""
+    return staff_login(client, session, "none@san.vn", [])
+
+
 def set_support_limit(session, amount: int) -> None:
     """Lower the Support REFUND_APPROVE limit so that small amounts already need the administrator."""
     from app.models import Permission, Role

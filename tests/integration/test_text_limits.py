@@ -49,5 +49,5 @@ def test_explanation_and_staff_texts(demo_client, session, fake_ocr):
     assert _too_short(act(demo_client, sp, cid, "resolve", verification="CONFIRMED", resolution="Đúng rồi"))
     assert act(demo_client, sp, cid, "ask-seller").status_code == 200
     url = f"/sellers/me/complaints/{cid}/explanation"
-    assert _too_short(demo_client.post(url, headers=p["h1"], data={"explanation": "quá ngắn"}))
-    assert demo_client.post(url, headers=p["h1"], data={"explanation": "a" * 1001}).status_code == 422
+    assert _too_short(demo_client.post(url, headers=p["h1"], data={"explanation": "quá ngắn", "agrees": "true"}))
+    assert demo_client.post(url, headers=p["h1"], data={"explanation": "a" * 1001, "agrees": "true"}).status_code == 422
