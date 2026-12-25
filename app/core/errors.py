@@ -152,6 +152,7 @@ ERROR_CODES: dict[str, tuple[int, str]] = {
     "COMPLAINT_STATUS_CONFLICT": (409, "Trạng thái hiện tại của khiếu nại không cho phép thao tác này."),
     "COMPLAINT_ALREADY_ANSWERED": (409, "Cửa hàng đã trả lời khiếu nại này; mỗi khiếu nại chỉ trả lời một lần."),
     "COMPLAINT_ASSIGNED": (409, "Khiếu nại đã được nhân viên khác nhận."),
+    "COMPLAINT_NOT_WAITING": (409, "Khiếu nại này không còn chờ biện pháp: đã có đề xuất, đã ghi là không cần, hoặc chưa được kết luận là đúng."),
     "NOT_ASSIGNEE": (409, "Chỉ nhân viên đang phụ trách khiếu nại này mới thao tác được."),
     "TOO_MANY_FILES": (422, "Mỗi lần gửi tối đa 5 tệp."),
     "EVIDENCE_NOT_FOUND": (404, "Không tìm thấy tệp bằng chứng."),

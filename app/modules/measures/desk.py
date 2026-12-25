@@ -175,6 +175,20 @@ def board(session: Session, tab: str, page: int, page_size: int) -> schemas.Boar
                              counts=schemas.BoardCounts(**counts))
 
 
+def waiting_complaints(session: Session, page: int, page_size: int) -> schemas.WaitingComplaintPage:
+    """Found right, and no measure yet: the oldest conclusion first."""
+    where = service.waiting_complaints()
+    rows = session.execute(select(Complaint, Seller.shop_name).join(ShopOrder, ShopOrder.shop_order_id == Complaint.shop_order_id)
+                           .join(Seller, Seller.seller_id == ShopOrder.seller_id).where(where)
+                           .order_by(Complaint.resolved_at, Complaint.complaint_id).limit(page_size).offset((page - 1) * page_size)).all()
+    names = complaints.product_names(session, [(c.shop_order_id, c.line_id) for c, _ in rows])
+    return schemas.WaitingComplaintPage(
+        total=session.scalar(select(func.count()).select_from(Complaint).where(where)), page=page, page_size=page_size,
+        items=[schemas.WaitingComplaintOut(complaint_id=c.complaint_id, tracking_code=c.tracking_code, issue_type=c.issue_type,
+                                           product_names=products, shop_name=shop, resolution=c.resolution, resolved_at=c.resolved_at)
+               for (c, shop), products in zip(rows, names, strict=True)])
+
+
 # --- one measure --------------------------------------------------------------------------------------------------
 
 def _case_of(session: Session, m: Measure) -> Complaint | None:

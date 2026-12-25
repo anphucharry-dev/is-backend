@@ -97,14 +97,17 @@ def _sellers(where, _today):
     return stmt, lambda i, shop, at, status: _item(i, shop, "Đã đủ giấy tờ để khôi phục", at, "seller", status=status)
 
 
-def _complaints(where, _today):
-    since = Complaint.submitted_at
+def _complaints(where, _today, since=Complaint.submitted_at):
     stmt = select(Complaint.complaint_id, Complaint.tracking_code, Seller.shop_name, ProductVersion.product_name, since, Complaint.status) \
         .join(ShopOrder, ShopOrder.shop_order_id == Complaint.shop_order_id).join(Seller, Seller.seller_id == ShopOrder.seller_id) \
         .outerjoin(OrderLine, OrderLine.line_id == Complaint.line_id).outerjoin(ProductVersion, ProductVersion.version_id == OrderLine.version_id) \
         .where(where).order_by(since, Complaint.complaint_id)
     return stmt, lambda i, code, shop, product, at, status: _item(
         i, product or f"Cả đơn của {shop}", f"{shop} · {code}" if product else code, at, "complaint", status=status)
+
+
+def _without_measure(where, today):
+    return _complaints(where, today, Complaint.resolved_at)
 
 
 def _refunds(where, _today):
@@ -146,7 +149,7 @@ def _payments(where, _today):
 _BUILD = {
     "applications_pending": _applications, "documents_unchecked": _unchecked, "documents_expiring": _expiring,
     "product_versions_pending": _versions, "sellers_temp_suspended": _sellers, "complaints_open": _complaints,
-    "refunds_to_decide": _refunds, "measures_to_decide": _measures, "payments_needs_check": _payments,
+    "complaints_without_measure": _without_measure, "refunds_to_decide": _refunds, "measures_to_decide": _measures, "payments_needs_check": _payments,
 }
 
 

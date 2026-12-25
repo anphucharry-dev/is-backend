@@ -14,7 +14,7 @@ import { Empty, QueryState } from '../components/States'
 import { MeasureStatus } from '../components/StatusMark'
 import { casePath, NEW_MEASURE } from '../lib/adminMenu'
 import { CASE_REASONS, REFUND_REASONS } from '../lib/commonReasons'
-import { ACTION_BUTTON, ACTION_DONE, ACTION_EFFECT, ACTION_LABEL, ACTION_TEXT, canClaim, ESCALATE_HINT, eventLabel, proposeClosed, staffActions, type StaffAction } from '../lib/complaintView'
+import { ACTION_BUTTON, ACTION_DONE, ACTION_EFFECT, ACTION_LABEL, ACTION_TEXT, canClaim, eventLabel, proposeClosed, staffActions, type StaffAction } from '../lib/complaintView'
 import { day, vnd, when } from '../lib/format'
 import { PAGE_SIZE, pageOf, useAddress, useBackTo, useHere } from '../lib/useAddress'
 import { focusResult } from '../lib/focusResult'
@@ -121,7 +121,6 @@ function Act({ c }: { c: StaffComplaintOut }) {
             ))}
           </div>
           {chosen && <ReasonField id="case-text" label={`${ACTION_TEXT[chosen]} (bắt buộc)`} value={text} onChange={setText} limit={limit} common={CASE_REASONS[chosen]} rows={4} />}
-          {chosen === 'escalate' && <p className="muted">{ESCALATE_HINT}</p>}
           {chosen === 'resolve-yes' && <p className="muted">Kết luận không tự hoàn tiền. Đề xuất hoàn tiền ở mục "Hoàn tiền" bên dưới, trước hoặc sau khi kết luận.</p>}
           <WhyClosed id="case-stop" reason={stop} />
           <button type="submit" className="btn btn-primary" disabled={send.isPending || !!stop} aria-describedby="case-stop">{send.isPending ? 'Đang gửi…' : chosen ? ACTION_BUTTON[chosen] : 'Thực hiện'}</button>
@@ -199,7 +198,7 @@ function NextMeasure({ c }: { c: StaffComplaintOut }) {
           {live.length === 0 && <p>Nếu người mua khác cũng có thể gặp lỗi này, hãy khóa lô hàng hoặc ẩn sản phẩm.</p>}
           <div className="row-actions"><Link className={`btn ${live.length ? 'btn-ghost' : 'btn-primary'}`} to={`${NEW_MEASURE}?khieu-nai=${c.complaint_id}`} state={state}>{live.length ? 'Đề xuất biện pháp khác' : 'Đề xuất biện pháp'}</Link></div>
         </>
-      ) : <p>Muốn ẩn sản phẩm hoặc khóa lô, hãy báo nhân viên hỗ trợ kèm mã khiếu nại này.</p>)}
+      ) : <p>Nhân viên hỗ trợ quyết định có ẩn sản phẩm hoặc khóa lô hay không. Bạn không cần báo lại cho họ.</p>)}
     </section>
   )
 }

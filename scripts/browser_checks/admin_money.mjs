@@ -109,6 +109,8 @@ try {
   const words = await a.text(card)
   a.check(words.includes(money(arrived.charge.amount - 1000)) && words.includes(money(arrived.charge.amount)), 'both amounts are named')
   a.check(!(await a.text()).includes('Cổng báo đã nhận') && !/NEEDS_CHECK|AMOUNT_DIFFERS|ORDER_PAID/.test(await a.text()), 'no promise that the money came, no code words')
+  for (const says of ['Đơn đang chờ đối soát không bị tự hủy và vẫn giữ hàng trong kho', 'Hạn trả tiền 30 phút tính theo lúc cổng trả lời, không theo lúc bạn chọn'])
+    a.check((await a.text()).includes(says), `the page says: ${says}`)
   for (const f of await audit(a.p)) a.fail(`payments: ${f}`)
   await a.shot('money-payments')
   await a.click('Tiền đã về', card)

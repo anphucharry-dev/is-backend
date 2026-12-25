@@ -12,6 +12,7 @@ import { MeasurePhoto, ProductPhoto } from '../components/ProductPhoto'
 import { ReasonField } from '../components/ReasonField'
 import { Empty, QueryState } from '../components/States'
 import { useToast } from '../components/Toast'
+import { WAITING_TAB } from '../lib/adminMenu'
 import { MEASURE_REASONS } from '../lib/commonReasons'
 import { day } from '../lib/format'
 import { focusResult } from '../lib/focusResult'
@@ -62,7 +63,7 @@ function Form() {
   const now = !!product && !!action && (action === 'HIDE_PRODUCT' || !!batch) && label !== SEND_UP
   return (
     <div className="wrap">
-      <p><Link to={caseId ? `/admin/khieu-nai/${caseId}` : '/admin/san-pham-vi-pham'} state={state}>{caseId ? '← Về khiếu nại' : '← Sản phẩm vi phạm'}</Link></p>
+      <p>{state?.from === WAITING_TAB ? <Link to={`/admin/san-pham-vi-pham${state.back}`}>← Khiếu nại đúng, chưa có biện pháp</Link> : <Link to={caseId ? `/admin/khieu-nai/${caseId}` : '/admin/san-pham-vi-pham'} state={state}>{caseId ? '← Về khiếu nại' : '← Sản phẩm vi phạm'}</Link>}</p>
       <h1>Đề xuất biện pháp</h1>
       <p className="muted">{caseId ? 'Các sản phẩm trong đơn hàng của khiếu nại; sản phẩm bị khiếu nại đứng đầu.' : 'Tìm sản phẩm có vấn đề. Nếu có khiếu nại đúng về sản phẩm này, hãy bắt đầu từ trang khiếu nại đó.'}</p>
       {!caseId && (

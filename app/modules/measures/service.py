@@ -4,12 +4,13 @@ Lock order: MEASURE row, then the PRODUCT or BATCH row it changes. Applying or l
 PRODUCT.staff_hidden / BATCH.is_locked in the same transaction. Locking a batch does not touch reservations
 that already exist (#73): orders placed before the lock can still be fulfilled."""
 
-from sqlalchemy import func, select
+from sqlalchemy import BigInteger, and_, cast, exists, func, select
 from sqlalchemy.orm import Session
 
 from app.core import clock
 from app.core.errors import Conflict, Forbidden, NotFound
 from app.models import (
+    AuditLog,
     Batch,
     Complaint,
     Measure,
@@ -155,6 +156,24 @@ def propose(session: Session, staff_id: int, body: schemas.ProposeIn) -> schemas
 
 def is_confirmed(c: Complaint) -> bool:
     return c.status == ComplaintStatus.RESOLVED.value and c.verification == Verification.CONFIRMED.value
+
+
+def waiting_complaints():
+    """Complaints found right for which nobody has proposed a measure or written down that none is needed, as a WHERE clause.
+    The second answer lives in AUDIT_LOG only."""
+    settled = select(cast(AuditLog.entity_id, BigInteger)).where(AuditLog.entity_name == "COMPLAINT", AuditLog.action == "NO_MEASURE")
+    return and_(Complaint.status == ComplaintStatus.RESOLVED.value, Complaint.verification == Verification.CONFIRMED.value,
+                ~exists().where(Measure.complaint_id == Complaint.complaint_id), Complaint.complaint_id.not_in(settled))
+
+
+def no_measure(session: Session, staff_id: int, complaint_id: int, reason: str) -> None:
+    """A confirmed complaint needs no measure. The complaint does not change, and a measure can still be proposed later."""
+    if session.scalar(select(Complaint).where(Complaint.complaint_id == complaint_id).with_for_update()) is None:
+        raise NotFound("COMPLAINT_NOT_FOUND", "Không tìm thấy khiếu nại.")
+    if session.scalar(select(Complaint.complaint_id).where(Complaint.complaint_id == complaint_id, waiting_complaints())) is None:
+        raise Conflict("COMPLAINT_NOT_WAITING", "Khiếu nại này không còn chờ biện pháp: đã có đề xuất, đã ghi là không cần, "
+                       "hoặc chưa được kết luận là đúng.")
+    record(session, Actor.staff(staff_id), "COMPLAINT", complaint_id, "NO_MEASURE", reason=reason)
 
 
 def _backed_by_confirmed_complaint(session: Session, m: Measure) -> bool:

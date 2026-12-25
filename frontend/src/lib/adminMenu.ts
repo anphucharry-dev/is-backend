@@ -17,6 +17,9 @@ export type AdminPage = {
 export const ADMIN_HOME = '/admin'
 /** Opened from a case or from the list; only for who may propose. */
 export const NEW_MEASURE = '/admin/san-pham-vi-pham/moi'
+/** The tab with the confirmed complaints nobody has proposed a measure for. */
+export const WAITING_TAB = 'chua-co-bien-phap'
+export const WAITING_PATH = `/admin/san-pham-vi-pham?muc=${WAITING_TAB}`
 const MONEY = '/admin/hoan-tien'
 /** The page is named after the parts this person sees. */
 export const moneyTitle = (permissions: string[]) =>

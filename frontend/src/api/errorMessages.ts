@@ -33,6 +33,7 @@ export const errorMessages: Record<string, string> = {
   "COMPLAINT_EXISTS": "Đơn (dòng hàng) này đã có một khiếu nại chưa kết thúc.",
   "COMPLAINT_NOT_ALLOWED": "Đơn ở trạng thái này chưa khiếu nại được (cần đã giao; chưa nhận hàng chỉ khiếu nại sau ngày hẹn giao).",
   "COMPLAINT_NOT_FOUND": "Không tìm thấy khiếu nại.",
+  "COMPLAINT_NOT_WAITING": "Khiếu nại này không còn chờ biện pháp: đã có đề xuất, đã ghi là không cần, hoặc chưa được kết luận là đúng.",
   "COMPLAINT_STATUS_CONFLICT": "Trạng thái hiện tại của khiếu nại không cho phép thao tác này.",
   "DECISION_REASON_REQUIRED": "Cần ghi chú gửi người bán, hoặc lý do ở ít nhất một danh mục.",
   "DOCUMENT_ALREADY_CHECKED": "Giấy tờ này đã được kiểm tra.",

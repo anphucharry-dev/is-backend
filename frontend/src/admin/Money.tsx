@@ -89,7 +89,7 @@ function Payments() {
   const data = list.data
   return (
     <section aria-label="Đối soát">
-      <p className="muted">Các giao dịch mà câu trả lời của cổng thanh toán không khớp. Tra giao dịch ở cổng trước, rồi chọn kết quả.</p>
+      <p className="muted">Các giao dịch mà câu trả lời của cổng thanh toán không khớp. Tra giao dịch ở cổng trước, rồi chọn kết quả. Đơn đang chờ đối soát không bị tự hủy và vẫn giữ hàng trong kho. Hạn trả tiền 30 phút tính theo lúc cổng trả lời, không theo lúc bạn chọn.</p>
       <QueryState q={list} />
       {data && data.items.length === 0 && <Empty title="Không có giao dịch nào cần đối soát">{data.total > 0 && <button type="button" className="linklike" onClick={() => setPage(1)}>Về trang đầu</button>}</Empty>}
       {data && data.items.length > 0 && <ul className="plain money-list">{data.items.map((p) => <Payment key={p.txn_id} p={p} />)}</ul>}

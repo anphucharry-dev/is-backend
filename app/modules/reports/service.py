@@ -41,12 +41,14 @@ from app.models.enums import (
     TxnType,
     Verification,
 )
+from app.modules.measures.service import waiting_complaints
 from app.modules.reports import queue_items, schemas, todo
 from app.modules.reports.audit_view import audit_rows, redact
 from app.modules.reports.queue_items import EXPIRY_WINDOW_DAYS
 from app.shared.permissions import staff_roles_and_permissions
 
 QUEUE_LIMIT = 10
+AGE = {"complaints_without_measure": Complaint.resolved_at}  # where the lowest id is not the oldest case
 DEAD = (ShopOrderStatus.CANCELLED.value, ShopOrderStatus.REJECTED.value)
 
 
@@ -66,6 +68,7 @@ def _queues(today: date):
         ("complaints_open", "COMPLAINT_HANDLE", Complaint.complaint_id,
          Complaint.status.in_([ComplaintStatus.OPEN.value, ComplaintStatus.NEED_EVIDENCE.value, ComplaintStatus.AWAITING_SELLER.value,
                                ComplaintStatus.ESCALATED.value])),
+        ("complaints_without_measure", "MEASURE_PROPOSE", Complaint.complaint_id, waiting_complaints()),
         ("refunds_to_decide", "REFUND_APPROVE", Refund.refund_id,
          Refund.status.in_([RefundStatus.UNDER_REVIEW.value, RefundStatus.ESCALATED.value])),
         ("measures_to_decide", "MEASURE_DECIDE", Measure.measure_id,
@@ -86,7 +89,7 @@ def work_queues(session: Session, staff_id: int, today: date) -> schemas.WorkQue
         narrow = mine.get(code, where)
         out.append(schemas.QueueOut(
             queue=code, permission=permission, count=total(id_col, where),
-            oldest_ids=list(session.scalars(select(id_col).where(where).order_by(id_col).limit(QUEUE_LIMIT))),
+            oldest_ids=list(session.scalars(select(id_col).where(where).order_by(AGE.get(code, id_col), id_col).limit(QUEUE_LIMIT))),
             todo_count=total(id_col, narrow), items=queue_items.oldest(session, code, narrow, today, QUEUE_LIMIT)))
     return schemas.WorkQueuesOut(queues=out)
 

@@ -59,7 +59,7 @@ export function confirmEffect(p: Item): string {
   const opened = refunds > 0 ? `Mở ${refunds} khoản hoàn tiền để quyết định.` : 'Không mở thêm khoản hoàn tiền nào.'
   switch (outcome) {
     case 'ORDER_PAID': return `${paid} ${kept} đơn của cửa hàng được xử lý tiếp.`
-    case 'LATE': return `Đã quá hạn thanh toán 30 phút. ${paid} ${cancelled > 0 ? `Hủy ${cancelled} đơn đang mở. ` : ''}${opened}`
+    case 'LATE': return `Cổng trả lời sau hạn thanh toán 30 phút. ${paid} ${cancelled > 0 ? `Hủy ${cancelled} đơn đang mở. ` : ''}${opened}`
     case 'ALREADY_CLOSED': return `${paid} Các đơn đã đóng từ trước. ${opened}`
     case 'MIXED': return `${paid} ${kept} đơn được xử lý tiếp, các đơn khác đã đóng từ trước. ${opened}`
     case 'BLOCKED_ALREADY_PAID': return 'Không xác nhận được: đơn đã có một khoản thanh toán thành công khác.'
@@ -71,11 +71,11 @@ export function confirmEffect(p: Item): string {
 export function failEffect(p: Item): string {
   switch (p.if_failed.outcome) {
     case 'CAN_PAY_AGAIN': return 'Người mua trả tiền lại được trong hạn 30 phút kể từ lúc đặt.'
-    case 'UNPAID_WILL_CANCEL': return 'Đã quá hạn 30 phút nên người mua không trả tiền lại được. Các đơn chưa trả tiền sẽ tự hủy.'
+    case 'UNPAID_WILL_CANCEL': return 'Đã quá hạn 30 phút nên người mua không trả tiền lại được. Đơn cửa hàng chưa nhận sẽ tự hủy sau vài phút và hàng được trả về kho.'
     case 'NOTHING_LEFT': return 'Không ghi nhận tiền. Không có đơn nào bị hủy thêm.'
     case 'OTHER_CHARGE_OPEN': return 'Người mua còn một lần thanh toán khác đang chờ kết quả.'
     case 'STAYS_PAID': return 'Đơn vẫn là đã thanh toán nhờ khoản kia. Nếu tiền đã về hai lần, hãy trả lại khoản thừa ở cổng thanh toán.'
-    case 'BECOMES_UNPAID': return 'Đơn đang là đã thanh toán sẽ thành chưa thanh toán. Đơn cửa hàng chưa nhận sẽ tự hủy khi quá hạn 30 phút; đơn đã nhận hoặc đang giao không tự dừng.'
+    case 'BECOMES_UNPAID': return 'Đơn đang là đã thanh toán sẽ thành chưa thanh toán. Khi quá hạn 30 phút và không còn giao dịch nào chờ đối soát, đơn cửa hàng chưa nhận sẽ tự hủy; đơn đã nhận hoặc đang giao không tự dừng.'
     case 'REFUND_FAILED': return 'Khoản hoàn chuyển sang mục Lỗi và có thể chuyển tiền lại.'
     case 'REFUND_UNCHANGED': return unchanged(p)
   }

@@ -65,6 +65,8 @@ TABLE: list[tuple[str, str, dict | None, set[str]]] = [
     ("POST", f"/staff/measures/{NO}/lift", WHY, {S, A}),
     ("GET", "/staff/measures/targets?q=nuoc", None, {S}),
     ("POST", "/staff/measures/submit", {"action": "HIDE_PRODUCT", "product_id": NO, **WHY}, {S}),
+    ("GET", "/staff/measures/waiting-complaints", None, {S}),
+    ("POST", f"/staff/complaints/{NO}/no-measure", WHY, {S}),
     ("GET", "/staff/measures/board", None, {S, A}),
     ("GET", f"/staff/measures/{NO}/detail", None, {S, A}),
     ("GET", f"/staff/measures/{NO}/photo", None, {S, A}),
@@ -118,7 +120,7 @@ def _template_of(method: str, path: str, templates: set[tuple[str, str]]) -> tup
     plain = path.split("?")[0]
     if (method, plain) in templates:
         return method, plain
-    if plain.endswith(("/search", "/targets", "/submit", "/board", "/view", "/people")):
+    if plain.endswith(("/search", "/targets", "/submit", "/board", "/view", "/people", "/waiting-complaints")):
         return None  # the fixed path is not built yet: {seller_id} would swallow it
     return next((t for t in sorted(templates) if t[0] == method and re.fullmatch(re.sub(r"\{[^}]+\}", "[^/]+", t[1]), plain)), None)
 

@@ -116,6 +116,23 @@ class BoardPage(BaseModel):
     counts: BoardCounts
 
 
+class WaitingComplaintOut(BaseModel):
+    complaint_id: int
+    tracking_code: str
+    issue_type: str
+    product_names: list[str] = Field(description="Sản phẩm bị khiếu nại; mọi sản phẩm của đơn khi khiếu nại cả đơn")
+    shop_name: str
+    resolution: str | None
+    resolved_at: ApiDateTime
+
+
+class WaitingComplaintPage(BaseModel):
+    items: list[WaitingComplaintOut]
+    total: int
+    page: int
+    page_size: int
+
+
 class MeasureEvidenceOut(BaseModel):
     evidence_id: int
     submitted_by: str

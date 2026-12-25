@@ -1,6 +1,7 @@
 // The merged pages of /admin (Hồ sơ người bán, Phiên bản sản phẩm, Khiếu nại): real decisions through their dialogs.
 //   node scripts/browser_checks/admin_review.mjs decide 1440   |   decide 390     one application, version, paper, complaint
 //   node scripts/browser_checks/admin_review.mjs session                          signing out, signing in, typed addresses
+//   node scripts/browser_checks/admin_review.mjs header 1440   |   header 390     the header for a guest, staff, a buyer, and both; long names
 //   node scripts/browser_checks/admin_review.mjs lists                            the lists at 1440, 1024 and 390 px
 // The parts make their own data, so they can run side by side (see admin_lib.mjs).
 import { readFileSync } from 'node:fs'
@@ -63,6 +64,10 @@ async function decide(width) {
   const buyer = await ownBuyer(`review${width}`)
   await buyer.cart(product.product_id)
   const { complaint_id: cid } = await complaintAbout(buyer, seller, 'Hộp bị móp, bánh vỡ hết bên trong')
+  await buyer.cart(product.product_id)
+  const { complaint_id: old } = await complaintAbout(buyer, seller, 'Vụ đã chuyển cấp từ trước')
+  await must(moderator('POST', `/staff/complaints/${old}/claim`), 'claim')
+  await must(moderator('POST', `/staff/complaints/${old}/escalate`, { note: 'Chuyển cấp trước khi nút này được bỏ' }), 'escalate')
   const version = (await must(seller('POST', `/sellers/me/products/${product.product_id}/versions`), 'new version')).version_id
   await must(seller('POST', `/sellers/me/versions/${version}/submit`), 'submit the version')
   const state = async () => (await must(moderator('GET', `/staff/product-versions/${version}`), 'version')).review_status
@@ -137,7 +142,9 @@ async function decide(width) {
   u.check(claimed.length === 1, `"Nhận xử lý" pressed twice sends one request (${claimed.join(', ')})`)
   await u.said('Bạn đã nhận vụ này.')
   await u.focusAt('#case-act', '"Nhận xử lý"')
-  u.check(await u.p.$$eval('main .decide label', (x) => x.some((e) => e.innerText.trim() === 'Chuyển cấp cho quản trị viên')), 'the choice says to whom the case goes: "Chuyển cấp cho quản trị viên"')
+  const offered = () => u.p.$$eval('main .decide label', (x) => x.map((e) => e.innerText.trim()).join(' | '))
+  u.check(await offered() === 'Khiếu nại đúng | Khiếu nại không đúng | Yêu cầu người mua bổ sung bằng chứng | Hỏi cửa hàng | Đóng, không kết luận', `an open case offers no "Chuyển cấp" (${await offered()})`)
+  u.check(!/chuyển cấp/i.test(await u.text()), 'and does not speak of it')
   for (const f of await audit(u.p)) u.fail(`complaint: ${f}`)
   await u.choose('Khiếu nại đúng', 'main .decide')
   await u.fill('case-text', 'Đã xem ảnh, hàng hỏng do đóng gói', 'main')
@@ -149,6 +156,117 @@ async function decide(width) {
   u.check(c.status === 'RESOLVED' && c.verification === 'CONFIRMED', 'the complaint is concluded')
   u.check((await u.text()).includes('Đã xem ảnh, hàng hỏng do đóng gói'), 'the page shows the conclusion')
   await u.shot('complaint-done')
+  u.check((await u.text()).includes('Nhân viên hỗ trợ') && !(await u.text()).includes('hãy báo nhân viên hỗ trợ'), 'the Moderator reads that Support takes it from here, and is not asked to tell them')
+
+  // A case that was escalated before can still be finished: concluded in one part, closed in the other.
+  await u.open(`/admin/khieu-nai/${old}`)
+  u.check(await offered() === 'Khiếu nại đúng | Khiếu nại không đúng | Đóng, không kết luận', `an escalated case can be concluded or closed (${await offered()})`)
+  for (const f of await audit(u.p)) u.fail(`escalated complaint: ${f}`)
+  await u.shot('complaint-escalated')
+  const [choice, button, step, words, status] = width === 1440
+    ? ['Khiếu nại không đúng', 'Kết luận khiếu nại không đúng', 'resolve', 'Đã kết luận: khiếu nại không đúng.', 'RESOLVED'] : ['Đóng, không kết luận', 'Đóng khiếu nại', 'close', 'Đã đóng khiếu nại.', 'CLOSED']
+  const text = `Đã xem lại vụ này (${width})`
+  await u.choose(choice, 'main .decide')
+  await u.fill('case-text', text, 'main')
+  await u.click(button, 'main form')
+  await confirm(u, button, `/staff/complaints/${old}/${step}`, text, words, '#case-act')
+  u.check((await must(moderator('GET', `/staff/complaints/${old}`), 'escalated complaint')).status === status, `it is ${status} now`)
+}
+
+/** Who sees what in the header: a guest, staff only, a buyer only, and both signed in at once. */
+async function header(width) {
+  const buyer = (await ownBuyer(`header${width}`)).email
+  const staffName = (await must(moderator('GET', '/staff/me'), 'me')).full_name
+  const look = (u) => u.p.evaluate(() => {
+    const h = document.querySelector('header'), seen = (e) => e.getClientRects().length > 0
+    const names = [...h.querySelectorAll('a,button')].filter(seen).map((e) => e.innerText.replace(/\s+/g, ' ').trim())
+    return { names, text: h.innerText, address: h.textContent.includes('Giao đến'), cart: !!h.querySelector('a[href="/gio-hang"]'), account: !!h.querySelector('details.account') }
+  })
+  // Below 760 px the shop has always hidden the second link of the top strip, for a guest "Đăng ký" (it stands on the login page too).
+  const signedOut = (x) => x.names.includes('Đăng nhập') && x.names.includes('Đăng ký') === (width > 760) && !x.names.includes('Đăng xuất') && x.address && x.cart
+  const staffOnly = (x) => !x.names.includes('Đăng nhập') && !x.names.includes('Đăng ký') && x.names.includes('Đăng xuất') && x.text.includes(staffName) && !x.address && !x.cart && !x.account
+  const asBuyer = (x) => !x.names.includes('Đăng nhập') && x.account && x.address && x.cart && !x.text.includes(staffName)
+  const say = (x) => `${x.names.join(' | ')}${x.address ? ' + address' : ''}${x.cart ? ' + cart' : ''}`
+  for (const [name, logins, right, pages] of [
+    ['guest', [], signedOut, ['/', '/blog']],
+    ['staff', [['staff', EMAIL.moderator]], staffOnly, ['/', '/blog', '/admin', '/admin/khieu-nai']],
+    ['buyer', [['buyer', buyer]], asBuyer, ['/', '/blog']],
+    ['both', [['staff', EMAIL.moderator], ['buyer', buyer]], asBuyer, ['/', '/blog', '/admin']],
+  ]) {
+    const u = await person(browser, name, width); people.push(u)
+    for (const l of logins) await u.login(...l)
+    for (const path of pages) {
+      await u.open(path)
+      const now = await look(u)
+      u.check(right(now), `header at ${path}: ${say(now)}`)
+      u.check(now.names.includes('Khu quản trị') === ['staff', 'both'].includes(name), `"Khu quản trị" only for staff at ${path}`)
+      // With the account menu open: a closed one still counts as drawn, but its links have no text.
+      const menu = (open) => u.p.evaluate((o) => { const d = document.querySelector('header details.account'); if (d) d.open = o }, open)
+      await menu(true)
+      for (const f of await audit(u.p, 'header')) u.fail(`header at ${path}: ${f}`)
+      await menu(false)
+      await u.shot(`header${path.replaceAll('/', '-')}`)
+    }
+    if (name === 'staff') {
+      // Signing out in the header, on a page of the shop: from then on a guest, also in the staff area.
+      await u.open('/blog')
+      await u.click('Đăng xuất', 'header')
+      const after = await look(u)
+      u.check(signedOut(after) && !after.names.includes('Khu quản trị'), `signed out in the header: ${say(after)}`)
+      await u.open('/admin')
+      u.check((await u.at()) === '/dang-nhap', `and the staff area asks to sign in (${await u.at()})`)
+    }
+    if (name === 'both') {
+      // Staff sign out in the staff area: the buyer stays signed in.
+      await u.open('/admin')
+      await u.click('Đăng xuất', 'main')
+      await u.open('/')
+      const after = await look(u)
+      u.check(asBuyer(after) && !after.names.includes('Khu quản trị'), `the buyer is still signed in: ${say(after)}`)
+    }
+    await u.close()
+  }
+}
+
+/** The top strip of a staff-only session with short and long names, at the widths where its rules change and beside them. */
+async function strip(widths) {
+  for (const name of [null, 'Nguyễn Hoàng Phương Uyên Thảo Trang', 'Nguyễn Hoàng Phương Uyên Thảo Trang (Nhóm hỗ trợ người mua)']) {
+    const u = await person(browser, 'moderator', widths[0]); people.push(u)
+    await u.login()
+    if (name) {  // the same answer of the server with another name
+      await u.p.setRequestInterception(true)
+      u.p.on('request', async (r) => {
+        if (r.method() !== 'GET' || r.url() !== `${API}/staff/me`) return r.continue()
+        const me = await must(moderator('GET', '/staff/me'), 'me')
+        await r.respond({ status: 200, headers: { 'access-control-allow-origin': new URL(u.p.url()).origin, 'access-control-allow-credentials': 'true' }, contentType: 'application/json', body: JSON.stringify({ ...me, full_name: name }) })
+      })
+    }
+    for (const path of ['/blog', '/admin']) {
+      await u.open(path)
+      const wrong = []
+      for (const w of widths) {
+        await u.p.setViewport({ width: w, height: 800 })
+        await u.p.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+        const m = await u.p.evaluate(() => {
+          const t = document.querySelector('header .topbar-in'), seen = (e) => e.getClientRects().length > 0
+          const items = [...t.querySelectorAll('a,button,.top-name')].filter(seen), out = t.querySelector('.top-me button'), r = out.getBoundingClientRect()
+          const lines = (e) => { const q = document.createRange(); q.selectNodeContents(e); return new Set([...q.getClientRects()].filter((x) => x.width > 1 && x.height > 8).map((x) => Math.round(x.top / 6))).size }
+          const boxes = items.map((e) => e.getBoundingClientRect()).sort((x, y) => x.left - y.left)
+          return {
+            sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            lines: Math.max(...items.map(lines)), rows: new Set(items.map((e) => { const q = e.getBoundingClientRect(); return Math.round((q.top + q.height / 2) / 4) })).size,
+            overlap: boxes.some((x, i) => i > 0 && x.left < boxes[i - 1].right - 1),
+            out: r.left >= 0 && r.right <= document.documentElement.clientWidth && out.scrollWidth <= out.clientWidth && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === out,
+            name: Math.round(t.querySelector('.top-name').getBoundingClientRect().width), text: t.querySelector('.top-name').textContent,
+          }
+        })
+        if (name && m.text !== name) wrong.push(`${w}: the name was not replaced`)
+        if (m.sideways > 0 || m.lines !== 1 || m.rows !== 1 || m.overlap || !m.out || m.name < 40) wrong.push(`${w}: ${JSON.stringify(m)}`)
+      }
+      u.check(!wrong.length, `strip at ${path}, a name of ${name?.length ?? 'normal'} characters, ${widths.join(' ')} px: one line, nothing sideways, "Đăng xuất" in sight${wrong.map((x) => `\n    ${x}`).join('')}`)
+    }
+    await u.close()
+  }
 }
 
 async function session() {
@@ -213,6 +331,7 @@ async function lists() {
 try {
   if (part === 'decide') await decide(Number(w))
   else if (part === 'session') await session()
+  else if (part === 'header') { await header(Number(w)); await strip(Number(w) === 390 ? [320, 340, 360, 390, 480, 490, 550] : [760, 850, 861, 1024, 1440]) }
   else await lists()
 } catch (e) {
   if (!people.length) throw e

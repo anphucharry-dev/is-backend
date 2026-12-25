@@ -113,9 +113,26 @@ def _late_after_the_job(c, s, p, clk):
 
 
 def _in_time_then_the_job(c, s, p, clk):
+    """The job leaves the order alone while the payment is being checked."""
     txn = _wrong(c, s, p, clk)
     clk.advance(minutes=31)
-    assert jobs.cancel_unpaid_orders() == 1
+    assert jobs.cancel_unpaid_orders() == 0
+    return txn
+
+
+def _late_then_the_job(c, s, p, clk):
+    txn = _late(c, s, p, clk)
+    assert jobs.cancel_unpaid_orders() == 0
+    return txn
+
+
+def _in_time_then_both_rejected(c, s, p, clk):
+    """Not the buyer but the shops closed it, each saying no; staff look at the payment after the 30 minutes."""
+    txn = _wrong(c, s, p, clk)
+    ok(reject(c, p["h1"], p["so1"]))
+    ok(reject(c, p["h2"], p["so2"]))
+    clk.advance(minutes=31)
+    assert jobs.cancel_unpaid_orders() == 0
     return txn
 
 
@@ -203,13 +220,35 @@ def _wrong_then_second(c, s, p, clk):
     return txn
 
 
-def _reused(c, s, p, clk):
+def _reused_request(c, s, p) -> dict:
+    """A new charge, and an older one that has the reference GW-SAME."""
     second_charge(s, p, "FAILED", "older-charge")
     old = s.scalars(select(PaymentTxn).where(PaymentTxn.request_ref == "older-charge")).one()
     old.gateway_ref = "GW-SAME"
     s.commit()
-    txn = pay(c, p)
+    return pay(c, p)
+
+
+def _reused(c, s, p, clk):
+    txn = _reused_request(c, s, p)
     ok(callback(c, txn["request_ref"], 160000, gateway_ref="GW-SAME"))
+    return txn
+
+
+def _reused_late(c, s, p, clk):
+    clk.advance(minutes=29)
+    txn = _reused_request(c, s, p)
+    clk.advance(minutes=2)
+    ok(callback(c, txn["request_ref"], 160000, gateway_ref="GW-SAME"))
+    return txn
+
+
+def _reused_without_a_time(c, s, p, clk):
+    """A row from before 2026-12-25: when the answer came stands in the log only."""
+    txn = _reused(c, s, p, clk)
+    s.expire_all()
+    s.get(PaymentTxn, txn["txn_id"]).confirmed_at = None
+    s.commit()
     return txn
 
 
@@ -232,7 +271,9 @@ CHARGES = {
     "arrived in time, looked at after 30 minutes": Case(_wrong, Expected(["AMOUNT_DIFFERS"], 159000, "ORDER_PAID", (2, 0, 0), "UNPAID_WILL_CANCEL"), {"minutes": 31}),
     "arrived late": Case(_late, Expected(["AMOUNT_DIFFERS"], 159000, "LATE", (0, 2, 2), "UNPAID_WILL_CANCEL")),
     "arrived late, cancelled before": Case(_late_after_the_job, Expected(["AMOUNT_DIFFERS"], 159000, "LATE", (0, 0, 2), "NOTHING_LEFT")),
-    "in time, all closed since": Case(_in_time_then_the_job, Expected(["AMOUNT_DIFFERS"], 159000, "ALREADY_CLOSED", (0, 0, 2), "NOTHING_LEFT")),
+    "arrived late, the job has run since": Case(_late_then_the_job, Expected(["AMOUNT_DIFFERS"], 159000, "LATE", (0, 2, 2), "UNPAID_WILL_CANCEL")),
+    "in time, the job has run since": Case(_in_time_then_the_job, Expected(["AMOUNT_DIFFERS"], 159000, "ORDER_PAID", (2, 0, 0), "UNPAID_WILL_CANCEL")),
+    "in time, all closed since": Case(_in_time_then_both_rejected, Expected(["AMOUNT_DIFFERS"], 159000, "ALREADY_CLOSED", (0, 0, 2), "NOTHING_LEFT")),
     "in time, all closed by the buyer": Case(_all_cancelled, Expected(["AMOUNT_DIFFERS"], 159000, "ALREADY_CLOSED", (0, 0, 2), "NOTHING_LEFT")),
     "in time, one closed since": Case(_one_cancelled, Expected(["AMOUNT_DIFFERS"], 159000, "MIXED", (1, 0, 1), "CAN_PAY_AGAIN")),
     "covers one shop only": Case(_covers_one_shop, Expected(["AMOUNT_DIFFERS"], 79000, "ORDER_PAID", (1, 0, 0), "CAN_PAY_AGAIN")),
@@ -245,10 +286,14 @@ CHARGES = {
     "another charge is pending": Case(_another_is_pending, Expected(["AMOUNT_DIFFERS"], 159000, "ORDER_PAID", (2, 0, 0), "OTHER_CHARGE_OPEN")),
     "another charge needs a check": Case(_another_needs_a_check, Expected(["AMOUNT_DIFFERS"], 159000, "ORDER_PAID", (2, 0, 0), "OTHER_CHARGE_OPEN")),
     "another charge is pending, after 30 minutes": Case(_another_is_pending, Expected(["AMOUNT_DIFFERS"], 159000, "ORDER_PAID", (2, 0, 0), "UNPAID_WILL_CANCEL"), {"minutes": 31}),
+    # The job waits for the other one, so nothing is cancelled yet even now.
+    "another charge needs a check, after 30 minutes": Case(_another_needs_a_check, Expected(["AMOUNT_DIFFERS"], 159000, "ORDER_PAID", (2, 0, 0), "OTHER_CHARGE_OPEN"), {"minutes": 31}),
     "wrong amount, then a second answer": Case(_wrong_then_second, Expected(["AMOUNT_DIFFERS", "SECOND_ANSWER"], 159000, "ORDER_PAID", (2, 0, 0), "CAN_PAY_AGAIN")),
     "a reference used before": Case(_reused, Expected(["REFERENCE_REUSED"], None, "ORDER_PAID", (2, 0, 0), "CAN_PAY_AGAIN")),
-    # No arrival was recorded for it, so the clock on the wall decides.
-    "a reference used before, after 30 minutes": Case(_reused, Expected(["REFERENCE_REUSED"], None, "LATE", (0, 2, 2), "UNPAID_WILL_CANCEL"), {"minutes": 31}),
+    # When the answer came decides, not when staff look at it.
+    "a reference used before, after 30 minutes": Case(_reused, Expected(["REFERENCE_REUSED"], None, "ORDER_PAID", (2, 0, 0), "UNPAID_WILL_CANCEL"), {"minutes": 31}),
+    "a reference used before, no time in the row": Case(_reused_without_a_time, Expected(["REFERENCE_REUSED"], None, "ORDER_PAID", (2, 0, 0), "UNPAID_WILL_CANCEL"), {"minutes": 31}),
+    "a reference used before, answered late": Case(_reused_late, Expected(["REFERENCE_REUSED"], None, "LATE", (0, 2, 2), "UNPAID_WILL_CANCEL"), {"hours": 2}),
     "already paid": Case(_already_paid, Expected(["ALREADY_PAID"], None, "BLOCKED_ALREADY_PAID", (0, 0, 0), "STAYS_PAID")),
     "a reason nobody foresaw": Case(_unknown_reason, Expected(["OTHER"], None, "ORDER_PAID", (2, 0, 0), "CAN_PAY_AGAIN")),
 }
@@ -317,7 +362,7 @@ def test_what_is_announced_for_a_charge_that_failed_is_what_happens(desk, sessio
         assert end["placed"] == set() and end["open"] == before["open"] - before["placed"]
     elif said == "OTHER_CHARGE_OPEN":
         assert after["paid"] == 0 and before["placed"] and err(again) == (409, "PAYMENT_EXISTS")
-        jobs.cancel_unpaid_orders()  # the window is still open: nothing is cancelled
+        jobs.cancel_unpaid_orders()  # the window is still open, or the job waits for the other charge: nothing is cancelled
         assert facts(session, p["order"]["order_id"]) == after
     elif said == "NOTHING_LEFT":
         assert after["paid"] == 0 and after["placed"] == set()

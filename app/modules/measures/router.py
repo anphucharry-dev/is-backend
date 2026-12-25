@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -67,6 +67,21 @@ def board(tab: Literal["pending", "active", "ended"], page: int = _PAGE, page_si
           staff: Staff = Depends(reader), session: Session = _S):
     """Danh sách biện pháp: chờ quyết định, đang áp dụng, đã kết thúc."""
     return desk.board(session, tab, page, page_size)
+
+
+@staff_router.get("/measures/waiting-complaints", response_model=schemas.WaitingComplaintPage,
+                  responses=error_responses(*AUTH_STAFF, "PERMISSION_DENIED", VALIDATION))
+def waiting_complaints(page: int = _PAGE, page_size: int = _PAGE_SIZE, staff: Staff = Depends(proposer), session: Session = _S):
+    """Khiếu nại đã kết luận là đúng mà chưa ai đề xuất biện pháp hoặc ghi là không cần; kết luận cũ nhất trước."""
+    return desk.waiting_complaints(session, page, page_size)
+
+
+@staff_router.post("/complaints/{complaint_id}/no-measure", status_code=204,
+                   responses=error_responses(*AUTH_STAFF, "PERMISSION_DENIED", "COMPLAINT_NOT_FOUND", "COMPLAINT_NOT_WAITING", VALIDATION))
+def no_measure(complaint_id: int, body: schemas.ReasonIn, staff: Staff = Depends(proposer), session: Session = _S):
+    """Ghi rằng khiếu nại đúng này không cần biện pháp với sản phẩm. Khiếu nại giữ nguyên; sau này vẫn đề xuất được."""
+    service.no_measure(session, staff.staff_id, complaint_id, body.reason)
+    return Response(status_code=204)
 
 
 @staff_router.post("/measures/submit", status_code=201, response_model=schemas.MeasureDetailOut,

@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { API_URL, api } from './client'
-import type { ApplicationDetailOut, ApplicationQueueItem, AuditPerson, AuditView, CriteriaItem, CriteriaPaper, MeasureBoard, MeasureDetailOut, MeasureTargets, PaymentBoard, RefundBoard, RequiredPaper, ReviewDetailOut, ReviewQueueItem, SellerPage, SellerRightsOut, StaffAccount, StaffBadges, StaffComplaintItem, StaffComplaintOut, StaffMeOut, StaffPermission, StaffRole, WorkQueues } from './types'
+import type { ApplicationDetailOut, ApplicationQueueItem, AuditPerson, AuditView, CriteriaItem, CriteriaPaper, MeasureBoard, MeasureDetailOut, MeasureTargets, PaymentBoard, RefundBoard, RequiredPaper, ReviewDetailOut, ReviewQueueItem, SellerPage, SellerRightsOut, StaffAccount, StaffBadges, StaffComplaintItem, StaffComplaintOut, StaffMeOut, StaffPermission, StaffRole, WaitingComplaints, WorkQueues } from './types'
 
 type Options = Parameters<typeof api>[1]
 
@@ -32,6 +32,7 @@ export const useStaffComplaint = (id: number) => useStaffQuery<StaffComplaintOut
 export const useSellerSearch = (query: Record<string, string>) => useStaffQuery<SellerPage>(['sellers', query], '/staff/sellers/search', query)
 export const useSellerRights = (id: number) => useStaffQuery<SellerRightsOut>(['seller-rights', id], `/staff/sellers/${id}`, undefined, 30_000, Number.isFinite(id))
 export const useMeasureBoard = (tab: string, page: number) => useStaffQuery<MeasureBoard>(['measures', tab, page], '/staff/measures/board', { tab, page: String(page) })
+export const useWaitingComplaints = (page: number, enabled: boolean) => useStaffQuery<WaitingComplaints>(['measures', 'waiting', page], '/staff/measures/waiting-complaints', { page: String(page) }, 60_000, enabled)
 export const useMeasure = (id: number) => useStaffQuery<MeasureDetailOut>(['measure', id], `/staff/measures/${id}/detail`, undefined, 30_000, Number.isFinite(id))
 export const useMeasureTargets = (query: Record<string, string> | null) => useStaffQuery<MeasureTargets>(['measure-targets', query], '/staff/measures/targets', query ?? undefined, undefined, query !== null)
 export const useRefundBoard = (tab: string, page: number) => useStaffQuery<RefundBoard>(['refund-board', tab, page], '/staff/refunds/board', { tab, page: String(page) })

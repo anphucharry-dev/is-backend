@@ -1823,6 +1823,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/measures/waiting-complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Waiting Complaints
+         * @description Khiếu nại đã kết luận là đúng mà chưa ai đề xuất biện pháp hoặc ghi là không cần; kết luận cũ nhất trước.
+         */
+        get: operations["waiting_complaints_staff_measures_waiting_complaints_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/complaints/{complaint_id}/no-measure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * No Measure
+         * @description Ghi rằng khiếu nại đúng này không cần biện pháp với sản phẩm. Khiếu nại giữ nguyên; sau này vẫn đề xuất được.
+         */
+        post: operations["no_measure_staff_complaints__complaint_id__no_measure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/measures/submit": {
         parameters: {
             query?: never;
@@ -6772,6 +6812,40 @@ export interface components {
             conflict_flag: boolean;
             /** Submitted At */
             submitted_at: string | null;
+        };
+        /** WaitingComplaintOut */
+        WaitingComplaintOut: {
+            /** Complaint Id */
+            complaint_id: number;
+            /** Tracking Code */
+            tracking_code: string;
+            /** Issue Type */
+            issue_type: string;
+            /**
+             * Product Names
+             * @description Sản phẩm bị khiếu nại; mọi sản phẩm của đơn khi khiếu nại cả đơn
+             */
+            product_names: string[];
+            /** Shop Name */
+            shop_name: string;
+            /** Resolution */
+            resolution: string | null;
+            /**
+             * Resolved At
+             * Format: date-time
+             */
+            resolved_at: string;
+        };
+        /** WaitingComplaintPage */
+        WaitingComplaintPage: {
+            /** Items */
+            items: components["schemas"]["WaitingComplaintOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
         };
         /** WorkQueuesOut */
         WorkQueuesOut: {
@@ -14414,6 +14488,155 @@ export interface operations {
              *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
              */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    waiting_complaints_staff_measures_waiting_complaints_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingComplaintPage"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    no_measure_staff_complaints__complaint_id__no_measure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__measures__schemas__ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không tìm thấy. Mã lỗi:
+             *     - `COMPLAINT_NOT_FOUND`: Không tìm thấy khiếu nại.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Xung đột với trạng thái hiện tại. Mã lỗi:
+             *     - `COMPLAINT_NOT_WAITING`: Khiếu nại này không còn chờ biện pháp: đã có đề xuất, đã ghi là không cần, hoặc chưa được kết luận là đúng.
+             */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

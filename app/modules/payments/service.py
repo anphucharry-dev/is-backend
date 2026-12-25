@@ -11,13 +11,13 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core import clock
 from app.core.errors import Conflict, Invalid, NotFound, Unauthorized
 from app.integrations import payment
-from app.models import Order, PaymentTxn, Refund, ShopOrder
+from app.models import AuditLog, Order, PaymentTxn, Refund, ShopOrder
 from app.models.enums import (
     CancelledBy,
     PaymentMethod,
@@ -47,9 +47,11 @@ def paid_by_another(charges: list[PaymentTxn], txn: PaymentTxn) -> bool:
     return any(t.result_status == ResultStatus.SUCCESS.value for t in charges if t.txn_id != txn.txn_id)
 
 
-def arrival(txn: PaymentTxn, now: datetime) -> datetime:
-    """When the money came: the gateway's answer, else the moment staff settle it."""
-    return txn.confirmed_at or now
+def arrival(session: Session, txn: PaymentTxn, now: datetime) -> datetime:
+    """When the gateway's answer came, however late staff settle it. Rows from before 2026-12-25 have no time for a reused
+    gateway_ref: then it is the moment the answer was set aside for a check."""
+    return txn.confirmed_at or session.scalar(select(func.min(AuditLog.logged_at)).where(
+        AuditLog.entity_name == "PAYMENT_TXN", AuditLog.entity_id == str(txn.txn_id), AuditLog.action == "NEEDS_CHECK")) or now
 
 
 @dataclass(frozen=True)
@@ -158,6 +160,7 @@ def handle_callback(session: Session, data: schemas.CallbackIn) -> schemas.Payme
             _needs_check(session, txn, lifecycle.SECOND_ANSWER)
         return orders.payment_out(txn)  # the same answer again is recorded once
     if session.scalars(select(PaymentTxn.txn_id).where(PaymentTxn.gateway_ref == data.gateway_ref)).first() is not None:
+        txn.confirmed_at = txn.confirmed_at or now  # the reference is not kept, the time of the answer is
         _needs_check(session, txn, lifecycle.REFERENCE_REUSED)
         return orders.payment_out(txn)
     txn.gateway_ref, txn.confirmed_at = data.gateway_ref, now
@@ -200,7 +203,7 @@ def reconcile(session: Session, staff_id: int, txn_id: int, decision: str, note:
         raise Conflict("PAYMENT_NOT_RECONCILABLE", "Giao dịch này không ở trạng thái cần kiểm tra.",
                        {"result_status": txn.result_status})
     now = clock.now()
-    arrived = arrival(txn, now)
+    arrived = arrival(session, txn, now)
     success = decision == "CONFIRM_SUCCESS"
     if txn.txn_type == TxnType.CHARGE.value:
         charges = [t for t in txns if t.txn_type == TxnType.CHARGE.value]

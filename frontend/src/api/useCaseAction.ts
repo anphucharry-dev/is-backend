@@ -10,7 +10,7 @@ export function useCaseAction(done: string | ((answer: Record<string, unknown>) 
   const call = useStaffApi()
   const queries = useQueryClient()
   const toast = useToast()
-  const refresh = () => Promise.all(['complaint', 'complaints', 'refund-board', 'payment-board'].map((k) => queries.invalidateQueries({ queryKey: ['staff', k] })))
+  const refresh = () => Promise.all(['complaint', 'complaints', 'refund-board', 'payment-board', 'measures'].map((k) => queries.invalidateQueries({ queryKey: ['staff', k] })))
   const action = useMutation({
     mutationFn: ({ path, body }: { path: string; body?: object }) => call<Record<string, unknown>>(path, { method: 'POST', json: body }),
     onSuccess: async (answer) => { await refresh(); toast(typeof done === 'string' ? done : done(answer)); after?.() },

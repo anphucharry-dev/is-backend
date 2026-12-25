@@ -36,6 +36,10 @@ const buyer = await ownBuyer(tag)
 await buyer.cart(id)
 const { complaint_id: cid } = await complaintAbout(buyer, seller, 'Nắp chai phồng lên, mở ra có mùi lạ')
 await buyer.cart(id)
+const single = await complaintAbout(buyer, seller, 'Chỉ một chai bị nứt khi giao')  // found right by Support, needs no measure
+await must(support('POST', `/staff/complaints/${single.complaint_id}/claim`), 'claim')
+await must(support('POST', `/staff/complaints/${single.complaint_id}/resolve`, { verification: 'CONFIRMED', resolution: 'Chai nứt khi giao hàng' }), 'conclude')
+await buyer.cart(id)
 await must(buyer.order(), 'an open order')  // so that the dialogs have something to count
 await buyer.cart(id)
 
@@ -57,6 +61,49 @@ try {
   await s.said('Đã kết luận: khiếu nại đúng.')
   await s.focusAt('#case-act', 'the conclusion')
   await s.shot('case-confirmed')
+
+  // Both complaints were found right and nobody has proposed a measure: a card on the start page, a tab, two answers.
+  const TAB = '/admin/san-pham-vi-pham?muc=chua-co-bien-phap', TAB_NAME = 'Khiếu nại đúng, chưa có biện pháp'
+  const open = async () => (await must(support('GET', '/staff/measures/waiting-complaints?page_size=50'), 'waiting complaints'))
+  const code = (await must(support('GET', `/staff/complaints/${cid}`), 'complaint')).tracking_code
+  const tabs = (u) => u.p.$$eval('main button[aria-pressed]', (x) => x.map((e) => ({ name: e.innerText.replace(/\s+/g, ' ').trim(), on: e.getAttribute('aria-pressed') === 'true' })))
+  await s.open('/admin')
+  s.check((await s.text()).includes(TAB_NAME), 'the start page has a card for them')
+  await s.open('/admin/san-pham-vi-pham')
+  await s.click(TAB_NAME, 'main')
+  s.check((await s.at()) === TAB, `the tab has its own address (${await s.at()})`)
+  await s.p.reload({ waitUntil: 'networkidle0' })
+  const label = `${TAB_NAME} (${(await open()).total})`
+  s.check((await tabs(s)).some((t) => t.name === label && t.on), `the tab is open after a refresh and counts them (${(await tabs(s)).map((t) => t.name).join(' | ')})`)
+  let row = await s.card(single.tracking_code, 'main tbody tr')
+  const says = await s.text(row)
+  s.check([item.product_name, 'Chai nứt khi giao hàng', shop.shop_name].every((x) => says.includes(x)), 'the row names product, conclusion and shop')
+  s.check(!(await s.text()).includes('Khách kiểm thử') && !(await s.text()).includes(buyer.email) && !/DAMAGED|CONFIRMED|RESOLVED/.test(await s.text()), 'no buyer and no code words in the list')
+  for (const f of await audit(s.p)) s.fail(`waiting complaints: ${f}`)
+  await s.shot('measures-waiting')
+  await s.click('Không cần biện pháp', row)
+  s.check((await s.text('dialog[open]')).includes(single.tracking_code), 'the dialog names the complaint')
+  const shut = () => s.p.$eval('dialog[open] button[type=submit]', (b) => b.disabled)
+  s.check(await shut(), 'closed without a reason')
+  await s.fill('no-measure', 'ab', 'dialog[open]')
+  s.check(await shut(), 'closed with two characters')
+  await s.p.keyboard.press('Escape')
+  s.check((await s.p.$('dialog[open]')) === null && (await open()).items.some((x) => x.complaint_id === single.complaint_id), 'Escape changes nothing')
+  await s.click('Không cần biện pháp', row)
+  await s.fill('no-measure', 'Lỗi do giao hàng, không do sản phẩm', 'dialog[open]')
+  for (const f of await audit(s.p, 'dialog[open]')) s.fail(`dialog "Không cần biện pháp": ${f}`)
+  await s.buttonsInSight('Không cần biện pháp')
+  await s.shot('measure-none-dialog')
+  const marked = await s.twice('Không cần biện pháp', 'dialog[open]')
+  s.check(marked.length === 1 && marked[0] === `POST /staff/complaints/${single.complaint_id}/no-measure`, `"Không cần biện pháp" pressed twice sends one request (${marked.join(', ')})`)
+  await s.said('Đã ghi: không cần biện pháp.')
+  await s.focusAt('#measures', '"Không cần biện pháp"')
+  s.check(!(await open()).items.some((x) => x.complaint_id === single.complaint_id) && !(await s.text()).includes(single.tracking_code), 'it is gone from the list')
+  row = await s.card(code, 'main tbody tr')
+  await s.click('Đề xuất biện pháp', row)
+  s.check((await s.at()) === `/admin/san-pham-vi-pham/moi?khieu-nai=${cid}`, `the other one opens the new measure with its complaint (${await s.at()})`)
+  await s.click('← Khiếu nại đúng, chưa có biện pháp', 'main')
+  s.check((await s.at()) === TAB, `and leads back to the list (${await s.at()})`)
 
   // Lock the batch the buyer received, at once.
   const start = async () => {
@@ -86,6 +133,7 @@ try {
   await s.focusAt('#measure-title', '"Khóa lô ngay"')
   const lock = (await live(id)).find((m) => m.batch_id === batch.batch_id)
   s.check(lock?.status === 'APPLIED', 'the batch is locked at once')
+  s.check(!(await open()).items.some((x) => x.complaint_id === cid), 'its complaint waits for a measure no longer')
 
   // Hiding the product is not Support's to decide.
   const lives = async (...names) => {
@@ -119,6 +167,10 @@ try {
   const a = await enter('admin')
   await a.open('/admin/san-pham-vi-pham')
   a.check((await a.text()).includes('Chờ quyết định') && (await a.text()).includes(item.product_name), 'the proposal is in the first tab')
+  a.check((await tabs(a)).length === 3 && !(await a.text()).includes(TAB_NAME), 'whoever may not propose has three tabs')
+  a.requests.length = 0
+  await a.open(TAB)
+  a.check((await tabs(a))[0]?.on && !a.requests.some((r) => r.includes('waiting-complaints')), 'its typed address shows the first tab and asks for nothing')
   for (const f of await audit(a.p)) a.fail(`list: ${f}`)
   await a.shot('measures-list')
   await a.open(`/admin/san-pham-vi-pham/${hide.measure_id}`)

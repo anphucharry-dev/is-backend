@@ -58,6 +58,8 @@ def _if_failed(order: Order, shop_orders: list[ShopOrder], others: list[PaymentT
         return "BECOMES_UNPAID"
     if all(so.status != ShopOrderStatus.PLACED.value for so in shop_orders):
         return "NOTHING_LEFT"
+    if any(t.result_status == ResultStatus.NEEDS_CHECK.value for t in others):
+        return "OTHER_CHARGE_OPEN"  # the job waits for that one, also after the 30 minutes
     if not service.window_open(order, now):
         return "UNPAID_WILL_CANCEL"
     return "OTHER_CHARGE_OPEN" if any(t.result_status in service.LIVE for t in others) else "CAN_PAY_AGAIN"
@@ -92,7 +94,7 @@ def board(session: Session, page: int, page_size: int) -> schemas.PaymentBoard:
         else:
             order, parts, about = orders[t.order_id], shop_orders[t.order_id], covered[t.txn_id]
             blocked = service.paid_by_another(charges[t.order_id], t)
-            yes = _if_confirmed(order, parts, about, has_refund, blocked, service.arrival(t, now))
+            yes = _if_confirmed(order, parts, about, has_refund, blocked, service.arrival(session, t, now))
             others = [c for c in charges[t.order_id] if c.txn_id != t.txn_id]
             no = _if_failed(order, parts, others, blocked, was_paid, now)
         return schemas.PaymentBoardItem(

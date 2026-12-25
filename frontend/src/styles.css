@@ -58,8 +58,13 @@ button, input, select { font: inherit; color: inherit; }
 .topbar { background: var(--green-dark); font-size: 13px; }
 .topbar-in { max-width: 1280px; margin: 0 auto; padding: 0 16px; display: flex; justify-content: space-between; align-items: center; min-height: 36px; gap: 16px; }
 .top-links { display: flex; align-items: center; gap: 4px; }
-.top-links a, .account summary { color: #e3f0e5; text-decoration: none; min-height: 36px; padding: 0 8px; display: inline-flex; align-items: center; gap: 4px; border-radius: var(--r-sm); cursor: pointer; list-style: none; transition: background-color 150ms; }
-.top-links a:hover, .account summary:hover { background: rgba(255,255,255,.12); color: #fff; }
+.top-links a, .top-links button, .account summary { color: #e3f0e5; text-decoration: none; min-height: 36px; padding: 0 8px; display: inline-flex; align-items: center; gap: 4px; border-radius: var(--r-sm); cursor: pointer; list-style: none; transition: background-color 150ms; }
+.top-links button { font: inherit; background: none; border: 0; }
+.top-name { flex: 0 1 auto; min-width: 0; max-width: 220px; padding: 0 8px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-me { min-width: 0; white-space: nowrap; }
+.top-me button { flex: none; }
+.staff-only { flex: none; white-space: nowrap; }
+.top-links a:hover, .top-links button:hover, .account summary:hover { background: rgba(255,255,255,.12); color: #fff; }
 .top-links a + a { border-left: 1px solid rgba(255,255,255,.25); border-radius: 0; }
 .account summary::-webkit-details-marker, .avoid summary::-webkit-details-marker { display: none; }
 .mainbar { background: var(--green); }
@@ -914,7 +919,16 @@ table.num td:not(:first-child), table.num th:not(:first-child) { text-align: rig
 .overview h2 { margin: 24px 0 8px; font-size: 20px; }
 .overview .panel h3, .overview .stat h3 { margin: 0 0 4px; font-size: 16px; }
 .overview .stat p { margin: 0; }
-.overview .stat-grid { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+/* five figures: 3 + 2, then 1 + 2 + 2, then one below the other, so none is left alone at the end */
+.overview .stat-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.overview .stat { grid-column: span 2; }
+.overview .stat:nth-child(n + 4) { grid-column: span 3; }
+@media (max-width: 1000px) {
+  .overview .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overview .stat, .overview .stat:nth-child(n + 4) { grid-column: auto; }
+  .overview .stat:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) { .overview .stat-grid { grid-template-columns: minmax(0, 1fr); } }
 .todo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
 .todo { margin: 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; overflow-wrap: anywhere; }
 .todo p { margin: 0; }
@@ -945,8 +959,11 @@ table.num td:not(:first-child), table.num th:not(:first-child) { text-align: rig
 .todo .more { text-decoration: underline; text-underline-offset: 3px; }
 .admin-main [tabindex="-1"] { scroll-margin-top: 140px; }
 @media (max-width: 760px) { .admin-main [tabindex="-1"] { scroll-margin-top: 200px; } }
-@media (max-width: 480px) { .admin-where, .top-staff a:is([href="/don-hang"], [href="/blog"]) { display: none; } .top-staff a { white-space: nowrap; } }
+@media (max-width: 480px) { .admin-where, .top-staff a:is([href="/don-hang"], [href="/blog"]), .staff-only a[href="/kenh-nguoi-ban"] { display: none; } .staff-only a[href="/admin"] { border-left: 0; } .top-staff a { white-space: nowrap; } }
 @media (max-width: 720px) { .cards .status-mark { white-space: normal; } }
 /* Most buttons of the staff area stand low on the page, so the message comes from above. */
 body:has(.admin) .toasts { bottom: auto; top: 16px; }
 body:has(.admin) .toast { border: 2px solid #fff; }
+/* staff alone: no address and no cart, so the search box takes their place; the strip keeps one line */
+@media (min-width: 761px) { .mainbar-in.mainbar-staff { grid-template-columns: auto minmax(0, 1fr); } }
+@media (max-width: 860px) { .staff-only a:is([href="/don-hang"], [href="/blog"], [href="/ban-hang/dang-ky"]) { display: none; } }

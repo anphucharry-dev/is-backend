@@ -1,6 +1,7 @@
 /** Words, periods and order of the staff start page (UC10). No React here. */
 import type { DailyReport, OverviewReport, ShopReport } from '../api/types'
 import { lastDays, rangeProblem, todayVn } from './financeView'
+import { WAITING_PATH } from './adminMenu'
 import { vnd } from './format'
 import { refundState } from './labels'
 
@@ -15,6 +16,7 @@ const QUEUES: Record<string, QueueView> = {
     follow: 'Bạn chưa cần làm gì: cửa hàng phải gửi giấy tờ mới trước, sau đó giấy tờ mới sẽ nằm ở mục chờ kiểm tra.' },
   sellers_temp_suspended: { title: 'Cửa hàng tạm dừng có thể khôi phục', list: '/admin/nguoi-ban?trang-thai=TEMP_SUSPENDED' },
   complaints_open: { title: 'Khiếu nại cần xử lý', list: '/admin/khieu-nai' },
+  complaints_without_measure: { title: 'Khiếu nại đúng, chưa có biện pháp', list: WAITING_PATH },
   refunds_to_decide: { title: 'Khoản hoàn tiền cần xử lý', list: '/admin/hoan-tien?muc=hoan-tien' },
   measures_to_decide: { title: 'Biện pháp chờ quyết định', list: '/admin/san-pham-vi-pham' },
   payments_needs_check: { title: 'Giao dịch cần đối soát', list: '/admin/hoan-tien?muc=doi-soat' },

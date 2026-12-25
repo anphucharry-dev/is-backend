@@ -50,7 +50,7 @@ def test_each_role_sees_only_the_queues_it_can_act_on(client, session):
     codes = {k: {q["queue"] for q in client.get("/staff/work-queues", headers=v).json()["queues"]} for k, v in h.items()}
     assert codes["mo"] == {"applications_pending", "documents_unchecked", "documents_expiring", "product_versions_pending", "sellers_temp_suspended",
                            "complaints_open", "refunds_to_decide"}
-    assert codes["sp"] == {"complaints_open", "refunds_to_decide", "measures_to_decide", "payments_needs_check"}
+    assert codes["sp"] == {"complaints_open", "complaints_without_measure", "refunds_to_decide", "measures_to_decide", "payments_needs_check"}
     assert codes["ad"] == {"refunds_to_decide", "measures_to_decide", "payments_needs_check", "sellers_temp_suspended"}
     assert {q["permission"] for q in client.get("/staff/work-queues", headers=h["mo"]).json()["queues"]} >= {"SELLER_REVIEW", "DOCUMENT_CHECK"}
     create_staff(session, "none@san.vn", [])

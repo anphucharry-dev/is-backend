@@ -63,6 +63,9 @@ async function run(width) {
   const todo = queues.filter((q) => q.todo_count)
   if (!todo.length) check(body.includes('Hiện không có việc nào đang chờ bạn.'), 'one friendly line when nothing waits')
   for (const i of todo.flatMap((q) => q.items.slice(0, 1))) check(body.includes(i.title), `card of "${i.title}"`)
+  const uncovered = queues.find((q) => q.queue === 'complaints_without_measure')
+  check(!!uncovered === can('MEASURE_PROPOSE'), 'complaints without a measure are work for whoever may propose one, and for nobody else')
+  check(body.includes('Khiếu nại đúng, chưa có biện pháp') === !!uncovered?.todo_count, `their card is ${uncovered?.todo_count ? 'shown' : 'not shown'}`)
   check(!/\b(null|undefined|NaN|[A-Z]{3,}_[A-Z_]{2,})\b/.test(body), 'no code or empty value in the text')
   for (const h of ['Báo cáo toàn sàn', 'Từng cửa hàng']) check(body.includes(h) === can('REPORT_VIEW'), `"${h}" ${can('REPORT_VIEW') ? 'shown' : 'hidden'}`)
   if (can('REPORT_VIEW')) {
@@ -71,6 +74,15 @@ async function run(width) {
     const report = await u.text()
     for (const label of ['Đơn đặt', 'Giá trị hàng bán', 'Đơn hủy', 'Đã hoàn tiền', 'Chờ thanh toán', 'Cách tính']) check(report.includes(label), `report says "${label}"`)
     check(!/lợi nhuận/i.test(report), 'no profit figure')
+    // Five figures: none stands alone at the end of a wide or two-column page.
+    const rows = await p.$$eval('main .stat-grid .stat', (all) => {
+      const tops = {}
+      for (const e of all) { const r = e.getBoundingClientRect(), k = Math.round(r.top); (tops[k] ??= []).push(r.width) }
+      const g = all[0].parentElement.getBoundingClientRect().width
+      return { counts: Object.keys(tops).map(Number).sort((a, b) => a - b).map((k) => tops[k].length), full: Object.values(tops).every((w) => Math.abs(w.reduce((a, b) => a + b, 0) + 12 * (w.length - 1) - g) < 8) }
+    })
+    const wanted = { 1440: ['3,2'], 1024: ['3,2', '1,2,2'], 390: ['1,1,1,1,1'] }[width]
+    if (wanted) check(wanted.includes(rows.counts.join()) && rows.full, `the five figures stand ${rows.counts.join(' + ')} and fill every row`)
     check(/không cộng vào giá trị hàng bán/i.test(report), 'pending payment is said to be apart')
     const chart = await p.evaluate(() => ({ svg: document.querySelectorAll('main svg rect').length > 0, table: document.querySelectorAll('main table').length }))
     check(chart.svg && chart.table >= 1, `chart with a table for screen readers (${JSON.stringify(chart)})`)

@@ -18,13 +18,13 @@ export const CASE_REASONS: Record<StaffAction, string[]> = {
   'request-evidence': ['Vui lòng gửi ảnh rõ của sản phẩm', 'Vui lòng gửi ảnh nhãn và hạn dùng', 'Vui lòng gửi ảnh gói hàng khi nhận'],
   'ask-seller': ['Vui lòng giải thích về lỗi người mua nêu', 'Vui lòng gửi ảnh hàng trước khi giao', 'Vui lòng cho biết cách xử lý của cửa hàng'],
   resume: ['Đã có đủ thông tin', 'Đã chờ đủ lâu', 'Không cần thêm bằng chứng'],
-  escalate: ['Vụ việc phức tạp, cần xem xét thêm', 'Có dấu hiệu ảnh hưởng sức khỏe', 'Cửa hàng không hợp tác'],
   close: ['Người mua và cửa hàng đã tự thỏa thuận', 'Người mua không gửi bằng chứng', 'Khiếu nại bị gửi trùng'],
 }
 export const SUSPEND_REASONS = ['Bán hàng không đúng với giấy tờ đã nộp', 'Nhiều khiếu nại đúng về chất lượng hàng', 'Thông tin cửa hàng không đúng sự thật', 'Cửa hàng yêu cầu ngừng bán']
 export const RESTORE_REASONS = ['Đã nộp đủ giấy tờ còn hạn', 'Cửa hàng đã khắc phục vi phạm', 'Đã kiểm tra lại, cửa hàng không vi phạm']
 export const MEASURE_REASONS = ['Hàng bị hỏng hoặc có mùi lạ', 'Nhãn không đúng với sản phẩm', 'Có thành phần không chay hoặc gây dị ứng', 'Có dấu hiệu ảnh hưởng sức khỏe']
 export const REJECT_MEASURE_REASONS = ['Chưa đủ căn cứ', 'Lỗi chỉ xảy ra ở một đơn hàng', 'Chỉ cần khóa lô hàng bị lỗi']
+export const NO_MEASURE_REASONS = ['Lỗi chỉ xảy ra ở một đơn hàng', 'Lỗi do giao hàng, không do sản phẩm', 'Cửa hàng đã khắc phục lỗi']
 export const LIFT_REASONS = ['Đã kiểm tra lại, hàng đạt yêu cầu', 'Cửa hàng đã khắc phục lỗi', 'Biện pháp được áp dụng nhầm']
 export const REFUND_REASONS = ['Hàng bị lỗi hoặc hỏng', 'Hàng giao không đúng với mô tả', 'Người mua không nhận được hàng']
 export const REFUSE_REFUND_REASONS = ['Chưa đủ căn cứ để hoàn tiền', 'Số tiền đề xuất không đúng', 'Khoản hoàn bị đề xuất trùng']
