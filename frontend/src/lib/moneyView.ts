@@ -72,7 +72,7 @@ export function failEffect(p: Item): string {
   switch (p.if_failed.outcome) {
     case 'CAN_PAY_AGAIN': return 'Người mua trả tiền lại được trong hạn 30 phút kể từ lúc đặt.'
     case 'UNPAID_WILL_CANCEL': return 'Đã quá hạn 30 phút nên người mua không trả tiền lại được. Các đơn chưa trả tiền sẽ tự hủy.'
-    case 'NOTHING_LEFT': return 'Không ghi nhận tiền. Không có đơn con nào bị hủy thêm.'
+    case 'NOTHING_LEFT': return 'Không ghi nhận tiền. Không có đơn nào bị hủy thêm.'
     case 'OTHER_CHARGE_OPEN': return 'Người mua còn một lần thanh toán khác đang chờ kết quả.'
     case 'STAYS_PAID': return 'Đơn vẫn là đã thanh toán nhờ khoản kia. Nếu tiền đã về hai lần, hãy trả lại khoản thừa ở cổng thanh toán.'
     case 'BECOMES_UNPAID': return 'Đơn đang là đã thanh toán sẽ thành chưa thanh toán. Đơn cửa hàng chưa nhận sẽ tự hủy khi quá hạn 30 phút; đơn đã nhận hoặc đang giao không tự dừng.'

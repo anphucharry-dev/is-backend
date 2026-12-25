@@ -202,7 +202,7 @@ export async function person(browser, name, width = 1440) {
     /** Click the first visible button, link or tab whose text is (or starts with) `label`. */
     async click(label, scope = 'body') {
       const el = await p.evaluateHandle((l, s) => {
-        const t = (e) => (e.getAttribute('aria-label') ?? e.innerText ?? '').replace(/\s+/g, ' ').trim()
+        const t = (e) => (e.getAttribute('aria-label') ?? e.innerText ?? '').replace(/\s+/g, ' ').replaceAll(' : ', ': ').trim()  // innerText breaks the line before a hidden word
         const all = [...document.querySelectorAll(`${s} :is(button,a,[role=tab],summary)`)].filter((e) => e.getClientRects().length)
         return all.find((e) => t(e) === l) ?? all.find((e) => t(e).startsWith(l)) ?? null
       }, label, scope)
@@ -264,6 +264,18 @@ export async function person(browser, name, width = 1440) {
       if (!done) return this.click(label, scope)
       await sleep(100)
       return true
+    },
+    /** A date (yyyy-mm-dd) typed on the keyboard, digit by digit, in the order this browser shows the parts. Returns what the box holds. */
+    async typeDay(label, iso, scope = 'main') {
+      const e = (await p.evaluateHandle((l, s) => [...document.querySelectorAll(`${s} input[type=date]`)].find((x) => [...(x.labels ?? [])].some((y) => y.innerText.trim().startsWith(l))) ?? null, label, scope)).asElement()
+      if (!e) { fail(`no date box "${label}" at ${await at()}`); return null }
+      const parts = await p.evaluate(() => new Intl.DateTimeFormat(navigator.language).formatToParts(new Date()).map((x) => x.type).filter((t) => t !== 'literal'))
+      const [year, month, day] = iso.split('-')
+      await e.focus()
+      await p.keyboard.type(parts.map((t) => ({ year, month, day })[t]).join(''), { delay: 60 })
+      await p.keyboard.press('Enter')  // while a date is typed the page waits: Enter or leaving the box applies it
+      await idle()
+      return e.evaluate((x) => x.value)
     },
     async shot(file) {
       if (!SHOTS) return

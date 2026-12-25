@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { API_URL, api } from './client'
-import type { ApplicationDetailOut, ApplicationQueueItem, MeasureBoard, MeasureDetailOut, MeasureTargets, PaymentBoard, RefundBoard, ReviewDetailOut, ReviewQueueItem, SellerPage, SellerRightsOut, StaffAccount, StaffBadges, StaffComplaintItem, StaffComplaintOut, StaffMeOut, StaffPermission, StaffRole, WorkQueues } from './types'
+import type { ApplicationDetailOut, ApplicationQueueItem, AuditPerson, AuditView, CriteriaItem, CriteriaPaper, MeasureBoard, MeasureDetailOut, MeasureTargets, PaymentBoard, RefundBoard, RequiredPaper, ReviewDetailOut, ReviewQueueItem, SellerPage, SellerRightsOut, StaffAccount, StaffBadges, StaffComplaintItem, StaffComplaintOut, StaffMeOut, StaffPermission, StaffRole, WorkQueues } from './types'
 
 type Options = Parameters<typeof api>[1]
 
@@ -40,6 +40,12 @@ export const usePaymentBoard = (page: number) => useStaffQuery<PaymentBoard>(['p
 export const useStaffRoles = () => useStaffQuery<StaffRole[]>(['roles'], '/staff/roles')
 export const useStaffPermissions = () => useStaffQuery<StaffPermission[]>(['permissions'], '/staff/permissions')
 export const useStaffAccounts = () => useStaffQuery<StaffAccount[]>(['accounts'], '/staff/accounts')
+export const useCriteriaPapers = () => useStaffQuery<CriteriaPaper[]>(['criteria', 'papers'], '/staff/criteria/document-types')
+export const useRequiredPapers = (category: number) => useStaffQuery<RequiredPaper[]>(['criteria', 'needs', category], `/staff/criteria/categories/${category}/required-documents`)
+export const useCriteriaItems = () => useStaffQuery<CriteriaItem[]>(['criteria', 'items'], '/staff/criteria/avoid-items')
+/** `query` null: the dates make no sense, so nothing is asked. */
+export const useAuditLog = (query: Record<string, string> | null) => useStaffQuery<AuditView>(['audit', query], '/staff/audit-log/view', query ?? undefined, undefined, query !== null)
+export const useAuditPeople = () => useStaffQuery<AuditPerson[]>(['audit-people'], '/staff/audit-log/people')
 
 /** Private files need the Authorization header, so they are fetched and opened as a blob. */
 export async function openFile(path: string, token: string | null) {

@@ -1,4 +1,4 @@
-import { Banknote, FileCheck, KeyRound, LayoutDashboard, Menu, MessageSquareWarning, PackageSearch, PackageX, Store, X, type LucideIcon } from 'lucide-react'
+import { Banknote, FileCheck, History, KeyRound, LayoutDashboard, ListChecks, Menu, MessageSquareWarning, PackageSearch, PackageX, Store, X, type LucideIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Navigate, NavLink, Outlet } from 'react-router-dom'
 import { useStaffBadges, useStaffMe } from '../api/staff'
@@ -10,7 +10,7 @@ import { ADMIN_HOME, badgeCount, landing, mayOpen, visibleMenu, type AdminIcon }
 import { roleName } from '../lib/labels'
 import { Overview } from './Overview'
 
-const ICONS: Record<AdminIcon, LucideIcon> = { overview: LayoutDashboard, application: FileCheck, version: PackageSearch, complaint: MessageSquareWarning, measure: PackageX, money: Banknote, seller: Store, permission: KeyRound }
+const ICONS: Record<AdminIcon, LucideIcon> = { overview: LayoutDashboard, application: FileCheck, version: PackageSearch, complaint: MessageSquareWarning, measure: PackageX, money: Banknote, seller: Store, permission: KeyRound, criteria: ListChecks, audit: History }
 
 /** /admin: the start page, else the first page this person may open. */
 export function AdminHome() {

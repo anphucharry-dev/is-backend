@@ -2486,9 +2486,49 @@ export interface paths {
         };
         /**
          * Audit Log
-         * @description Nhật ký nghiệp vụ, mới nhất trước. Chỉ đọc.
+         * @description Nhật ký nghiệp vụ, mới nhất trước. Chỉ đọc. Giá trị riêng tư trong old_value / new_value là "(đã ẩn)".
          */
         get: operations["audit_log_staff_audit_log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/audit-log/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit Log View
+         * @description Nhật ký kèm tên người làm và tên đối tượng. `kind` là entity_name. Người mua chỉ hiện dưới dạng số.
+         */
+        get: operations["audit_log_view_staff_audit_log_view_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/audit-log/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit Log People
+         * @description Để lọc nhật ký theo nhân viên, kể cả người đã nghỉ.
+         */
+        get: operations["audit_log_people_staff_audit_log_people_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2653,6 +2693,11 @@ export interface components {
             /** Roles */
             roles: string[];
         };
+        /**
+         * ActorType
+         * @enum {string}
+         */
+        ActorType: "BUYER" | "SELLER" | "STAFF" | "SYSTEM" | "PARTNER";
         /** AddressIn */
         AddressIn: {
             /** Recipient Name */
@@ -2808,6 +2853,13 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** AuditPerson */
+        AuditPerson: {
+            /** Staff Id */
+            staff_id: number;
+            /** Full Name */
+            full_name: string;
+        };
         /** AuditRow */
         AuditRow: {
             /** Log Id */
@@ -2829,6 +2881,51 @@ export interface components {
             entity_name: string;
             /** Entity Id */
             entity_id: string;
+            /** Action */
+            action: string;
+            /** Old Value */
+            old_value: string | null;
+            /** New Value */
+            new_value: string | null;
+            /** Reason */
+            reason: string | null;
+        };
+        /** AuditViewPage */
+        AuditViewPage: {
+            /** Items */
+            items: components["schemas"]["AuditViewRow"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** AuditViewRow */
+        AuditViewRow: {
+            /** Log Id */
+            log_id: number;
+            /**
+             * Logged At
+             * Format: date-time
+             */
+            logged_at: string;
+            /** Actor Type */
+            actor_type: string;
+            /**
+             * Actor Name
+             * @description Tên nhân viên hoặc cửa hàng; người mua chỉ có số; null với hệ thống và đối tác
+             */
+            actor_name: string | null;
+            /** Entity Name */
+            entity_name: string;
+            /** Entity Id */
+            entity_id: string;
+            /**
+             * Subject
+             * @description Tên của đối tượng; null khi không còn hoặc không có tên
+             */
+            subject: string | null;
             /** Action */
             action: string;
             /** Old Value */
@@ -4751,6 +4848,16 @@ export interface components {
              * @description Số tiền cổng trả lời, khi khác số tiền của giao dịch
              */
             reported_amount: number | null;
+            /**
+             * Request Ref
+             * @description Mã yêu cầu của sàn gửi cho cổng thanh toán
+             */
+            request_ref: string;
+            /**
+             * Gateway Ref
+             * @description Mã của cổng thanh toán, khi cổng đã trả lời
+             */
+            gateway_ref: string | null;
             /**
              * Causes
              * @description Mọi lý do phải đối soát kể từ lần chốt gần nhất
@@ -15730,7 +15837,7 @@ export interface operations {
             };
             /**
              * @description Dữ liệu không hợp lệ. Mã lỗi:
-             *     - `DOCUMENT_TYPE_REQUIREMENT_INVALID`: Loại giấy tờ của sản phẩm phải có seller_requirement = NONE.
+             *     - `DOCUMENT_TYPE_REQUIREMENT_INVALID`: Giấy tờ của sản phẩm được yêu cầu theo từng nhóm hàng, không theo loại hình người bán.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -15821,7 +15928,7 @@ export interface operations {
             };
             /**
              * @description Dữ liệu không hợp lệ. Mã lỗi:
-             *     - `DOCUMENT_TYPE_REQUIREMENT_INVALID`: Loại giấy tờ của sản phẩm phải có seller_requirement = NONE.
+             *     - `DOCUMENT_TYPE_REQUIREMENT_INVALID`: Giấy tờ của sản phẩm được yêu cầu theo từng nhóm hàng, không theo loại hình người bán.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -16180,7 +16287,7 @@ export interface operations {
             /**
              * @description Xung đột với trạng thái hiện tại. Mã lỗi:
              *     - `AVOID_ITEM_NAME_TAKEN`: Tên nguyên liệu đã tồn tại.
-             *     - `IMPACT_CONFIRM_REQUIRED`: Thay đổi này làm một số sản phẩm đã duyệt rời khỏi bộ lọc thuần chay / tránh nguyên liệu; gửi lại với confirm_impact=true để áp dụng.
+             *     - `IMPACT_CONFIRM_REQUIRED`: Thay đổi này làm một số sản phẩm đã duyệt rời khỏi bộ lọc thuần chay / tránh nguyên liệu; hãy xem số sản phẩm rồi xác nhận để áp dụng.
              */
             409: {
                 headers: {
@@ -16270,7 +16377,7 @@ export interface operations {
             /**
              * @description Xung đột với trạng thái hiện tại. Mã lỗi:
              *     - `AVOID_ITEM_NAME_TAKEN`: Tên nguyên liệu đã tồn tại.
-             *     - `IMPACT_CONFIRM_REQUIRED`: Thay đổi này làm một số sản phẩm đã duyệt rời khỏi bộ lọc thuần chay / tránh nguyên liệu; gửi lại với confirm_impact=true để áp dụng.
+             *     - `IMPACT_CONFIRM_REQUIRED`: Thay đổi này làm một số sản phẩm đã duyệt rời khỏi bộ lọc thuần chay / tránh nguyên liệu; hãy xem số sản phẩm rồi xác nhận để áp dụng.
              */
             409: {
                 headers: {
@@ -16967,6 +17074,120 @@ export interface operations {
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    audit_log_view_staff_audit_log_view_get: {
+        parameters: {
+            query?: {
+                staff_id?: number | null;
+                actor_type?: components["schemas"]["ActorType"] | null;
+                kind?: string | null;
+                from?: string | null;
+                to?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditViewPage"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    audit_log_people_staff_audit_log_people_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPerson"][];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

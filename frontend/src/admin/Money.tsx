@@ -117,6 +117,7 @@ function Payment({ p }: { p: PaymentBoardItem }) {
       <div className="order-head"><b>{charge ? 'Người mua trả' : 'Chuyển tiền hoàn'} {vnd(p.amount)}</b>{p.is_simulated && <span className="status status-ended">Mô phỏng</span>}</div>
       <p>Đơn hàng #{p.order_id} · {p.shop_names.join(', ')}</p>
       <p className="muted">Gửi yêu cầu {when(p.requested_at)} · {p.confirmed_at ? `cổng trả lời ${when(p.confirmed_at)}` : 'chưa ghi được lúc cổng trả lời'}</p>
+      <p className="muted code">Mã giao dịch: {p.request_ref}{p.gateway_ref && ` · mã của cổng: ${p.gateway_ref}`}</p>
       {p.causes.map((c) => <p key={c} className="flag flag-warn">{causeText(p, c)}</p>)}
       {mayPayTwice(p) && <p className="flag flag-bad">{PAY_TWICE}</p>}
       <dl className="facts">

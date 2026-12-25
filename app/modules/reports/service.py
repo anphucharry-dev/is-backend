@@ -42,6 +42,7 @@ from app.models.enums import (
     Verification,
 )
 from app.modules.reports import queue_items, schemas, todo
+from app.modules.reports.audit_view import audit_rows, redact
 from app.modules.reports.queue_items import EXPIRY_WINDOW_DAYS
 from app.shared.permissions import staff_roles_and_permissions
 
@@ -93,7 +94,8 @@ def work_queues(session: Session, staff_id: int, today: date) -> schemas.WorkQue
 # --- reports -----------------------------------------------------------------------------------------------------
 
 def period_bounds(start: date, end: date) -> tuple[datetime, datetime]:
-    if end < start or (end - start).days > 365:
+    # The calendar of Python ends at both sides: the day after `end` and the period before `start` must exist.
+    if end < start or (end - start).days > 365 or start.year < 3 or end == date.max:
         raise Invalid("INVALID_PERIOD", "Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày.",
                       {"from": str(start), "to": str(end)})
     return datetime.combine(start, time.min), datetime.combine(end + timedelta(days=1), time.min)
@@ -199,21 +201,12 @@ def sellers(session: Session, start: date, end: date) -> list[schemas.ShopReport
 
 def audit(session: Session, *, entity_name: str | None, entity_id: str | None, action: str | None, staff_id: int | None,
           start: date | None, end: date | None, page: int, page_size: int) -> schemas.AuditPage:
-    where = []
-    for column, value in ((AuditLog.entity_name, entity_name), (AuditLog.entity_id, entity_id), (AuditLog.action, action),
-                          (AuditLog.staff_id, staff_id)):
-        if value is not None:
-            where.append(column == value)
-    if start is not None:
-        where.append(AuditLog.logged_at >= datetime.combine(start, time.min))
-    if end is not None:
-        where.append(AuditLog.logged_at < datetime.combine(end + timedelta(days=1), time.min))
-    total = session.scalar(select(func.count()).select_from(AuditLog).where(*where)) or 0
-    rows = session.scalars(select(AuditLog).where(*where).order_by(AuditLog.log_id.desc()).offset((page - 1) * page_size).limit(page_size))
+    rows, total = audit_rows(session, ((AuditLog.entity_name, entity_name), (AuditLog.entity_id, entity_id), (AuditLog.action, action),
+                                       (AuditLog.staff_id, staff_id)), start, end, page, page_size)
     return schemas.AuditPage(items=[schemas.AuditRow(
         log_id=r.log_id, logged_at=r.logged_at, actor_type=r.actor_type, staff_id=r.staff_id, seller_id=r.seller_id, buyer_id=r.buyer_id,
-        entity_name=r.entity_name, entity_id=r.entity_id, action=r.action, old_value=r.old_value, new_value=r.new_value, reason=r.reason)
-        for r in rows], total=total, page=page, page_size=page_size)
+        entity_name=r.entity_name, entity_id=r.entity_id, action=r.action, old_value=redact(r.old_value), new_value=redact(r.new_value),
+        reason=r.reason) for r in rows], total=total, page=page, page_size=page_size)
 
 
 def today() -> date:

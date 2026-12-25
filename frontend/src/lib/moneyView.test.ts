@@ -5,7 +5,7 @@ import { causeText, confirmEffect, failEffect, mayPayTwice, refundDone, refundEf
 const charge: PaymentBoardItem = {
   txn_id: 1, txn_type: 'CHARGE', order_id: 2, refund_id: null, refund_status: null, shop_names: ['Chay An'], amount: 160000, reported_amount: 159000, causes: ['AMOUNT_DIFFERS'],
   requested_at: '2026-12-01T10:00:00+07:00', confirmed_at: null, is_simulated: true,
-  if_confirmed: { outcome: 'ORDER_PAID', orders_kept: 2, orders_cancelled: 0, refunds_opened: 0 }, if_failed: { outcome: 'CAN_PAY_AGAIN' }, other_payouts: 0,
+  if_confirmed: { outcome: 'ORDER_PAID', orders_kept: 2, orders_cancelled: 0, refunds_opened: 0 }, if_failed: { outcome: 'CAN_PAY_AGAIN' }, other_payouts: 0, request_ref: 'r1', gateway_ref: null,
 }
 const payout = (refund_status: string, causes: PaymentBoardItem['causes']): PaymentBoardItem =>
   ({ ...charge, txn_type: 'REFUND', refund_id: 3, refund_status, causes, if_confirmed: { ...charge.if_confirmed, outcome: 'REFUND_UNCHANGED' }, if_failed: { outcome: 'REFUND_UNCHANGED' } })
@@ -32,7 +32,7 @@ describe('a payment that needs a check', () => {
     expect(failEffect(late)).toContain('tự hủy')
     const closed = { ...late, if_confirmed: { ...late.if_confirmed, orders_cancelled: 0 }, if_failed: { outcome: 'NOTHING_LEFT' as const } }
     expect(confirmEffect(closed)).not.toContain('Hủy')
-    expect(failEffect(closed)).toBe('Không ghi nhận tiền. Không có đơn con nào bị hủy thêm.')
+    expect(failEffect(closed)).toBe('Không ghi nhận tiền. Không có đơn nào bị hủy thêm.')
   })
   it('warns when money may leave twice', () => {
     expect([charge, payout('APPROVED', ['AMOUNT_DIFFERS']), payout('APPROVED', ['AMOUNT_DIFFERS', 'SECOND_ANSWER'])].map(mayPayTwice)).toEqual([false, false, false])

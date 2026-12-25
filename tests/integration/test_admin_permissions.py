@@ -50,7 +50,9 @@ TABLE: list[tuple[str, str, dict | None, set[str]]] = [
     ("POST", f"/staff/refunds/{NO}/approve", None, EVERYBODY),
     ("POST", f"/staff/refunds/{NO}/reject", WHY, EVERYBODY),
     ("POST", f"/staff/refunds/{NO}/retry", None, EVERYBODY),
+    ("GET", "/staff/refunds/board?tab=todo", None, EVERYBODY),
     ("GET", "/staff/payments", None, {S, A}),
+    ("GET", "/staff/payments/board", None, {S, A}),
     ("POST", f"/staff/payments/{NO}/reconcile", {"decision": "MARK_FAILED", **NOTE}, {S, A}),
     ("POST", f"/demo/refund-transactions/{NO}/result", {"result": "SUCCESS"}, {S, A}),
     # Measures
@@ -94,6 +96,8 @@ TABLE: list[tuple[str, str, dict | None, set[str]]] = [
     ("PUT", f"/staff/criteria/avoid-items/{NO}", {"is_active": False, **WHY}, {A}),
     # Audit log
     ("GET", "/staff/audit-log", None, {A}),
+    ("GET", "/staff/audit-log/view", None, {A}),
+    ("GET", "/staff/audit-log/people", None, {A}),
     # Blog (no page in this task, but the same staff area)
     ("GET", "/staff/blog/posts", None, {M, A}),
     ("POST", "/staff/blog/posts", {"title": "Bài thử", "content": "Nội dung thử", "status": "DRAFT"}, {M, A}),
@@ -101,14 +105,6 @@ TABLE: list[tuple[str, str, dict | None, set[str]]] = [
     ("DELETE", f"/staff/blog/posts/{NO}", None, {M, A}),
 ]
 
-# Frozen in the plan for later packages. A row is checked as soon as its endpoint exists; when a package is closed its
-# rows move up into TABLE, so that an endpoint that disappears is noticed.
-PLANNED: list[tuple[str, str, dict | None, set[str]]] = [
-    ("GET", "/staff/refunds/board", None, EVERYBODY),                                                            # 4
-    ("GET", "/staff/payments/board", None, {S, A}),
-    ("GET", "/staff/audit-log/view", None, {A}),                                                                 # 7
-    ("GET", "/staff/audit-log/people", None, {A}),
-]
 OPEN_TO_ALL_STAFF = {("GET", "/staff/me"), ("GET", "/staff/badges")}
 
 
@@ -136,11 +132,9 @@ def test_each_person_against_every_staff_endpoint(demo_client, session):
     register_buyer(demo_client)
     assert register_seller(demo_client, ref).status_code == 201
     outsiders = {"buyer": login(demo_client, "buyer", "an@example.com"), "seller": login(demo_client, "seller", "shop@example.com")}
-    templates = _templates(demo_client)
-    rows = TABLE + [r for r in PLANNED if _template_of(r[0], r[1], templates)]
 
     wrong = []
-    for method, path, body, roles in rows:
+    for method, path, body, roles in TABLE:
         def call(h, method=method, path=path, body=body):
             r = demo_client.request(method, path, headers=h, json=body)
             return r.status_code, r.json()["error"]["code"] if r.status_code >= 400 else None
@@ -161,7 +155,7 @@ def test_each_person_against_every_staff_endpoint(demo_client, session):
 
 def test_every_staff_endpoint_has_a_row(demo_client):
     templates = _templates(demo_client)
-    covered = {_template_of(m, p, templates) for m, p, *_ in TABLE + PLANNED} | OPEN_TO_ALL_STAFF
+    covered = {_template_of(m, p, templates) for m, p, *_ in TABLE} | OPEN_TO_ALL_STAFF
     assert templates - covered == set()
     gone = [(m, p) for m, p, *_ in TABLE if p.startswith("/staff/") and _template_of(m, p, templates) is None]
     assert gone == []

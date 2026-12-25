@@ -169,4 +169,10 @@ All decided on 2026-12-15, see business-rules.md "Decisions 2026-12-15 (M5b)".
 
 98. **Closed 2026-12-24: delivery lowers `BATCH.quantity_on_hand`.** Before, the available quantity went back up after each delivery and a batch of 10 could be sold more than once. Decided by the owner and done, see the last section of business-rules.md. A database with older deliveries is corrected once with `python -m app.cli correct-batch-stock`.
 
-99. **Partly open, small: what the complaint screens do not cover.** (a) *Closed 2026-12-24:* files the shop attached to its answer are hidden from the buyer. (b) Refunds that come from a cancelled order have no complaint and therefore no screen: they are still approved in Swagger. (c) *Closed 2026-12-24:* a case whose assignee's account is inactive can be taken over. (d) In demo mode the payout result is given by a holder of `PAYMENT_RECONCILE` (Support or Administrator), not by the Moderator.
+99. **Partly open, small: what the complaint screens do not cover.** (a) *Closed 2026-12-24:* files the shop attached to its answer are hidden from the buyer. (b) *Closed 2026-12-24:* refunds of a cancelled order are decided on `/admin/hoan-tien`. (c) *Closed 2026-12-24:* a case whose assignee's account is inactive can be taken over. (d) In demo mode the payout result is given by a holder of `PAYMENT_RECONCILE` (Support or Administrator), not by the Moderator.
+
+100. **Open, for the owner: an order whose payment is being checked is still cancelled after 30 minutes.** The job cancels every PLACED shop order without a successful payment, also when the payment is NEEDS_CHECK (`app/jobs/__init__.py`, it only logs a warning). A buyer who did pay can lose the order before staff look at it; confirming the payment later opens the refund. Not changed, because it is a business rule. Option: the job leaves such orders alone until the payment is reconciled.
+
+101. **Open, small: free text in the audit log is not cleaned.** Private values are hidden by the name of their key. If somebody types a phone number into a reason, it is shown to holders of `AUDIT_VIEW` as typed.
+
+102. **Open, small: a paid order can go on unpaid.** If staff mark a payment as failed that had counted as paid, only PLACED shop orders are cancelled; accepted or shipped ones go on. The page says so before the click.

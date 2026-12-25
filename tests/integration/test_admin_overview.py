@@ -338,3 +338,22 @@ def test_who_may_read_the_days_and_which_periods(client, session):
         assert err(client.get(DAILY, headers=ad, params=bad)) == (422, "VALIDATION_ERROR")
     assert register_seller(client, ref).status_code == 201
     assert err(client.get(DAILY, headers=login(client, "seller", "shop@example.com"), params=good)) == (403, "WRONG_ACCOUNT_KIND")
+
+
+def test_the_ends_of_the_calendar_are_a_refusal_and_not_a_crash(client, session):
+    """Half a typed year (0002) or a slip of the finger (9999) reaches the server as a date."""
+    ref = product_reference(session)
+    ad = staff_headers(client, "admin@san.vn")
+    assert register_seller(client, ref).status_code == 201
+    shop = login(client, "seller", "shop@example.com")
+    pages = [(OVERVIEW, ad), (DAILY, ad), ("/staff/reports/sellers", ad), ("/sellers/me/finance", shop)]
+    for period in (("9999-12-01", "9999-12-31"), ("9999-12-31", "9999-12-31"), ("0001-01-01", "0001-01-07"), ("0002-12-01", "0002-12-24"), ("0002-12-24", "2026-12-24")):
+        for url, h in pages:
+            assert err(client.get(url, headers=h, params={"from": period[0], "to": period[1]})) == (422, "INVALID_PERIOD"), (url, period)
+        for url in ("/staff/audit-log/view", "/staff/audit-log"):  # a list has no such limits
+            r = client.get(url, headers=ad, params={"from": period[0], "to": period[1]})
+            assert r.status_code == 200, (url, period, r.text)
+    total = ok(client.get("/staff/audit-log/view", headers=ad))["total"]
+    assert total > 0
+    assert ok(client.get("/staff/audit-log/view", headers=ad, params={"from": "0001-01-01", "to": "9999-12-31"}))["total"] == total
+    assert ok(client.get("/staff/audit-log/view", headers=ad, params={"to": "0001-01-01"}))["total"] == 0

@@ -102,6 +102,32 @@ class AuditRow(BaseModel):
     reason: str | None
 
 
+class AuditViewRow(BaseModel):
+    log_id: int
+    logged_at: ApiDateTime
+    actor_type: str
+    actor_name: str | None = Field(description="Tên nhân viên hoặc cửa hàng; người mua chỉ có số; null với hệ thống và đối tác")
+    entity_name: str
+    entity_id: str
+    subject: str | None = Field(description="Tên của đối tượng; null khi không còn hoặc không có tên")
+    action: str
+    old_value: str | None
+    new_value: str | None
+    reason: str | None
+
+
+class AuditViewPage(BaseModel):
+    items: list[AuditViewRow]
+    total: int
+    page: int
+    page_size: int
+
+
+class AuditPerson(BaseModel):
+    staff_id: int
+    full_name: str
+
+
 class AuditPage(BaseModel):
     items: list[AuditRow]
     total: int

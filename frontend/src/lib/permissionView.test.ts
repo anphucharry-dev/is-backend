@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { StaffAccount, StaffRole } from '../api/types'
-import { lastManager, limitOf, limitProblem, ownLoss, permissionName, reach } from './permissionView'
+import { byJob, lastManager, limitOf, limitProblem, noOneUnlimited, ownLoss, permissionName, reach } from './permissionView'
 
 const role = (role_id: number, role_name: string, codes: string[]): StaffRole => ({ role_id, role_name, description: null, grants: codes.map((permission_code) => ({ permission_code, max_amount: null, updated_at: '2026-12-01T10:00:00+07:00' })) })
 const person = (staff_id: number, roles: string[], is_active = true): StaffAccount => ({ staff_id, full_name: `N${staff_id}`, email: `n${staff_id}@san.vn`, is_active, roles })
@@ -24,6 +24,21 @@ describe('who is left', () => {
     expect(ownLoss({ role: 'Administrator', code: 'REFUND_APPROVE' }, 1, roles, people)).toBeNull()
     expect([ownLoss({ role: 'Support', staff_id: 1 }, 1, roles, people), ownLoss({ role: 'Administrator', staff_id: 2 }, 1, roles, people)]).toEqual([null, null])
     expect(ownLoss({ role: 'Administrator', staff_id: 1 }, 1, roles, people)).toContain('không tự cấp lại được')
+  })
+  it('warns when nobody without a limit is left for larger refunds', () => {
+    const limited = [roles[0], { ...roles[1], grants: [{ ...roles[1].grants[0], max_amount: 500000 }] }]
+    const people = [person(1, ['Administrator']), person(2, ['Support'])]
+    const warned = (c: Parameters<typeof noOneUnlimited>[0], r = limited, a = people) => noOneUnlimited(c, r, a) !== null
+    expect(warned({ role: 'Administrator', code: 'REFUND_APPROVE' })).toBe(true)
+    expect(warned({ role: 'Administrator', limit: 1000000 })).toBe(true)
+    expect(warned({ role: 'Administrator', staff_id: 1 })).toBe(true)
+    expect(warned({ role: 'Administrator', staff_id: 1 }, limited, [...people, person(3, ['Administrator'])])).toBe(false)
+    expect([warned({ role: 'Support', code: 'REFUND_APPROVE' }), warned({ role: 'Administrator', limit: null }), warned({ role: 'Administrator', code: 'AUDIT_VIEW' })]).toEqual([false, false, false])
+    expect(warned({ role: 'Administrator', code: 'REFUND_APPROVE' }, roles, people)).toBe(false)
+  })
+  it('groups the permissions by job and keeps an unknown one', () => {
+    const p = (permission_code: string) => ({ permission_code, description: null })
+    expect(byJob(['NEW_THING', 'AUDIT_VIEW', 'PRODUCT_REVIEW'].map(p)).map((g) => [g.job, ...g.items.map((i) => i.permission_code)])).toEqual([['Xét duyệt', 'PRODUCT_REVIEW'], ['Quản lý', 'AUDIT_VIEW'], ['Khác', 'NEW_THING']])
   })
   it('counts the active people a change reaches', () => {
     const people = [person(1, ['Administrator', 'Support']), person(2, ['Support']), person(3, ['Support'], false)]

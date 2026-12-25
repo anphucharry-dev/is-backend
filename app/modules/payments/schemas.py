@@ -57,6 +57,8 @@ class PaymentBoardItem(BaseModel):
     shop_names: list[str] = Field(description="Các cửa hàng mà giao dịch này trả tiền hoặc hoàn tiền")
     amount: int
     reported_amount: int | None = Field(description="Số tiền cổng trả lời, khi khác số tiền của giao dịch")
+    request_ref: str = Field(description="Mã yêu cầu của sàn gửi cho cổng thanh toán")
+    gateway_ref: str | None = Field(description="Mã của cổng thanh toán, khi cổng đã trả lời")
     causes: list[Literal["AMOUNT_DIFFERS", "SECOND_ANSWER", "REFERENCE_REUSED", "ALREADY_PAID", "UNEXPECTED_ANSWER", "OTHER"]] = Field(
         description="Mọi lý do phải đối soát kể từ lần chốt gần nhất")
     requested_at: ApiDateTime

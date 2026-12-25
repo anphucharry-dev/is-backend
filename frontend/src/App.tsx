@@ -2,7 +2,9 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireBuyer, RequireSeller, RequireStaff } from './auth/Guards'
 import { AdminHome, AdminLayout, AdminPage } from './admin/AdminLayout'
 import { ApplicationDetail, Applications } from './admin/Applications'
+import { Audit } from './admin/Audit'
 import { StaffComplaintDetail, StaffComplaints } from './admin/Complaints'
+import { Criteria } from './admin/Criteria'
 import { MeasureDetail } from './admin/MeasureDetail'
 import { Measures } from './admin/Measures'
 import { Money } from './admin/Money'
@@ -102,6 +104,8 @@ export function App() {
             </Route>
             <Route element={<AdminPage path="/admin/hoan-tien" />}><Route path="hoan-tien" element={<Money />} /></Route>
             <Route element={<AdminPage path="/admin/phan-quyen" />}><Route path="phan-quyen" element={<Permissions />} /></Route>
+            <Route element={<AdminPage path="/admin/tieu-chi" />}><Route path="tieu-chi" element={<Criteria />} /></Route>
+            <Route element={<AdminPage path="/admin/nhat-ky" />}><Route path="nhat-ky" element={<Audit />} /></Route>
             <Route element={<AdminPage path="/admin/nguoi-ban" />}>
               <Route path="nguoi-ban" element={<Sellers />} />
               <Route path="nguoi-ban/:id" element={<SellerRights />} />

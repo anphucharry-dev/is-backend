@@ -65,3 +65,10 @@
 - Hồ sơ người bán: "Cấp" hoặc "Chưa cấp" (kèm lý do) cho từng ngành hàng, ghi chú chung không bắt buộc khi duyệt, câu kết quả ngay trên nút, báo mã số thuế đã thuộc cửa hàng khác. Người bán thấy trạng thái từng ngành và "Xin lại"; ngành đang bán không bao giờ mất khi xin thêm.
 - Tệp trong câu trả lời của cửa hàng ẩn với người mua; vụ của nhân viên đã ngừng hoạt động có thể được nhận thay.
 - Không đổi schema. Ảnh chụp 1440 và 390 px: `docs/qa/screens/rc-*.png`. Dừng thêm tính năng ở nhánh này, chờ chủ dự án duyệt.
+
+## Khu quản trị `/admin` (feature/admin-screens, 2026-12-25)
+- Bảy trang mới: Tổng quan (việc đang chờ, báo cáo theo ngày), Người bán (tìm, đình chỉ, khôi phục), Sản phẩm vi phạm (ẩn sản phẩm, khóa lô, gỡ biện pháp), Hoàn tiền & đối soát, Phân quyền, Tiêu chí duyệt, Nhật ký. Menu và số trên menu theo quyền; vào thẳng địa chỉ không có quyền thì trang nói rõ.
+- Ba trang cũ (hồ sơ, phiên bản, khiếu nại) dùng chung lý do gợi ý, nút mang tên hành động, hộp xác nhận nói trước kết quả.
+- Sửa lỗi: đơn không còn được tạo khi cửa hàng bị đình chỉ hoặc sản phẩm bị ẩn đúng lúc khách đặt hàng.
+- `scripts/reset_demo.py` tạo thêm tài khoản quản trị viên và hỗ trợ. Không đổi schema, trạng thái hay quyền.
+- Hợp đồng ở `docs/qa/ADMIN_PLAN.md`, kết quả kiểm tra ở `docs/qa/QA_REPORT.md`.

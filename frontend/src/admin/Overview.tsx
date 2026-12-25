@@ -6,10 +6,10 @@ import { useStaffApi, useStaffMe, useWorkQueues } from '../api/staff'
 import type { DailyReport, OverviewReport, ShopReport, WorkQueue } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { DayColumns } from '../components/Charts'
+import { DateField } from '../components/DateField'
 import { Pager } from '../components/Pager'
 import { Empty, QueryState } from '../components/States'
 import { casePath, mayOpen } from '../lib/adminMenu'
-import { todayVn } from '../lib/financeView'
 import { day, vnd } from '../lib/format'
 import {
   NO_DATA, PERIODS, SHOP_COLUMNS, SHOP_HOW, count, dayLines, figures, nextSort, otherRefunds, pendingFigure, periodOf, queueView, refundedOn, share, sortOf, sortShops, sortText,
@@ -191,8 +191,8 @@ function Reports({ permissions }: { permissions: string[] }) {
           </div>
           {key === 'tuy-chon' && (
             <>
-              <label className="inline-field">Từ ngày <input type="date" value={from} max={todayVn()} onChange={(e) => set({ tu: e.target.value, den: to }, { replace: true })} /></label>
-              <label className="inline-field">Đến ngày <input type="date" value={to} max={todayVn()} onChange={(e) => set({ tu: from, den: e.target.value }, { replace: true })} /></label>
+              <DateField label="Từ ngày" value={from} onDate={(v) => set({ tu: v, den: to }, { replace: true })} />
+              <DateField label="Đến ngày" value={to} onDate={(v) => set({ tu: from, den: v }, { replace: true })} />
             </>
           )}
         </div>

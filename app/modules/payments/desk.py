@@ -97,7 +97,8 @@ def board(session: Session, page: int, page_size: int) -> schemas.PaymentBoard:
             no = _if_failed(order, parts, others, blocked, was_paid, now)
         return schemas.PaymentBoardItem(
             txn_id=t.txn_id, txn_type=t.txn_type, order_id=t.order_id, refund_id=t.refund_id, refund_status=refund.status if refund else None,
-            shop_names=[shop for i, shop in shop_of.items() if i in about], amount=int(t.amount), reported_amount=reported, causes=causes,
+            shop_names=[shop for i, shop in shop_of.items() if i in about], amount=int(t.amount),
+            reported_amount=reported, request_ref=t.request_ref, gateway_ref=t.gateway_ref, causes=causes,
             requested_at=t.requested_at, confirmed_at=t.confirmed_at, is_simulated=t.is_simulated, if_confirmed=yes,
             if_failed=schemas.IfFailedOut(outcome=no), other_payouts=tries[t.refund_id] - 1 if refund else 0)
 

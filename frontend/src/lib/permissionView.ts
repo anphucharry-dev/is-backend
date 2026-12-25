@@ -29,6 +29,22 @@ const NAME: Record<string, string> = {
 export const permissionName = (p: StaffPermission) => NAME[p.permission_code] ?? p.description ?? 'Quyền khác'
 export const limitText = (max: number | null) => (max === null ? 'Không giới hạn' : `Tối đa ${vnd(max)}`)
 
+/** The same for a code read from the log. */
+export const permissionWords = (code: string) => NAME[code] ?? 'khác'
+
+/** The jobs, named as the groups of the menu. */
+const JOBS: [string, string[]][] = [
+  ['Xét duyệt', ['SELLER_REVIEW', 'DOCUMENT_CHECK', 'PRODUCT_REVIEW']],
+  ['Xử lý', ['WORKQUEUE_VIEW', 'COMPLAINT_HANDLE', 'REFUND_APPROVE', 'PAYMENT_RECONCILE', 'MEASURE_PROPOSE', 'MEASURE_DECIDE', 'MEASURE_ESCALATED']],
+  ['Quản lý', ['SELLER_RESTORE', 'SELLER_SUSPEND', 'PERMISSION_MANAGE', 'CRITERIA_MANAGE', 'REPORT_VIEW', 'AUDIT_VIEW', 'BLOG_MANAGE']],
+]
+/** The permissions by job, in the order above; those the page does not know come last. */
+export function byJob(permissions: StaffPermission[]): { job: string; items: StaffPermission[] }[] {
+  const known = JOBS.flatMap(([, codes]) => codes)
+  const groups = JOBS.map(([job, codes]) => ({ job, items: codes.flatMap((c) => permissions.filter((p) => p.permission_code === c)) }))
+  return [...groups, { job: 'Khác', items: permissions.filter((p) => !known.includes(p.permission_code)) }].filter((g) => g.items.length > 0)
+}
+
 const gives = (role: StaffRole, code: string) => role.grants.some((g) => g.permission_code === code)
 /** One right taken from a role, or one role taken from a person. */
 export type Taken = { role: string; code: string } | { role: string; staff_id: number }
@@ -56,6 +72,17 @@ export function ownLoss(taken: Taken, me: number, roles: StaffRole[], accounts: 
   if (lost.length === 0) return null
   const what = 'code' in taken ? 'quyền này' : 'các quyền của vai trò này'
   return lost.includes(MANAGE) ? `Bạn sẽ mất ${what} ngay và không tự cấp lại được.` : `Bạn sẽ mất ${what} ngay.`
+}
+
+/** A refund above every limit waits for somebody without one: a warning when this change takes the last of them away. */
+export function noOneUnlimited(change: Taken | { role: string; limit: number | null }, roles: StaffRole[], accounts: StaffAccount[]): string | null {
+  const unlimited = (now: StaffRole[]) => accounts.some((a) => a.is_active && now.some((r) => a.roles.includes(r.role_name)
+    && !('staff_id' in change && now !== roles && change.staff_id === a.staff_id && change.role === r.role_name)
+    && r.grants.some((g) => g.permission_code === LIMITED && g.max_amount === null)))
+  const after = roles.map((r) => (r.role_name !== change.role || 'staff_id' in change ? r : {
+    ...r, grants: 'limit' in change ? r.grants.map((g) => (g.permission_code === LIMITED ? { ...g, max_amount: change.limit } : g)) : r.grants.filter((g) => g.permission_code !== change.code),
+  }))
+  return unlimited(roles) && !unlimited(after) ? 'Sau thay đổi này không còn ai đang hoạt động duyệt hoàn tiền không giới hạn. Khoản hoàn vượt hạn mức sẽ phải chờ đến khi có người như vậy.' : null
 }
 
 /** How many people a change of a role reaches. */

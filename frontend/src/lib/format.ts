@@ -18,6 +18,9 @@ export const when = (iso: string) => {
 /** dd/MM/yyyy; a bare date (no time) is read as a Vietnam calendar day. */
 export const day = (iso: string) => pick(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T00:00:00+07:00`) : new Date(iso)).d
 
+/** A real calendar day (yyyy-MM-dd) of a year somebody can mean; a half typed year such as 0002 is not. */
+export const plausibleDay = (iso: string) => /^(20\d{2}|2100)-\d{2}-\d{2}$/.test(iso) && new Date(`${iso}T00:00:00Z`).toJSON()?.slice(0, 10) === iso
+
 /** A bare date before today in Vietnam (a paper that has expired). */
 export const isPast = (iso: string | null | undefined) => !!iso && Date.parse(`${iso}T23:59:59+07:00`) < Date.now()
 

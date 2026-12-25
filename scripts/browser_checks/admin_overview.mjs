@@ -95,6 +95,10 @@ async function run(width) {
     const shops = (await api('GET', `/staff/reports/sellers?from=${new Date(Date.now() - 29 * 864e5).toISOString().slice(0, 10)}&to=${new Date().toISOString().slice(0, 10)}`)).body
     if (shops.some((s) => !s.delivered_with_promise)) check((await u.text()).includes('Chưa có dữ liệu'), 'a shop without deliveries says "Chưa có dữ liệu"')
     for (const s of shops.filter((x) => x.delivered_with_promise)) check((await u.text()).includes(`${s.delivered_on_time}/${s.delivered_with_promise} đơn (${Math.round(s.on_time_rate * 100)}%)`), `on-time words of ${s.shop_name}`)
+    await u.open('/admin?tu=2026-12-01&den=2026-12-20')
+    const typed = await u.typeDay('Từ ngày', '2026-11-15')
+    check(typed === '2026-11-15', `a day can be typed on the keyboard (the box holds ${typed || 'nothing'})`)
+    await u.open('/admin')
   }
   for (const a of await audit(p)) u.fail(`Tổng quan: ${a}`)
   for (const a of await audit(p, NAV)) u.fail(`menu: ${a}`)

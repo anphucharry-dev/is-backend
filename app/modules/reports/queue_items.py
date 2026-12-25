@@ -115,13 +115,17 @@ def _refunds(where, _today):
     return stmt, lambda i, shop, amount, so, at, status: _item(i, f"Hoàn {_money(amount)}", f"{shop} · đơn #{so}", at, "refund", status=status)
 
 
+def latest_name():
+    """The newest name of the Product in the statement around it; a draft counts only when there is nothing else."""
+    return (select(ProductVersion.product_name).where(ProductVersion.product_id == Product.product_id)
+            .order_by(ProductVersion.review_status == ReviewStatus.DRAFT.value, ProductVersion.version_no.desc()).limit(1)
+            .correlate(Product).scalar_subquery())
+
+
 def _measures(where, _today):
     since = Measure.proposed_at
     product_id = func.coalesce(Measure.product_id, Batch.product_id)
-    name = (select(ProductVersion.product_name).where(ProductVersion.product_id == Product.product_id)
-            .order_by(ProductVersion.review_status == ReviewStatus.DRAFT.value, ProductVersion.version_no.desc()).limit(1)
-            .correlate(Product).scalar_subquery())
-    stmt = select(Measure.measure_id, Measure.action, name, Seller.shop_name, Batch.batch_code, since, Measure.status).select_from(Measure) \
+    stmt = select(Measure.measure_id, Measure.action, latest_name(), Seller.shop_name, Batch.batch_code, since, Measure.status).select_from(Measure) \
         .outerjoin(Batch, Batch.batch_id == Measure.batch_id).join(Product, Product.product_id == product_id) \
         .join(Seller, Seller.seller_id == Product.seller_id).where(where).order_by(since, Measure.measure_id)
 

@@ -13,7 +13,7 @@ import { ROLE_REASONS } from '../lib/commonReasons'
 import { vnd } from '../lib/format'
 import { roleName } from '../lib/labels'
 import { LIMITS, tooShort } from '../lib/limits'
-import { activeIn, AT_ONCE, choiceOf, lastManager, LIMITED, limitOf, limitProblem, limitText, ownLoss, permissionName, reach } from '../lib/permissionView'
+import { activeIn, AT_ONCE, byJob, choiceOf, lastManager, LIMITED, limitOf, limitProblem, limitText, noOneUnlimited, ownLoss, permissionName, reach } from '../lib/permissionView'
 import { PAGE_SIZE, pageOf, useAddress } from '../lib/useAddress'
 
 type Known = { roles: StaffRole[]; accounts: StaffAccount[]; me: number }
@@ -92,13 +92,13 @@ function Roles({ known, permissions }: { known: Known; permissions: StaffPermiss
       <section className="panel">
         <h2>Quyền đang có</h2>
         {held.length === 0 ? <p className="muted">Vai trò này chưa có quyền nào.</p> : (
-          <ul className="plain rights">
-            {held.map((p) => {
+          byJob(held).map(({ job, items }) => <div key={job}><h3>{job}</h3><ul className="plain rights">
+            {items.map((p) => {
               const closed = lastManager({ role: role.role_name, code: p.permission_code }, known.roles, known.accounts)
               const why = `why-${p.permission_code}`
               return (
                 <li key={p.permission_code}>
-                  <div><b>{permissionName(p)}</b>{p.permission_code === LIMITED && <span className="muted block">Hạn mức: {limitText(grantOf(LIMITED)!.max_amount)}</span>}<WhyClosed id={why} reason={closed} /></div>
+                  <div><Named p={p} />{p.permission_code === LIMITED && <span className="muted block">Hạn mức: {limitText(grantOf(LIMITED)!.max_amount)}</span>}<WhyClosed id={why} reason={closed} /></div>
                   <div className="row-actions">
                     {p.permission_code === LIMITED && <button type="button" className="btn btn-ghost" onClick={() => setChange({ kind: 'limit', permission: p })}>Đổi hạn mức</button>}
                     <button type="button" className="btn btn-ghost" disabled={!!closed} aria-describedby={closed ? why : undefined} onClick={() => setChange({ kind: 'revoke', permission: p })}>Thu hồi quyền<span className="sr-only">: {permissionName(p)}</span></button>
@@ -106,26 +106,28 @@ function Roles({ known, permissions }: { known: Known; permissions: StaffPermiss
                 </li>
               )
             })}
-          </ul>
+          </ul></div>)
         )}
       </section>
       <section className="panel">
         <h2>Quyền chưa có</h2>
         {free.length === 0 ? <p className="muted">Vai trò này đã có mọi quyền.</p> : (
-          <ul className="plain rights">
-            {free.map((p) => (
+          byJob(free).map(({ job, items }) => <div key={job}><h3>{job}</h3><ul className="plain rights">
+            {items.map((p) => (
               <li key={p.permission_code}>
-                <b>{permissionName(p)}</b>
+                <div><Named p={p} /></div>
                 <div className="row-actions"><button type="button" className="btn btn-ghost" onClick={() => setChange({ kind: 'grant', permission: p })}>Cấp quyền<span className="sr-only">: {permissionName(p)}</span></button></div>
               </li>
             ))}
-          </ul>
+          </ul></div>)
         )}
       </section>
       {change && <GrantDialog key={`${role.role_id} ${change.kind} ${change.permission.permission_code}`} role={role} change={change} known={known} onClose={() => setChange(null)} />}
     </section>
   )
 }
+
+const Named = ({ p }: { p: StaffPermission }) => <><b>{permissionName(p)}</b><span className="muted block code">{p.permission_code}</span></>
 
 function GrantDialog({ role, change: { kind, permission }, known, onClose }: { role: StaffRole; change: Change; known: Known; onClose: () => void }) {
   const code = permission.permission_code
@@ -139,6 +141,8 @@ function GrantDialog({ role, change: { kind, permission }, known, onClose }: { r
   const limited = code === LIMITED && kind !== 'revoke'
   const taken = { role: role.role_name, code }
   const own = kind === 'revoke' ? ownLoss(taken, known.me, known.roles, known.accounts) : null
+  const waits = kind === 'revoke' ? code === LIMITED && noOneUnlimited(taken, known.roles, known.accounts)
+    : kind === 'limit' && !limitProblem(limit) && noOneUnlimited({ role: role.role_name, limit: limitOf(limit) }, known.roles, known.accounts)
   const stop = send.isPending ? null
     : kind === 'grant' && grant ? 'Vai trò này đã có quyền này.'
       : kind !== 'grant' && !grant ? 'Quyền này đã bị thu hồi khỏi vai trò.'
@@ -163,13 +167,14 @@ function GrantDialog({ role, change: { kind, permission }, known, onClose }: { r
             <div className="field">
               <label htmlFor="limit-amount">Số tiền tối đa (đồng)</label>
               <input id="limit-amount" inputMode="numeric" value={limit.amount} onChange={(e) => setLimit({ kind: 'max', amount: e.target.value.replace(/\D/g, '').slice(0, 12) })} aria-describedby="limit-hint" />
-              <small className="muted" id="limit-hint">{limit.amount ? vnd(Number(limit.amount)) : 'Khoản lớn hơn số này do người có hạn mức cao hơn quyết định.'}</small>
+              <small className="muted" id="limit-hint">{limit.amount ? vnd(Number(limit.amount)) : 'Khoản lớn hơn số này do người không bị giới hạn quyết định.'}</small>
             </div>
           )}
         </fieldset>
       )}
       <p>{reach(role.role_name, code, known.accounts, known.roles, kind === 'revoke')} {AT_ONCE}</p>
       {own && <p className="flag flag-bad">{own}</p>}
+      {waits && <p className="flag flag-warn">{waits}</p>}
       <ReasonField id="grant-reason" label="Lý do (bắt buộc)" value={reason} onChange={setReason} limit={LIMITS.staff_reason} common={ROLE_REASONS} />
     </ConfirmDialog>
   )
@@ -188,7 +193,7 @@ function People({ known }: { known: Known }) {
           const own = known.roles.filter((r) => a.roles.includes(r.role_name))
           return (
             <li key={a.staff_id} className="panel person">
-              <div><b>{a.full_name}</b>{a.staff_id === known.me && ' (bạn)'}{!a.is_active && <span className="muted"> · đã ngừng hoạt động</span>}<span className="muted block">{a.email}</span></div>
+              <div><b>{a.full_name}</b>{a.staff_id === known.me && ' (bạn)'}<span className="muted"> · {a.is_active ? 'Đang hoạt động' : 'Đã ngừng hoạt động'}</span><span className="muted block">{a.email}</span></div>
               {own.length === 0 ? <p className="muted">Chưa có vai trò nào.</p> : (
                 <ul className="plain rights">
                   {own.map((r) => {
@@ -223,6 +228,7 @@ function RoleDialog({ person, remove, known, onClose }: { person: StaffAccount; 
   const has = !!role && person.roles.includes(role.role_name)
   const taken = remove && { role: remove.role_name, staff_id: person.staff_id }
   const own = taken && ownLoss(taken, known.me, known.roles, known.accounts)
+  const waits = taken && noOneUnlimited(taken, known.roles, known.accounts)
   const stop = send.isPending ? null
     : !role ? 'Chọn một vai trò.'
       : remove && !has ? 'Người này không còn vai trò này.'
@@ -241,6 +247,7 @@ function RoleDialog({ person, remove, known, onClose }: { person: StaffAccount; 
       )}
       <p>{person.is_active ? `Áp dụng cho 1 người đang hoạt động. ${AT_ONCE}` : 'Tài khoản này đã ngừng hoạt động, nên chưa có tác dụng với ai.'}</p>
       {own && <p className="flag flag-bad">{own}</p>}
+      {waits && <p className="flag flag-warn">{waits}</p>}
       <ReasonField id="role-reason" label="Lý do (bắt buộc)" value={reason} onChange={setReason} limit={LIMITS.staff_reason} common={ROLE_REASONS} />
     </ConfirmDialog>
   )

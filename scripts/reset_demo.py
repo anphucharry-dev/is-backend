@@ -3,8 +3,9 @@
     .venv\Scripts\python -m scripts.reset_demo            (or scripts\reset_demo.ps1)
 
 Steps: (1) drop and recreate the database named in DATABASE_URL, run docs/schema.sql and db/seed 01-04 and empty the
-upload folder; (2) create a moderator with `python -m app.cli create-staff` (the password is typed at that program's
-own prompt, never stored); (3) after you start the backend with DEMO_MODE=true, run scripts/load_demo_data.py;
+upload folder; (2) create a moderator, an administrator (admin@demo.example.com) and a support person
+(hotro@demo.example.com) with `python -m app.cli create-staff` (each password is typed at that program's own prompt,
+never stored; an account that exists is left as it is); (3) after you start the backend with DEMO_MODE=true, run scripts/load_demo_data.py;
 (4) compute the image-search vectors of the approved photos (`python -m app.cli rebuild-image-vectors`; skipped with
 a message when the image model is not downloaded).
 Passwords for the loader are taken from DEMO_* environment variables or typed at a prompt; they are passed to the
@@ -28,6 +29,7 @@ from app.dbtools import recreate_database, split_sql
 SEEDS = ["01_roles_permissions.sql", "02_reference_data.sql", "03_m7_permissions.sql",
          "04_moderator_complaints.sql"]
 PYTHON = sys.executable
+STAFF = [("admin@demo.example.com", "Quản trị demo", "Administrator"), ("hotro@demo.example.com", "Hỗ trợ demo", "Support")]
 
 
 def reset_database(url: str, upload_dir: Path) -> None:
@@ -57,6 +59,25 @@ def ask(prompt: str, default: str = "") -> str:
     return text_in or default
 
 
+def staff_exists(url: str, email: str) -> bool:
+    engine = create_engine(url, future=True)
+    try:
+        with engine.connect() as conn:
+            return conn.scalar(text("SELECT COUNT(*) FROM staff WHERE LOWER(email) = :email"), {"email": email.lower()}) > 0
+    finally:
+        engine.dispose()
+
+
+def create_account(url: str, email: str, name: str, role: str) -> bool:
+    """create-staff asks for the password itself, so it never passes through this script. A typing mistake gets two more tries."""
+    if staff_exists(url, email):
+        print(f"Đã có tài khoản {email}, giữ nguyên.")
+        return True
+    print(f"\nTài khoản {email}, vai trò {role} (mật khẩu được hỏi ngay sau đây, không lưu ở đâu).")
+    command = [PYTHON, "-m", "app.cli", "create-staff", "--email", email, "--name", name, "--role", role]
+    return any(subprocess.call(command, cwd=ROOT_DIR) == 0 for _ in range(3))
+
+
 def main() -> int:
     settings = get_settings()
     db_name = make_url(settings.database_url).database
@@ -66,10 +87,12 @@ def main() -> int:
         return 1
     reset_database(settings.database_url, settings.upload_dir)
 
-    print("\nTạo tài khoản moderator (mật khẩu sẽ được hỏi ngay sau đây, không lưu ở đâu).")
-    email = ask("Email moderator")
+    print("\nTạo ba tài khoản nhân viên: kiểm duyệt, quản trị, hỗ trợ.")
+    while (email := ask("Email moderator")).lower() in {address for address, _, _ in STAFF}:
+        print("Địa chỉ này dành cho tài khoản quản trị hoặc hỗ trợ. Hãy nhập địa chỉ khác.")
     name = ask("Tên hiển thị", "Kiểm duyệt demo")
-    if subprocess.call([PYTHON, "-m", "app.cli", "create-staff", "--email", email, "--name", name, "--role", "Moderator"], cwd=ROOT_DIR):
+    if not all(create_account(settings.database_url, *account) for account in [(email, name, "Moderator"), *STAFF]):
+        print("Chưa xong: hãy chạy lại lệnh này từ đầu.")
         return 1
 
     print("\nBây giờ hãy (khởi động lại) backend với DEMO_MODE=true, ví dụ:")

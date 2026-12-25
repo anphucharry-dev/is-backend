@@ -31,4 +31,5 @@ export const REFUSE_REFUND_REASONS = ['Chưa đủ căn cứ để hoàn tiền'
 export const CONFIRM_PAYMENT_REASONS = ['Đã thấy tiền trên sao kê của cổng thanh toán', 'Cổng thanh toán xác nhận giao dịch thành công']
 export const FAIL_PAYMENT_REASONS = ['Không thấy tiền trên sao kê của cổng thanh toán', 'Cổng thanh toán xác nhận giao dịch không thành công']
 export const ROLE_REASONS = ['Phân công công việc thay đổi', 'Nhân viên chuyển bộ phận', 'Sửa lại quyền đã cấp nhầm']
+export const CRITERIA_REASONS = ['Theo quy định mới của pháp luật', 'Theo quyết định của ban quản lý sàn', 'Sửa lại thông tin nhập nhầm']
 export const PAPER_REASONS = ['Tên trên giấy khác tên trong hồ sơ', 'Ảnh mờ, không đọc được', 'Không tra được số giấy ở nơi cấp', 'Giấy bị sửa hoặc thiếu trang']

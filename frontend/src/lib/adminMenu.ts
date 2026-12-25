@@ -2,7 +2,7 @@
 import type { StaffBadges } from '../api/types'
 import { refundTab } from './moneyView'
 
-export type AdminIcon = 'overview' | 'application' | 'version' | 'complaint' | 'measure' | 'money' | 'seller' | 'permission'
+export type AdminIcon = 'overview' | 'application' | 'version' | 'complaint' | 'measure' | 'money' | 'seller' | 'permission' | 'criteria' | 'audit'
 export type AdminPage = {
   path: string
   label: string
@@ -32,6 +32,8 @@ export const ADMIN_MENU: { group: string; pages: AdminPage[] }[] = [
   { group: 'Quản lý', pages: [
     { path: '/admin/nguoi-ban', label: 'Người bán', icon: 'seller', needs: ['SELLER_SUSPEND', 'SELLER_RESTORE'], badges: ['sellers'], what: 'cửa hàng có thể khôi phục' },
     { path: '/admin/phan-quyen', label: 'Phân quyền', icon: 'permission', needs: ['PERMISSION_MANAGE'] },
+    { path: '/admin/tieu-chi', label: 'Tiêu chí duyệt', icon: 'criteria', needs: ['CRITERIA_MANAGE'] },
+    { path: '/admin/nhat-ky', label: 'Nhật ký', icon: 'audit', needs: ['AUDIT_VIEW'] },
   ] },
 ]
 

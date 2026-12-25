@@ -445,6 +445,13 @@ def test_the_board_counts_the_other_tries_of_the_same_payout(demo_client, sessio
     assert (item["txn_id"], item["other_payouts"]) == (txn_id, PAYOUTS[name][-1])
 
 
+def test_the_codes_to_look_a_payment_up_at_the_gateway_are_on_the_board(desk, session):
+    txn = _wrong(desk["c"], session, desk["p"], desk["clock"])
+    [item] = board(desk["c"], desk["sp"])["items"]
+    known = session.scalar(select(PaymentTxn.gateway_ref).where(PaymentTxn.txn_id == txn["txn_id"]))
+    assert known and (item["request_ref"], item["gateway_ref"]) == (txn["request_ref"], known)
+
+
 def test_a_charge_has_no_other_payouts(desk, session):
     _another_is_pending(desk["c"], session, desk["p"], desk["clock"])
     assert [i["other_payouts"] for i in board(desk["c"], desk["sp"])["items"]] == [0]

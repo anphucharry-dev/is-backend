@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { day, fold, vnd, when } from './format'
+import { day, fold, plausibleDay, vnd, when } from './format'
 
 describe('format', () => {
+  it('takes only whole days of a year somebody can mean', () => {
+    expect(['2026-12-24', '2000-01-01', '0002-12-24', '9999-12-31', '2026-02-30', '2026-13-01', ''].map(plausibleDay)).toEqual([true, true, false, false, false, false, false])
+  })
   it('writes money as 32.000đ', () => {
     expect(vnd(32000)).toBe('32.000đ')
     expect(vnd(0)).toBe('0đ')
