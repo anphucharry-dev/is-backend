@@ -1,0 +1,14 @@
+.git
+.env
+.env.*
+**/.env
+**/.env.*
+.venv
+venv
+var
+**/node_modules
+frontend/dist
+**/__pycache__
+docs/qa
+docs/screenshots
+tests
