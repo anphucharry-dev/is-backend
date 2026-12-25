@@ -9,9 +9,10 @@ import { Pager } from '../components/Pager'
 import { ReasonField } from '../components/ReasonField'
 import { RefundCard } from '../components/RefundCard'
 import { Empty, QueryState } from '../components/States'
-import { casePath } from '../lib/adminMenu'
+import { casePath, moneyTitle } from '../lib/adminMenu'
 import { CONFIRM_PAYMENT_REASONS, FAIL_PAYMENT_REASONS } from '../lib/commonReasons'
 import { vnd, when } from '../lib/format'
+import { focusResult } from '../lib/focusResult'
 import { LIMITS, tooShort } from '../lib/limits'
 import { causeText, confirmEffect, failEffect, mayPayTwice, PAY_TWICE, REFUND_TABS, SOURCE } from '../lib/moneyView'
 import { withoutCommon } from '../lib/reasons'
@@ -28,7 +29,7 @@ export function Money() {
   const [part] = parts.find(([slug]) => slug === params.get('muc')) ?? parts[0]
   return (
     <div className="wrap">
-      <h1>Hoàn tiền & đối soát</h1>
+      <h1>{moneyTitle(permissions)}</h1>
       {parts.length > 1 && (
         <div className="seg seg-wrap" role="group" aria-label="Chọn phần">
           {parts.map(([slug, label], i) => <button key={slug} type="button" className={part === slug ? 'on' : ''} aria-pressed={part === slug} onClick={() => set({ muc: i === 0 ? null : slug, 'trang-thai': null })}>{label}</button>)}
@@ -44,6 +45,7 @@ function About({ r, permissions }: { r: RefundBoardItem; permissions: string[] }
   const complaint = r.complaint_id === null ? null : casePath({ kind: 'complaint', id: r.complaint_id }, permissions)
   return (
     <>
+      <p>{r.product_names.join(', ')}</p>
       <p>{r.shop_name} · đơn #{r.shop_order_id}</p>
       <p>{SOURCE[r.source]}{r.tracking_code && <> {complaint ? <Link to={complaint}>{r.tracking_code}</Link> : r.tracking_code}</>}</p>
       {(r.source === 'COMPLAINT' || r.source === 'OTHER') && <p className="user-text">{r.reason}</p>}
@@ -59,7 +61,6 @@ function Refunds({ permissions }: { permissions: string[] }) {
   const data = list.data
   return (
     <section aria-label="Hoàn tiền">
-      <h2>Hoàn tiền</h2>
       <div className="seg seg-wrap" role="group" aria-label="Lọc theo trạng thái">
         {REFUND_TABS.map(([key, name, label], i) => (
           <button key={key} type="button" className={slug === key ? 'on' : ''} aria-pressed={slug === key} onClick={() => set({ 'trang-thai': i === 0 ? null : key })}>{label}{data && ` (${data.counts[name]})`}</button>
@@ -88,7 +89,6 @@ function Payments() {
   const data = list.data
   return (
     <section aria-label="Đối soát">
-      <h2>Đối soát</h2>
       <p className="muted">Các giao dịch mà câu trả lời của cổng thanh toán không khớp. Tra giao dịch ở cổng trước, rồi chọn kết quả.</p>
       <QueryState q={list} />
       {data && data.items.length === 0 && <Empty title="Không có giao dịch nào cần đối soát">{data.total > 0 && <button type="button" className="linklike" onClick={() => setPage(1)}>Về trang đầu</button>}</Empty>}
@@ -101,7 +101,7 @@ function Payments() {
 function Payment({ p }: { p: PaymentBoardItem }) {
   const [asking, setAsking] = useState<Answer | null>(null)
   const [note, setNote] = useState('')
-  const send = useCaseAction('Đã ghi kết quả đối soát.', () => setAsking(null))
+  const send = useCaseAction(() => `Đã ghi kết quả: ${asking ? ANSWER[asking].label.toLowerCase() : ''}.`, () => { setAsking(null); focusResult('.admin-main h1') })
   const blocked = p.if_confirmed.outcome === 'BLOCKED_ALREADY_PAID'
   const charge = p.txn_type === 'CHARGE'
   const words = (a: Answer) => ANSWER[a].label

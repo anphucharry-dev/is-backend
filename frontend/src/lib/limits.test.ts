@@ -8,6 +8,10 @@ describe('text limits', () => {
     expect(counter('  sáu ký  ', LIMITS.complaint)).toBe('Tối thiểu 10 ký tự · đã nhập 6')
     expect(counter('đủ mười ký tự', LIMITS.complaint)).toBe('Đã nhập 13/1000 ký tự')
   })
+  it('asks nothing of an optional box that is empty', () => {
+    expect(counter('', LIMITS.staff_reason, undefined, true)).toBe('Đã nhập 0/500 ký tự')
+    expect(counter('ab', LIMITS.staff_reason, undefined, true)).toContain('Tối thiểu')
+  })
   it('counts an emoji as one character, as the server does', () => {
     expect(typed('🌱🌱')).toBe(2)
   })

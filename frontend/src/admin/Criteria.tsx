@@ -6,9 +6,10 @@ import { useCriteriaItems, useCriteriaPapers, useRequiredPapers, useStaffApi } f
 import type { CategoryOut, CriteriaItem, CriteriaPaper, RequiredPaper } from '../api/types'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ReasonField } from '../components/ReasonField'
-import { QueryState } from '../components/States'
+import { QueriesState, QueryState } from '../components/States'
 import { useToast } from '../components/Toast'
 import { CRITERIA_REASONS } from '../lib/commonReasons'
+import { focusResult } from '../lib/focusResult'
 import { changed, impactLines, impactOf, itemEffects, itemFacts, ITEMS_NOTE, NEEDS, paperFacts, PAPERS_NOTE, sellerNeed, SHOP_PAPERS_NOTE, type Impact, type ItemFields, type Need } from '../lib/criteriaView'
 import { LIMITS, tooShort } from '../lib/limits'
 import { useAddress } from '../lib/useAddress'
@@ -47,6 +48,7 @@ function useChange<T>(done: string, onDone: () => void, refetch?: () => Promise<
       for (const key of ['avoid-items', 'document-types', 'products']) queries.invalidateQueries({ queryKey: [key] })
       toast(done)
       onDone()
+      focusResult('.admin-main h1')
     },
     onError: async (e) => {
       // The question about the numbers comes with a new button in the same place: a slow double click must not answer it.
@@ -144,12 +146,11 @@ function CategoryPapers({ category }: { category: CategoryOut }) {
   const rows = useRequiredPapers(category.category_id)
   const papers = useCriteriaPapers()
   const [asking, setAsking] = useState<NeedChange | null>(null)
-  const waiting = [rows, papers].find((q) => q.data === undefined || q.isError)
   const free = papers.data?.filter((t) => t.applies_to === 'PRODUCT' && !rows.data?.some((r) => r.doc_type_id === t.doc_type_id)) ?? []
   return (
     <section className="panel">
       <h2>{category.category_name}</h2>
-      {waiting && <QueryState q={waiting} />}
+      <QueriesState qs={[rows, papers]} />
       {rows.data && papers.data && (
         <>
           {rows.data.length === 0 ? <p className="muted">Nhóm hàng này chưa yêu cầu giấy tờ nào.</p> : (

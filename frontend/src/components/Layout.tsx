@@ -1,11 +1,12 @@
 import { Camera, ChevronDown, MapPin, Search as SearchIcon, ShoppingCart, Store } from 'lucide-react'
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent, type MouseEvent } from 'react'
 import { Link, Outlet, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api/client'
 import { useAddresses, useCart, useMe } from '../api/hooks'
 import type { CatalogPage } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
+import { focusOn } from '../lib/focusResult'
 import { vnd } from '../lib/format'
 import { ImageSearchCtx, ImageSearchDialog } from './ImageSearch'
 
@@ -144,21 +145,28 @@ function CartButton() {
 
 export function Layout() {
   const [camera, setCamera] = useState(false)
+  const { staffToken } = useAuth()
+  /** In the staff area the menu stands inside the content, so the link goes on to the heading of the page. */
+  const skip = (e: MouseEvent) => {
+    const heading = document.querySelector<HTMLElement>('.admin-main h1')
+    if (heading) { e.preventDefault(); focusOn(heading) }
+  }
   return (
     <ImageSearchCtx.Provider value={() => setCamera(true)}>
-      <a className="skip" href="#main">
+      <a className="skip" href="#main" onClick={skip}>
         Bỏ qua điều hướng
       </a>
       <header className="header">
         <div className="topbar">
           <div className="topbar-in">
-            <nav className="top-links" aria-label="Kênh khác">
+            <nav className={`top-links ${staffToken ? 'top-staff' : ''}`.trim()} aria-label="Kênh khác">
               <Link to="/kenh-nguoi-ban">
                 <Store size={14} aria-hidden /> Kênh Người Bán
               </Link>
               <Link to="/ban-hang/dang-ky">Trở thành người bán</Link>
               <Link to="/don-hang">Đơn mua</Link>
               <Link to="/blog">Blog</Link>
+              {staffToken && <Link to="/admin">Khu quản trị</Link>}
             </nav>
             <TopAccount />
           </div>

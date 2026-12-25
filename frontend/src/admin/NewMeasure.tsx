@@ -8,14 +8,15 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { WhyClosed } from '../components/LimitedText'
 import { NoPermission } from '../components/NoPermission'
 import { Pager } from '../components/Pager'
-import { ProductPhoto } from '../components/ProductPhoto'
+import { MeasurePhoto, ProductPhoto } from '../components/ProductPhoto'
 import { ReasonField } from '../components/ReasonField'
 import { Empty, QueryState } from '../components/States'
 import { useToast } from '../components/Toast'
 import { MEASURE_REASONS } from '../lib/commonReasons'
 import { day } from '../lib/format'
+import { focusResult } from '../lib/focusResult'
 import { LIMITS, tooShort } from '../lib/limits'
-import { applyEffect, caseBatch, hideClosed, lockClosed, SEND_UP, SEND_UP_EFFECT, submitLabel, type Action } from '../lib/measureView'
+import { applyEffect, caseBatch, hideClosed, lockClosed, measureOf, SEND_UP, SEND_UP_EFFECT, submitLabel, type Action } from '../lib/measureView'
 import { PAGE_SIZE, useAddress } from '../lib/useAddress'
 
 /** From a confirmed case (?khieu-nai=ID) or from a search: choose the product, hide it or lock one batch, say why. */
@@ -50,6 +51,7 @@ function Form() {
       queries.invalidateQueries({ queryKey: ['staff', 'measures'] })
       toast(m.status === 'APPLIED' ? 'Đã áp dụng biện pháp.' : 'Đã gửi đề xuất, chờ quyết định.')
       navigate(`/admin/san-pham-vi-pham/${m.measure_id}`, { replace: true })
+      focusResult('#measure-title')
     },
     onSettled: () => queries.invalidateQueries({ queryKey: ['staff', 'measure-targets'] }),
   })
@@ -81,7 +83,7 @@ function Form() {
             {items.map((p) => (
               <label key={p.product_id} className={product === p ? 'on' : ''}>
                 <input type="radio" name="product" checked={product === p} onChange={() => pick(p.product_id)} />
-                <ProductPhoto imageId={p.image_id} />
+                {p.image_id === null && measureOf(p) ? <MeasurePhoto id={measureOf(p)!} /> : <ProductPhoto imageId={p.image_id} />}
                 <span>{p.product_name}<span className="muted block">{p.shop_name}{p.barcode && ` · mã vạch ${p.barcode}`}</span>{p.staff_hidden && <span className="muted block">Đang bị ẩn</span>}</span>
               </label>
             ))}

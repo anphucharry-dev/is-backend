@@ -147,7 +147,19 @@ export async function person(browser, name, width = 1440) {
   p.on('requestfailed', (r) => { if (r.failure()?.errorText !== 'net::ERR_ABORTED' && !down) fail(`request failed: ${r.url()} ${r.failure()?.errorText}`) })
   p.on('response', (r) => { if (r.status() >= 400 && !allowed(r.status(), r.url())) fail(`${r.request().method()} ${r.url()} -> ${r.status()}`) })
 
-  const idle = () => p.waitForNetworkIdle({ idleTime: 400, timeout: 15000 }).catch(() => fail('the network never came to rest'))
+  // What the page still waits for. A request cut off by leaving its page never reports an end: it goes with that page.
+  const waiting = new Set()
+  let left = []
+  p.on('request', (r) => { if (r.isNavigationRequest() && r.frame() === p.mainFrame()) left = [...waiting]; waiting.add(r) })
+  for (const end of ['requestfinished', 'requestfailed']) p.on(end, (r) => waiting.delete(r))
+  p.on('domcontentloaded', () => { for (const r of left) waiting.delete(r); left = [] })
+  /** Nothing is open for 400 ms. */
+  const idle = async () => {
+    for (let start = Date.now(), quiet = Date.now(); Date.now() - quiet < 400; await sleep(25)) {
+      if (waiting.size) quiet = Date.now()
+      if (Date.now() - start > 15000) return fail(`the network never came to rest at ${await at()}: ${[...waiting].map((r) => `${r.method()} ${r.url().slice(0, 120)}`).join(', ')}`)
+    }
+  }
   const at = () => p.evaluate(() => location.pathname + location.search)
   const text = (sel = 'main') => p.evaluate((s) => (document.querySelector(s) ?? document.body).innerText, sel)
   const sideways = async (where) => {
@@ -194,6 +206,42 @@ export async function person(browser, name, width = 1440) {
       await sleep(200); await idle()
       return requests.slice(n).filter((r) => /^(POST|PUT|PATCH|DELETE)/.test(r))
     },
+    /** After an action the focus stands on the result, and stays there once the lists have been read again. */
+    async focusAt(selector, after) {
+      const on = () => p.evaluate((s) => document.activeElement?.matches(s) ?? false, selector)
+      const came = await p.waitForFunction((s) => document.activeElement?.matches(s), { timeout: 3500 }, selector).then(() => true, () => false)
+      if (came) { await sleep(400); await idle() }
+      const now = await p.evaluate(() => { const e = document.activeElement; return `${e.tagName.toLowerCase()}${e.id && `#${e.id}`} "${(e.innerText || '').slice(0, 40).replace(/\s+/g, ' ')}"` })
+      check(came && await on(), `after ${after} the focus is on ${selector}${came && await on() ? '' : `, not on ${now}`}`)
+    },
+    /** The message of an action, at the top of the window in the staff area, where it covers no button of the page. */
+    async said(words) {
+      const top = await p.waitForFunction((w) => { const t = [...document.querySelectorAll('.toasts[role=status] .toast')].find((e) => e.innerText.trim() === w); return t && { at: t.getBoundingClientRect().top } }, { timeout: 3000 }, words).then((h) => h.jsonValue(), () => null)
+      const seen = await p.$$eval('.toasts .toast', (x) => x.map((e) => e.innerText.trim()).join(' | '))
+      check(top && top.at >= 0 && top.at < 200, `the message says "${words}" at the top${top ? ` (${Math.round(top.at)} px)` : `, seen: ${seen || 'nothing'}`}`)
+    },
+    /** Both buttons of the open dialog can be seen without scrolling, on a phone with its address bar (664 px) as well. */
+    async buttonsInSight(what) {
+      const was = p.viewport()
+      if (was.width < 768) { await p.setViewport({ ...was, height: 664 }); await sleep(200) }
+      const seen = await p.evaluate(() => [...document.querySelectorAll('dialog[open] .dialog-actions button')].map((b) => {
+        const r = b.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+        return { name: b.innerText.trim(), ok: !b.closest('.dialog-body') && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && (b.contains(top) || top === b), bottom: Math.round(r.bottom) }
+      }))
+      if (was.width < 768) { await p.setViewport(was); await sleep(200) }
+      check(seen.length === 2 && seen.every((x) => x.ok), `${what}: both buttons are in sight without scrolling (${seen.map((x) => `${x.name} ${x.bottom}`).join(', ')})`)
+    },
+    /** While `step` runs, reading one of these API paths answers 500. */
+    async failing(paths, step) {
+      const hit = (r) => r.method() === 'GET' && paths.some((x) => r.url().slice(API.length).split('?')[0] === x)
+      const stop = (r) => (hit(r) ? r.respond({ status: 500, headers: { 'access-control-allow-origin': WEB, 'access-control-allow-credentials': 'true' }, contentType: 'application/json', body: '{"error":{"code":"INTERNAL","message":"x","details":null}}' }) : r.continue())
+      const before = expected
+      expected = paths.map((path) => ({ status: 500, path }))
+      await p.setRequestInterception(true); p.on('request', stop)
+      try { await step() } finally { p.off('request', stop); await p.setRequestInterception(false); await sleep(200); expected = before }
+    },
+    /** Every photo in here is really drawn: an element `.thumb` with an image that has pixels. */
+    photos: (scope) => p.waitForFunction((s) => { const t = [...document.querySelectorAll(`${s} .thumb`)]; return t.length > 0 && t.every((e) => { const i = e.querySelector('img'); return i?.complete && i.naturalWidth > 0 }) }, { timeout: 5000 }, scope).then(() => true, () => false),
     /** Type an address by hand. */
     async open(path) {
       await p.goto(WEB + path, { waitUntil: 'networkidle0' })

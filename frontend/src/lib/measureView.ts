@@ -23,6 +23,8 @@ export function submitLabel(product: MeasureTarget, batch: Batch | null): string
   if (batch) return batch.lock_now ? 'Khóa lô ngay' : SEND_UP
   return product.hide_now ? 'Ẩn sản phẩm ngay' : SEND_UP
 }
+/** A measure of this product that has not ended: its photo opens for these readers while the product is not on sale. */
+export const measureOf = (p: MeasureTarget) => p.live_measure_id ?? p.batches.find((b) => b.live_measure_id)?.live_measure_id ?? null
 /** Why nothing new can be proposed for this product or batch, or null. */
 export const hideClosed = (p: MeasureTarget) => (p.live_measure_id ? 'Sản phẩm này đã có đề xuất hoặc biện pháp ẩn chưa kết thúc.' : p.staff_hidden ? 'Sản phẩm này đang bị ẩn.' : null)
 export const lockClosed = (b: Batch) => (b.is_locked ? 'đang bị khóa' : b.live_measure_id ? 'đã có đề xuất chờ quyết định' : null)

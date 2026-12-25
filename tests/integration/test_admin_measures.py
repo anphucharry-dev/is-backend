@@ -17,6 +17,7 @@ from app.models import (
     Permission,
     Product,
     ProductVersion,
+    Refund,
     Role,
     RolePermission,
     ShopOrder,
@@ -32,6 +33,7 @@ from tests.integration.test_image_search import by_image
 from tests.integration.test_image_search_visual import visual_product
 from tests.order_factories import buyer, market, on_sale, place, put_item, quote
 from tests.product_factories import active_seller, add_label_photos, decide, product_reference, staff_headers, submitted_version
+from tests.queries import count_queries
 from tests.race import all_at_once, in_order, refusal
 from tests.support_factories import act, claim, complain, line_ids
 
@@ -375,6 +377,89 @@ def test_the_case_is_shown_only_for_a_product_of_that_order(w, session):
         assert err(c.get(f"{M}/{stranger}/evidence/{e}/file", headers=ad)) == (404, "EVIDENCE_NOT_FOUND")
         assert err(c.get(f"{M}/{alone}/evidence/{e}/file", headers=ad)) == (404, "EVIDENCE_NOT_FOUND")
     assert err(c.get(f"{M}/999999/detail", headers=ad)) == (404, "MEASURE_NOT_FOUND")
+
+
+# --- the staff lists and the page of the complaint name the products -------------------------------------------------------------
+
+def test_a_complaint_names_its_product_and_without_a_line_every_product_of_the_order(w):
+    c, sp = w["c"], w["sp"]
+    whole = order_of(c, w, w["h1"], {w["p1"]: 1, w["p4"]: 2}, deliver=True)
+    cid = ok(complain(c, w["hb"], whole), 201)["complaint_id"]
+    names = {x["complaint_id"]: sorted(x["product_names"]) for x in ok(c.get("/staff/complaints", headers=sp))}
+    assert names == {w["cid"]: ["Chà bông nấm"], cid: ["Mì căn", "Nước tương"]}  # the first order also had Nước tương
+
+
+def test_a_refund_names_the_product_of_its_complaint_or_every_product_of_the_shop_order(w, session):
+    """An order at two shops: the refund of shop 1 does not name what shop 2 sold."""
+    c, sp = w["c"], w["sp"]
+    for product_id in (w["p1"], w["p2"], w["p4"]):
+        assert put_item(c, w["hb"], product_id, 1).status_code == 200
+    assert quote(c, w["hb"], w["address_id"]).json()["ready"]
+    of = {s["seller_id"]: s["shop_order_id"] for s in ok(place(c, w["hb"], w["address_id"]), 201)["shop_orders"]}
+    rows = [(w["so"], w["cid"], ["Chà bông nấm"]), (w["so"], None, ["Chà bông nấm", "Nước tương"]),
+            (of[w["s1"]], None, ["Mì căn", "Nước tương"]), (of[w["s2"]], None, ["Tương ớt"])]
+    expected = {}
+    for shop_order_id, complaint_id, names in rows:
+        r = Refund(shop_order_id=shop_order_id, complaint_id=complaint_id, amount=1000, reason="Kiểm thử", status="UNDER_REVIEW", opened_at=clock.now())
+        session.add(r)
+        session.commit()
+        expected[r.refund_id] = names
+    items = ok(c.get("/staff/refunds/board", headers=sp, params={"tab": "todo"}))["items"]
+    assert {i["refund_id"]: sorted(i["product_names"]) for i in items} == expected
+
+
+def test_more_complaints_or_refunds_ask_the_database_no_more_often(w, session):
+    c, sp = w["c"], w["sp"]
+
+    def refund(shop_order_id: int) -> None:
+        session.add(Refund(shop_order_id=shop_order_id, amount=1000, reason="Kiểm thử", status="UNDER_REVIEW", opened_at=clock.now()))
+        session.commit()
+
+    lists = {"complaints": lambda: ok(c.get("/staff/complaints", headers=sp)),
+             "refunds": lambda: ok(c.get("/staff/refunds/board", headers=sp, params={"tab": "todo"}))["items"]}
+    refund(w["so"])
+    assert [len(get()) for get in lists.values()] == [1, 1]
+    one = {name: count_queries(get) for name, get in lists.items()}
+    for items in ({w["p1"]: 1}, {w["p4"]: 1}, {w["p1"]: 1, w["p3"]: 1}):
+        so = order_of(c, w, w["h1"], items, deliver=True)
+        ok(complain(c, w["hb"], so), 201)
+        refund(so)
+    assert [len(get()) for get in lists.values()] == [4, 4]
+    assert {name: count_queries(get) for name, get in lists.items()} == one
+
+
+def test_the_case_shows_every_measure_that_waits_or_is_in_force_on_its_product(w, session):
+    c, sp, ad = w["c"], w["sp"], w["ad"]
+    whole = order_of(c, w, w["h1"], {w["p1"]: 1, w["p3"]: 1}, deliver=True)
+    all_products = ok(complain(c, w["hb"], whole), 201)["complaint_id"]
+    code = session.get(Batch, w["unused"]).batch_code
+
+    def live(complaint_id: int = w["cid"], h=sp) -> list[tuple]:
+        rows = ok(c.get(f"/staff/complaints/{complaint_id}", headers=h))["live_measures"]
+        return [(m["measure_id"], m["action"], m["status"], m["product_name"], m["batch_code"]) for m in rows]
+
+    assert live() == live(all_products) == []
+    lock = propose(c, sp, batch_id=w["unused"])  # another batch than the buyer received: still the same product
+    locked = (lock, "LOCK_BATCH", "PROPOSED", "Chà bông nấm", code)
+    assert live() == live(h=w["mo"]) == live(all_products) == [locked]
+    hide = propose(c, sp, product_id=w["p3"])
+    assert ok(step(c, sp, hide, "apply"))["status"] == "ESCALATED"
+    assert live() == [locked, (hide, "HIDE_PRODUCT", "ESCALATED", "Chà bông nấm", None)]
+    ok(step(c, ad, hide, "apply"))
+    ok(step(c, ad, lock, "apply"))
+    in_force = [(lock, "LOCK_BATCH", "APPLIED", "Chà bông nấm", code), (hide, "HIDE_PRODUCT", "APPLIED", "Chà bông nấm", None)]
+    assert live() == in_force
+
+    # Another product of the same order belongs to the complaint about the whole order, not to the one about Chà bông nấm.
+    other = propose(c, sp, product_id=w["p1"])
+    propose(c, sp, product_id=w["p4"])  # in neither order
+    assert live() == in_force and live(all_products) == [*in_force, (other, "HIDE_PRODUCT", "PROPOSED", "Nước tương", None)]
+    ok(step(c, ad, other, "reject", "Chưa đủ căn cứ"))
+    assert live(all_products) == in_force
+    ok(step(c, ad, hide, "lift", "Đã khắc phục"))
+    assert live() == in_force[:1]
+    ok(step(c, ad, lock, "lift", "Đã khắc phục"))
+    assert live() == live(all_products) == []
 
 
 def test_the_actions_follow_the_status_and_the_person(w):

@@ -39,7 +39,7 @@ const browser = await launch()
 const people = []
 const enter = async (name) => { const u = await person(browser, name, width); people.push(u); await u.login(); return u }
 /** Open the dialog from the card, read it, press its button twice at once: one request. */
-const decide = async (u, label, scope, says, path) => {
+const decide = async (u, label, scope, says, path, message) => {
   await u.click(label, scope)
   const dialog = await u.text('dialog[open]')
   for (const words of says) u.check(dialog.includes(words), `"${label}" says "${words}"`)
@@ -48,6 +48,8 @@ const decide = async (u, label, scope, says, path) => {
   const sent = await u.twice(label, 'dialog[open]')
   u.check(sent.length === 1 && sent[0] === `POST ${path}`, `"${label}" pressed twice sends one request (${sent.join(', ')})`)
   u.check((await u.p.$('dialog[open]')) === null, `"${label}": the dialog is gone`)
+  await u.said(message)
+  await u.focusAt(`#refund-${path.split('/').at(-2)}, .admin-main h1`, `"${label}"`)
 }
 try {
   const s = await enter('support')
@@ -56,11 +58,12 @@ try {
   s.check(mine.amount === small.amount && large.amount > limit, 'one refund within the limit and one above it')
   let card = await s.card(`đơn #${small.shop_order_id}`)
   s.check((await s.text(card)).includes('hủy') && (await s.text(card)).includes(money(small.amount)), 'the refund says in words why it exists, and how much')
+  s.check((await s.text(card)).includes(product.latest_version.product_name), 'and which product was bought')
   s.check(!/UNDER_REVIEW|BUYER_CANCELLED|ESCALATED|APPROVED/.test(await s.text()), 'no code words on the page')
   s.check(!(await s.text()).includes('Khách kiểm thử') && !(await s.text()).includes(buyer.email), 'the buyer is not named')
   for (const f of await audit(s.p)) s.fail(`refunds: ${f}`)
   await s.shot('money-refunds')
-  await decide(s, 'Duyệt hoàn tiền', card, [money(small.amount), 'Sau khi duyệt không rút lại được'], `/staff/refunds/${mine.refund_id}/approve`)
+  await decide(s, 'Duyệt hoàn tiền', card, [money(small.amount), 'Sau khi duyệt không rút lại được'], `/staff/refunds/${mine.refund_id}/approve`, 'Đã gửi lệnh chuyển tiền.')
 
   // The payout fails, is sent again, and arrives.
   await s.click('Đang chuyển', 'main')
@@ -72,7 +75,8 @@ try {
   await s.click('Chuyển lỗi', card)
   await s.click('Lỗi', 'main')
   card = await s.card(`đơn #${small.shop_order_id}`)
-  await decide(s, 'Chuyển tiền lại', card, ['Gửi lại lệnh chuyển', money(small.amount)], `/staff/refunds/${mine.refund_id}/retry`)
+  s.check((await s.text(card)).includes('Chuyển tiền lỗi, cần chuyển lại'), 'a payout that failed says that somebody must send it again')
+  await decide(s, 'Chuyển tiền lại', card, ['Gửi lại lệnh chuyển', money(small.amount)], `/staff/refunds/${mine.refund_id}/retry`, 'Đã gửi lệnh chuyển tiền.')
   await s.click('Đang chuyển', 'main')
   card = await s.card(`đơn #${small.shop_order_id}`)
   await s.click('Chuyển thành công', card)
@@ -86,7 +90,7 @@ try {
   await s.click('Cần quyết định', 'main')
   card = await s.card(`đơn #${big.shop_order_id}`)
   s.check(!(await s.text(card)).includes('Duyệt hoàn tiền'), 'no "Duyệt hoàn tiền" above the limit')
-  await decide(s, 'Chuyển quản trị viên', card, ['vượt hạn mức của bạn', 'bạn không quyết định được nữa'], `/staff/refunds/${large.refund_id}/approve`)
+  await decide(s, 'Chuyển quản trị viên', card, ['vượt hạn mức của bạn', 'bạn không quyết định được nữa'], `/staff/refunds/${large.refund_id}/approve`, 'Đã chuyển quản trị viên quyết định.')
   card = await s.card(`đơn #${big.shop_order_id}`)
   s.check((await s.text(card)).includes('Đang chờ quản trị viên quyết định') && (await s.p.$$(`${card} button`)).length === 0, 'it waits for the Administrator, without a button')
   await s.shot('money-escalated')
@@ -94,7 +98,7 @@ try {
   const a = await enter('admin')
   await a.open('/admin/hoan-tien')
   card = await a.card(`đơn #${big.shop_order_id}`)
-  await decide(a, 'Duyệt hoàn tiền', card, [money(big.amount)], `/staff/refunds/${large.refund_id}/approve`)
+  await decide(a, 'Duyệt hoàn tiền', card, [money(big.amount)], `/staff/refunds/${large.refund_id}/approve`, 'Đã gửi lệnh chuyển tiền.')
   await a.click('Đang chuyển', 'main')
   await a.click('Chuyển thành công', await a.card(`đơn #${big.shop_order_id}`))
   a.check((await refundOf(big)).status === 'COMPLETED', 'the larger refund is paid')
@@ -114,6 +118,8 @@ try {
   for (const f of await audit(a.p, 'dialog[open]')) a.fail(`dialog "Tiền đã về": ${f}`)
   await a.shot('money-arrived-dialog')
   let sent = await a.twice('Tiền đã về', 'dialog[open]')
+  await a.said('Đã ghi kết quả: tiền đã về.')
+  await a.focusAt('.admin-main h1', '"Tiền đã về"')
   a.check(sent.length === 1, `"Tiền đã về" pressed twice sends one request (${sent.join(', ')})`)
   const paid = await must(buyer.api('GET', `/buyers/me/orders/${arrived.order_id}`), 'the order')
   a.check(paid.payment_status === 'PAID' && paid.shop_orders[0].status === 'PLACED', 'the buyer sees a paid order')
@@ -123,6 +129,7 @@ try {
   a.check((await a.text('dialog[open]')).includes('trả tiền lại được'), 'the dialog says the buyer can pay again')
   await a.fill('Căn cứ', NOTE, 'dialog[open]')
   await a.click('Giao dịch không thành công', 'dialog[open]')
+  await a.said('Đã ghi kết quả: giao dịch không thành công.')
   a.check((await a.p.$('dialog[open]')) === null && !(await a.text()).includes(`Đơn hàng #${missing.order_id} `), 'settled, and gone from the list')
   const again = await buyer.api('POST', `/buyers/me/orders/${missing.order_id}/payments`)
   a.check(again.status === 201, `the buyer really can pay again (${again.status})`)
@@ -130,6 +137,7 @@ try {
   // Somebody without the second permission sees one part only.
   const m = await enter('moderator')
   await m.open('/admin/hoan-tien?muc=doi-soat')
+  m.check((await m.text('main h1')).trim() === 'Hoàn tiền' && !(await m.text()).includes('Đối soát'), `the title is "Hoàn tiền" only (${await m.text('main h1')})`)
   m.check(!(await m.text()).includes('Tiền đã về') && !m.requests.some((r) => r.includes('/staff/payments')), 'the Moderator has no "Đối soát" and asks for none')
 } catch (e) {
   if (!people.length) throw e

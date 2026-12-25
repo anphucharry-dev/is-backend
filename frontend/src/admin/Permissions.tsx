@@ -7,9 +7,10 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { WhyClosed } from '../components/LimitedText'
 import { Pager } from '../components/Pager'
 import { ReasonField } from '../components/ReasonField'
-import { QueryState } from '../components/States'
+import { QueriesState } from '../components/States'
 import { useToast } from '../components/Toast'
 import { ROLE_REASONS } from '../lib/commonReasons'
+import { focusResult } from '../lib/focusResult'
 import { vnd } from '../lib/format'
 import { roleName } from '../lib/labels'
 import { LIMITS, tooShort } from '../lib/limits'
@@ -27,7 +28,6 @@ export function Permissions() {
   const accounts = useStaffAccounts()
   const me = useStaffMe().data?.staff_id
   const known = roles.data && accounts.data && me !== undefined ? { roles: roles.data, accounts: accounts.data, me } : null
-  const waiting = [roles, permissions, accounts].find((q) => q.data === undefined || q.isError)
   return (
     <div className="wrap">
       <h1>Phân quyền</h1>
@@ -36,7 +36,7 @@ export function Permissions() {
           <button key={slug} type="button" className={part === slug ? 'on' : ''} aria-pressed={part === slug} onClick={() => set({ muc: slug === 'vai-tro' ? null : slug })}>{label}</button>
         ))}
       </div>
-      {waiting && <QueryState q={waiting} />}
+      <QueriesState qs={[roles, permissions, accounts]} />
       {known && permissions.data && (part === 'vai-tro' ? <Roles known={known} permissions={permissions.data} /> : <People known={known} />)}
     </div>
   )
@@ -55,6 +55,7 @@ function useChange(done: string, onDone: () => void, onStale?: (roles: StaffRole
       await Promise.all([queries.invalidateQueries({ queryKey: ['staff', 'roles'] }), queries.invalidateQueries({ queryKey: ['staff', 'accounts'] })])
       toast(done)
       onDone()
+      focusResult('.admin-main h1')
     },
     onError: async (e) => {
       const [fresh] = await Promise.all([roles.refetch(), accounts.refetch()])

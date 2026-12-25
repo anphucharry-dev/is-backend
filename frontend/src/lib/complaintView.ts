@@ -9,13 +9,20 @@ export const ACTION_LABEL: Record<StaffAction, string> = {
   'request-evidence': 'Yêu cầu người mua bổ sung bằng chứng',
   'ask-seller': 'Hỏi cửa hàng',
   resume: 'Tiếp tục xử lý, không chờ nữa',
-  escalate: 'Chuyển cấp',
+  escalate: 'Chuyển cấp cho quản trị viên',
   close: 'Đóng, không kết luận',
 }
 /** The button names what it does. */
 export const ACTION_BUTTON: Record<StaffAction, string> = {
   ...ACTION_LABEL, 'resolve-yes': 'Kết luận khiếu nại đúng', 'resolve-no': 'Kết luận khiếu nại không đúng', close: 'Đóng khiếu nại',
 }
+/** What the short message says afterwards. */
+export const ACTION_DONE: Record<StaffAction, string> = {
+  'resolve-yes': 'Đã kết luận: khiếu nại đúng.', 'resolve-no': 'Đã kết luận: khiếu nại không đúng.', 'request-evidence': 'Đã gửi yêu cầu bổ sung cho người mua.',
+  'ask-seller': 'Đã gửi câu hỏi cho cửa hàng.', resume: 'Khiếu nại đã được đưa lại vào xử lý.', escalate: 'Đã chuyển cấp khiếu nại.', close: 'Đã đóng khiếu nại.',
+}
+/** The case stays with the same person and nobody is told (complaints.service.escalate), so the page must not promise it. */
+export const ESCALATE_HINT = 'Khiếu nại được đánh dấu là cần quản trị viên xem xét. Hệ thống chưa tự báo cho quản trị viên, nên hãy báo họ kèm mã khiếu nại này. Bạn vẫn là người phụ trách và ghi kết luận.'
 /** What follows a final decision; it is confirmed in a dialog. The other actions can be followed by another one. */
 export const ACTION_EFFECT: Partial<Record<StaffAction, string>> = {
   'resolve-yes': 'Người mua và cửa hàng đều xem được kết luận này. Kết luận không sửa lại được và không tự hoàn tiền.',

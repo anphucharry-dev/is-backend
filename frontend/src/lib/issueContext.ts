@@ -7,6 +7,8 @@ export type IssueState = {
   notes: readonly FieldNote[]
   /** Puts a suggested value into the form. Without it (read-only pages) no button is offered. */
   onUse?: (field: string, value: string) => void
+  /** The moderator reads: what the shop is told to do is left out. */
+  review?: boolean
   /** Moderator only: the notes being written, by field. */
   drafts?: Record<string, string>
   onDraft?: (field: string, note: string | null) => void

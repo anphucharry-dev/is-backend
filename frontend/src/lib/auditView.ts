@@ -1,7 +1,10 @@
 /** One line of the log as a sentence: who did what to which thing. No React here. */
 import type { AuditRow } from '../api/types'
-import { vnd } from './format'
-import { decisionType, milestone, roleName, shopStatus } from './labels'
+import { day, DIET_LABEL, vnd, when } from './format'
+import {
+  applicationStatus, avoidState, businessType, checkStatus, complaintStatus, shopDecision, imageFace, issueType, measureAction, measureState, milestone, paymentMethod, pick, refundState,
+  reviewStatus, roleName, scopeStatus, shopOrderStatus, shopStatus, verification,
+} from './labels'
 import { permissionWords } from './permissionView'
 
 /** What a thing is called; also the choices of the filter, in this order. */
@@ -76,7 +79,7 @@ const limit = (v: Values) => (typeof v.max_amount === 'number' ? `tối đa ${vn
 /** The words after "đã"; a plain string is followed by the thing. */
 const SAY: Record<string, Say> = {
   'SELLER_APPLICATION.SUBMIT_APPLICATION': 'nộp', 'SELLER_APPLICATION.SUPERSEDE': 'thay bằng hồ sơ mới hơn cho', 'SELLER_APPLICATION.APPROVE': 'duyệt', 'SELLER_APPLICATION.REJECT': 'từ chối', 'SELLER_APPLICATION.REQUEST_MORE': 'yêu cầu bổ sung',
-  'SELLER.STATUS_CHANGE': (t, now) => now.decision ? `${decisionType(text(now.decision)).replace(/^Đã /, '').toLowerCase()} ${t}` : `chuyển ${t} sang trạng thái “${shopStatus(text(now.selling_status))}”`,
+  'SELLER.STATUS_CHANGE': (t, now) => now.decision ? `${shopDecision(text(now.decision)).replace(/^Đã /, '').toLowerCase()} ${t}` : `chuyển ${t} sang trạng thái “${shopStatus(text(now.selling_status))}”`,
   'SELLER.PROFILE_FROM_ROUND': (t) => `cập nhật thông tin ${t} theo hồ sơ mới`,
   'DOCUMENT.UPLOAD': 'nộp', 'DOCUMENT.DOWNLOAD_FILE': 'mở xem', 'DOCUMENT.CHECK_VALID': (t) => `xác nhận ${t} hợp lệ`, 'DOCUMENT.CHECK_INVALID': (t) => `ghi nhận ${t} không hợp lệ`, 'DOCUMENT.EXPIRE': (t) => `ghi nhận ${t} đã hết hạn`,
   'PRODUCT.CREATE': 'tạo', 'PRODUCT.SELLER_HIDE': 'ẩn', 'PRODUCT.SELLER_SHOW': 'hiện lại', 'PRODUCT.CATEGORY_CHANGE': (t) => `đổi nhóm hàng của ${t}`,
@@ -117,13 +120,14 @@ export function deedOf(r: Omit<Row, 'actor_type' | 'actor_name'>): string {
 }
 export const sentence = (r: Row) => `${actorOf(r)} ${deedOf(r)}`
 
-/** Reasons the system itself writes in English; what a person typed is shown as it is. */
-const SYSTEM_REASON: [RegExp, string][] = [
+/** Reasons the system itself writes, in English or with a raw date; what a person typed is shown as it is. */
+const SYSTEM_REASON: [RegExp, string | ((...found: string[]) => string)][] = [
   [/^version (\d+) approved$/, 'Bản $1 đã được duyệt.'],
   [/^version (\d+) submitted$/, 'Bản $1 đã được nộp.'],
   [/^pickup not collected$/, 'Người mua không đến nhận hàng.'],
   [/^delivery failed$/, 'Giao hàng không thành công.'],
-  [/^amount (\d+) differs from (\d+)$/, 'Cổng báo số tiền $1, khác số tiền $2 của giao dịch.'],
+  [/^amount (\d+) differs from (\d+)$/, (_, told, asked) => `Cổng báo số tiền ${vnd(Number(told))}, khác số tiền ${vnd(Number(asked))} của giao dịch.`],
+  [/^(Giấy tờ bắt buộc “.*” đã hết hạn ngày )(\d{4}-\d{2}-\d{2})$/, (_, words, on) => `${words}${day(on)}.`],
   [/^a second, different answer for the same request$/, 'Cổng thanh toán trả lời lần thứ hai và khác lần trước.'],
   [/^gateway_ref already used by another transaction$/, 'Mã của cổng đã được dùng cho giao dịch khác.'],
   [/^the order is already paid$/, 'Đơn đã được thanh toán trước đó.'],
@@ -131,13 +135,65 @@ const SYSTEM_REASON: [RegExp, string][] = [
 ]
 export function reasonText(reason: string): string {
   const known = SYSTEM_REASON.find(([pattern]) => pattern.test(reason))
-  return known ? reason.replace(known[0], known[1]) : reason
+  if (!known) return reason
+  const [pattern, words] = known
+  return typeof words === 'string' ? reason.replace(pattern, words) : reason.replace(pattern, words)
 }
 
-/** The stored values for the detail, one "key: value" a line; the keys are those of the log. */
-export function rawLines(stored: string | null): string[] {
+/** The keys of the stored values in words. A key nobody described here is shown as it is. */
+const KEY: Record<string, string> = {
+  status: 'Trạng thái', review_status: 'Trạng thái duyệt', selling_status: 'Trạng thái bán hàng', check_status: 'Kết quả kiểm tra', result_status: 'Kết quả giao dịch', send_status: 'Gửi yêu cầu', decision: 'Quyết định', reason: 'Lý do',
+  amount: 'Số tiền', max_amount: 'Hạn mức', current_price: 'Giá bán', grand_total: 'Tổng tiền',
+  category_id: 'Mã nhóm hàng', category_ids: 'Mã các nhóm hàng', kept_category_ids: 'Mã nhóm hàng giữ nguyên', categories: 'Nhóm hàng', application_id: 'Mã hồ sơ', round_no: 'Lần nộp', business_type: 'Loại hình', legal_name: 'Tên pháp lý', tax_code: 'Mã số thuế', representative_name: 'Người đại diện',
+  documents: 'Số giấy tờ', document_ids: 'Mã giấy tờ', missing_document_type_ids: 'Mã loại giấy tờ còn thiếu', valid_until: 'Có hiệu lực đến', expiry_date: 'Ngày hết hạn', verify_source: 'Nguồn đối chiếu', doc_type_id: 'Mã loại giấy tờ', applies_to: 'Áp dụng cho', type_name: 'Tên loại giấy tờ', seller_requirement: 'Người bán phải nộp', has_expiry: 'Có thời hạn', file_url: 'Tệp',
+  version_no: 'Bản số', copied_from_version_id: 'Chép từ phiên bản mã', conflict_flag: 'Nhãn mâu thuẫn với khai báo', avoid_statuses: 'Nguyên liệu cần tránh', avoid_item_id: 'Mã nguyên liệu', field_notes: 'Ghi chú ở từng ô', field: 'Ô', note: 'Ghi chú', image_id: 'Mã ảnh', face: 'Mặt nhãn', ocr_engine: 'Bộ đọc chữ trên ảnh',
+  product_name: 'Tên sản phẩm', brand: 'Thương hiệu', manufacturer: 'Nhà sản xuất', origin: 'Xuất xứ', pack_size: 'Quy cách', barcode: 'Mã vạch', diet_type: 'Loại chay', ingredients_text: 'Thành phần', warnings_text: 'Cảnh báo', storage_instructions: 'Bảo quản',
+  product_id: 'Mã sản phẩm', batch_id: 'Mã lô trong hệ thống', batch_code: 'Mã lô', quantity_on_hand: 'Số lượng tồn', delivered: 'Số lượng đã giao', shortage: 'Số lượng thiếu', seller_hidden: 'Cửa hàng tự ẩn', seller_id: 'Mã cửa hàng',
+  complaint_id: 'Mã khiếu nại', line_id: 'Mã dòng hàng', line_ids: 'Mã các dòng hàng', issue_type: 'Vấn đề', files: 'Số tệp', agrees: 'Cửa hàng đồng ý với khiếu nại', assigned_to: 'Mã người phụ trách', verification: 'Kết luận', resolution: 'Giải thích kết luận', resolved_at: 'Kết thúc lúc',
+  order_id: 'Mã đơn hàng', shop_order_id: 'Mã đơn của cửa hàng', shop_order_ids: 'Mã các đơn của cửa hàng', payment_method: 'Thanh toán', fulfillment_type: 'Cách nhận hàng', shop_fulfillment: 'Cách nhận hàng theo cửa hàng', cancelled_by: 'Bên hủy', waybill_code: 'Mã vận đơn', milestone: 'Chặng giao', source: 'Nguồn tin', event_time: 'Lúc',
+  refund_id: 'Mã khoản hoàn', gateway_ref: 'Mã của cổng thanh toán', action: 'Biện pháp', role: 'Vai trò', permission: 'Quyền', staff_id: 'Mã nhân viên', roles: 'Vai trò',
+  item_name: 'Tên nguyên liệu', is_animal_product: 'Có nguồn gốc động vật', is_mandatory: 'Bắt buộc', is_active: 'Đang dùng', slug: 'Đường dẫn', title: 'Tiêu đề', rating: 'Số sao',
+  full_name: 'Họ tên', email: 'Email', phone: 'Số điện thoại', address_id: 'Mã địa chỉ', recipient_name: 'Người nhận', street: 'Địa chỉ', ward: 'Phường, xã', province: 'Tỉnh, thành phố', is_default: 'Địa chỉ mặc định',
+}
+
+type Words = (code: string) => string
+/** "status" means something else for each kind of thing. */
+const STATUS: Record<string, Words> = {
+  SELLER_APPLICATION: applicationStatus, COMPLAINT: complaintStatus, REFUND: refundState, MEASURE: measureState, SHOP_ORDER: shopOrderStatus,
+  BLOG_POST: pick({ DRAFT: 'Bản nháp', PUBLISHED: 'Đã đăng', ARCHIVED: 'Đã lưu trữ' }),
+}
+const side = pick({ BUYER: 'Người mua', SELLER: 'Cửa hàng', SYSTEM: 'Hệ thống', STAFF: 'Nhân viên', PARTNER: 'Đối tác giao hàng', SIMULATED: 'Mô phỏng' })
+const receiving = pick({ DELIVERY: 'Giao tận nơi', PICKUP: 'Nhận tại cửa hàng' })
+const CODE: Record<string, Words> = {
+  review_status: reviewStatus, selling_status: shopStatus, check_status: checkStatus, business_type: businessType, issue_type: issueType, verification, milestone, face: imageFace,
+  payment_method: paymentMethod, fulfillment_type: receiving, shop_fulfillment: receiving, action: measureAction, cancelled_by: side, source: side, role: roleName, roles: roleName,
+  permission: (code) => (permissionWords(code) === 'khác' ? code : permissionWords(code)), diet_type: (code) => DIET_LABEL[code] ?? code,
+  decision: (code) => pick({ CONFIRM_SUCCESS: 'Tiền đã về', MARK_FAILED: 'Giao dịch không thành công' })(shopDecision(code)),
+  send_status: pick({ NOT_SENT: 'Chưa gửi', SENT: 'Đã gửi', SEND_FAILED: 'Không gửi được' }),
+  result_status: pick({ PENDING: 'Đang chờ kết quả', SUCCESS: 'Thành công', FAILED: 'Không thành công', NEEDS_CHECK: 'Cần đối soát' }),
+  applies_to: pick({ SELLER: 'Người bán', PRODUCT: 'Sản phẩm' }), seller_requirement: pick({ NONE: 'Không bắt buộc', ALL: 'Mọi người bán', HOUSEHOLD: 'Hộ kinh doanh', ENTERPRISE: 'Doanh nghiệp' }),
+  ocr_engine: pick({ none: 'Không dùng' }),
+}
+const MONEY = ['amount', 'max_amount', 'current_price', 'grand_total']
+
+/** One stored value in words. `inside`: the list or object it stands in. */
+function valueText(key: string, v: unknown, entity: string, inside = ''): string {
+  if (v === null || v === undefined || v === '') return key === 'max_amount' ? 'không giới hạn' : 'không có'
+  if (typeof v === 'boolean') return v ? 'có' : 'không'
+  if (Array.isArray(v)) return v.length === 0 ? 'không có' : v.map((x) => valueText(key, x, entity, inside)).join(typeof v[0] === 'object' ? '; ' : ', ')
+  if (typeof v === 'object') return Object.entries(v).filter(([, x]) => x !== null).map(([k, x]) => (key === 'shop_fulfillment' ? `cửa hàng ${k}: ${receiving(String(x))}` : `${(KEY[k] ?? k).toLowerCase()} ${valueText(k, x, entity, key)}`)).join(', ')
+  if (MONEY.includes(key) && /^\d+(\.0+)?$/.test(String(v))) return vnd(Number(v))
+  if (typeof v !== 'string') return String(v)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return day(v)
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) return when(/(Z|[+-]\d{2}:\d{2})$/.test(v) ? v : `${v}+07:00`)
+  const words = key !== 'status' ? CODE[key] : inside === 'categories' ? scopeStatus : inside === 'avoid_statuses' ? avoidState : STATUS[entity]
+  return words ? words(v) : v
+}
+
+/** The stored values for the detail, one "name: value" a line. */
+export function valueLines(stored: string | null, entity: string): string[] {
   if (stored === null) return []
   const v = valuesOf(stored)
   const keys = Object.keys(v)
-  return keys.length === 0 ? [stored] : keys.map((k) => `${k}: ${typeof v[k] === 'string' ? v[k] : JSON.stringify(v[k])}`)
+  return keys.length === 0 ? [stored] : keys.map((k) => `${KEY[k] ?? k}: ${valueText(k, v[k], entity)}`)
 }

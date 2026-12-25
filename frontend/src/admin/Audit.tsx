@@ -2,8 +2,8 @@ import { useAuditLog, useAuditPeople } from '../api/staff'
 import type { AuditRow } from '../api/types'
 import { DateField } from '../components/DateField'
 import { Pager } from '../components/Pager'
-import { Empty, QueryState } from '../components/States'
-import { actorOf, deedOf, hasSentence, KIND, OTHERS, rawLines, reasonText } from '../lib/auditView'
+import { Empty, QueriesState } from '../components/States'
+import { actorOf, deedOf, hasSentence, KIND, OTHERS, reasonText, valueLines } from '../lib/auditView'
 import { plausibleDay, when } from '../lib/format'
 import { PAGE_SIZE, useAddress } from '../lib/useAddress'
 
@@ -47,8 +47,7 @@ export function Audit() {
         {filtered && <button type="button" className="btn btn-ghost" onClick={() => set({ nguoi: null, loai: null, tu: null, den: null })}>Bỏ lọc</button>}
       </div>
       {problem && <p className="flag flag-warn" role="alert">{problem}</p>}
-      {people.isError && <QueryState q={people} />}
-      {!problem && <QueryState q={list} />}
+      <QueriesState qs={[...(problem ? [] : [list]), ...(people.isError ? [people] : [])]} />
       {data && data.items.length === 0 && (
         <Empty title={data.total > 0 ? 'Trang này không có dòng nào' : 'Không có thay đổi nào khớp'}>{data.total > 0 ? <button type="button" className="linklike" onClick={() => setPage(1)}>Về trang đầu</button> : filtered && 'Thử chọn người khác, loại khác hoặc khoảng ngày rộng hơn.'}</Empty>
       )}
@@ -59,7 +58,7 @@ export function Audit() {
 }
 
 function Line({ r }: { r: AuditRow }) {
-  const before = rawLines(r.old_value), after = rawLines(r.new_value)
+  const before = valueLines(r.old_value, r.entity_name), after = valueLines(r.new_value, r.entity_name)
   const raw = hasSentence(r) ? [] : [`${r.entity_name} · ${r.action}`]  // a general sentence hides what was done
   return (
     <li>

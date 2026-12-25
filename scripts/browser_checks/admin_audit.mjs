@@ -23,6 +23,7 @@ const browser = await launch()
 const people = []
 const enter = async (name) => { const u = await person(browser, name, width); people.push(u); await u.login(); return u }
 const PRIVATE = /@|0901234567|Nguyễn Huệ|Khách kiểm thử|\$2b\$|"(password|token|phone|email|street)[a-z_]*":\s*"(?!\(đã ẩn\))/
+const CODES = /\b[a-z]+_[a-z_]+\b|\b[A-Z]{3,}_[A-Z_]+\b|\b(null|true|false)\b/
 try {
   const a = await enter('admin')
   await a.open('/admin/nhat-ky')
@@ -54,9 +55,17 @@ try {
   await a.click('Chi tiết', card)
   const opened = await a.text(card)
   a.check(opened.length > closed.length && !PRIVATE.test(opened), '"Chi tiết" opens the old and new values, without private data')
+  a.check(!CODES.test(opened), `the details are words, no keys or codes (${opened.match(CODES)?.[0] ?? 'none'})`)
   await a.sideways('the log with details open')
   for (const f of await audit(a.p)) a.fail(`details: ${f}`)
   await a.shot('audit-details')
+
+  // Every kind of change on the first pages, opened: still words.
+  for (const page of [1, 2, 3]) {
+    await a.open(`/admin/nhat-ky?trang=${page}`)
+    const found = await a.p.$$eval('main details', (x, source) => x.flatMap((d) => { d.open = true; return d.innerText.match(new RegExp(source, 'g')) ?? [] }), CODES.source)
+    a.check(!found.length, `page ${page}: no keys or codes in any details (${[...new Set(found)].slice(0, 6).join(', ') || 'none'})`)
+  }
 
   // Paging and Back.
   await a.open('/admin/nhat-ky')

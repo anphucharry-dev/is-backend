@@ -13,14 +13,16 @@ import { Empty, QueryState } from '../components/States'
 import { useToast } from '../components/Toast'
 import { APPLICATION_REASONS } from '../lib/commonReasons'
 import { day, isPast, when } from '../lib/format'
-import { applicationBlocked, asked, decisionProblem, decisionSentence, type Choices } from '../lib/reviewView'
+import { focusResult, jump } from '../lib/focusResult'
+import { applicationBlocked, asked, decisionProblem, decisionSentence, paperId, papersOf, type Choices } from '../lib/reviewView'
 import { LimitedText } from '../components/LimitedText'
 import { PAGE_SIZE, pageOf, useAddress, useBackTo, useHere } from '../lib/useAddress'
 import { LIMITS } from '../lib/limits'
-import { applicationStatus, businessType, checkStatus, decisionType, reviewStatus, scopeStatus } from '../lib/labels'
+import { applicationStatus, businessType, checkStatus, shopDecision, reviewStatus, scopeStatus } from '../lib/labels'
 
 const STATUSES = ['PENDING', 'NEED_MORE', 'APPROVED', 'REJECTED']
 const LABELS = { APPROVE: 'Duyệt hồ sơ', REQUEST_MORE: 'Yêu cầu bổ sung', REJECT: 'Từ chối hồ sơ' }
+const DONE = { APPROVE: 'Đã duyệt hồ sơ.', REQUEST_MORE: 'Đã gửi yêu cầu bổ sung cho người bán.', REJECT: 'Đã từ chối hồ sơ.' }
 const EFFECTS = {
   APPROVE: 'Cửa hàng được bán các nhóm hàng đã cấp, sau khi từng sản phẩm được duyệt.',
   REQUEST_MORE: 'Người bán đọc được ghi chú này ở kênh người bán và có thể nộp lại hồ sơ.',
@@ -70,7 +72,19 @@ export function Applications() {
   )
 }
 
+/** A later round: what is new first; older papers that block nothing are closed. */
 function Documents({ app }: { app: ApplicationDetailOut }) {
+  if (app.round_no === 1) return <Papers app={app} papers={app.documents} />
+  const { shown, older } = papersOf(app.documents, app.application_id, app.document_needs)
+  return (
+    <>
+      {shown.length > 0 ? <Papers app={app} papers={shown} /> : <p className="muted">Lần nộp này không có giấy tờ mới.</p>}
+      {older.length > 0 && <details className="how"><summary>Giấy tờ nộp trước đây ({older.length})</summary><Papers app={app} papers={older} /></details>}
+    </>
+  )
+}
+
+function Papers({ app, papers }: { app: ApplicationDetailOut; papers: ApplicationDetailOut['documents'] }) {
   const { staffToken } = useAuth()
   const toast = useToast()
   return (
@@ -78,9 +92,9 @@ function Documents({ app }: { app: ApplicationDetailOut }) {
       <table className="data cards cards-early">
         <thead><tr><th>Loại giấy tờ</th><th>Số</th><th>Nơi cấp</th><th>Hiệu lực</th><th>Tệp</th><th>Kiểm tra</th></tr></thead>
         <tbody>
-          {app.documents.map((d) => (
+          {papers.map((d) => (
             <tr key={d.document_id}>
-              <td data-label="Loại giấy tờ">{d.type_name}{d.application_id !== app.application_id && <span className="muted"> (nộp ở vòng trước)</span>}</td>
+              <td data-label="Loại giấy tờ"><span>{d.type_name}{app.round_no > 1 && (d.application_id === app.application_id ? <b className="block">Mới trong lần nộp này</b> : <span className="muted block">Nộp trước đây</span>)}</span></td>
               <td data-label="Số">{d.document_no ?? '—'}</td>
               <td data-label="Nơi cấp">{d.issuer}</td>
               <td data-label="Hiệu lực">{d.expiry_date ? `đến ${day(d.expiry_date)}` : 'Không thời hạn'}{isPast(d.expiry_date) && <b className="err"> · đã hết hạn</b>}</td>
@@ -93,7 +107,7 @@ function Documents({ app }: { app: ApplicationDetailOut }) {
                 {d.check_status === 'UNCHECKED' ? (
                   <DocCheck documentId={d.document_id} typeName={d.type_name} />
                 ) : (
-                  <span>{checkStatus(d.check_status)}{d.verify_source ? ` · ${d.verify_source}` : ''}{d.check_reason ? ` · ${d.check_reason}` : ''}</span>
+                  <span id={paperId(d.document_id)}>{checkStatus(d.check_status)}{d.verify_source ? ` · ${d.verify_source}` : ''}{d.check_reason ? ` · ${d.check_reason}` : ''}</span>
                 )}
               </td>
             </tr>
@@ -124,8 +138,9 @@ export function ApplicationDetail() {
     },
     onSuccess: () => {
       queries.invalidateQueries({ queryKey: ['staff'] })
-      toast('Đã ghi quyết định.')
+      toast(DONE[decision!])
       navigate(back)
+      focusResult('.admin-main h1')
     },
     onError: (e) => {
       // Decided or withdrawn meanwhile: the form goes away with its dialog, so the reason is also said here.
@@ -146,6 +161,7 @@ export function ApplicationDetail() {
       <p><Link to={back}>← Danh sách hồ sơ</Link></p>
       <h1>Hồ sơ #{a.application_id} · {a.seller.shop_name}</h1>
       <p className="muted">Vòng {a.round_no} · {applicationStatus(a.status)} · nộp {when(a.submitted_at)}</p>
+      {pending && <p><a href="#decision-title" onClick={jump}>Tới phần quyết định</a></p>}
       {pending && a.tax_code_owner && (
         <p className="flag flag-bad" role="alert"><b>Mã số thuế {a.tax_code} đã thuộc về cửa hàng {a.tax_code_owner.shop_name}</b> (đã được duyệt). Không duyệt được hồ sơ này. Người bán không được cho biết là cửa hàng nào, nên đừng ghi tên cửa hàng đó vào ghi chú.</p>
       )}
@@ -158,7 +174,7 @@ export function ApplicationDetail() {
             <dt>Loại hình</dt><dd>{businessType(a.business_type)}</dd>
             <dt>Địa chỉ</dt><dd>{a.business_address}</dd>
             <dt>Người đại diện</dt><dd>{a.representative_name} ({a.representative_id_no})</dd>
-            <dt>Căn cứ miễn ATTP</dt><dd>{a.attp_exempt_basis ?? '—'}</dd>
+            <dt>Căn cứ miễn ATTP</dt><dd>{a.attp_exempt_basis ?? 'Không có'}<span className="muted block">ATTP: giấy chứng nhận an toàn thực phẩm</span></dd>
             <dt>Email · SĐT</dt><dd>{a.seller.email} · {a.seller.phone}</dd>
           </dl>
         </section>
@@ -209,14 +225,14 @@ export function ApplicationDetail() {
           <h2>Quyết định trước đó</h2>
           <ul className="plain">
             {a.decisions.map((d, i) => (
-              <li key={i}>{decisionType(d.decision_type)} · {when(d.decided_at)} — {d.reason}</li>
+              <li key={i}>{shopDecision(d.decision_type)} · {when(d.decided_at)} — {d.reason}</li>
             ))}
           </ul>
         </section>
       )}
       {pending ? (
         <DecisionForm labels={LABELS} effects={EFFECTS} common={APPLICATION_REASONS} blocked={applicationBlocked(a)} noteOptional
-          blockedLink={a.document_needs.length > 0 && <a href="#giay-to">Xem giấy tờ</a>}
+          blockedLink={a.document_needs.length > 0 && <a href="#giay-to" onClick={jump}>Xem giấy tờ</a>}
           problem={(note) => (decision ? decisionProblem(decision, wanted, chosen, held.length > 0, note) : null)}
           summary={decision && decisionSentence(decision, named('GRANTED'), named('REFUSED'), held.map((c) => c.category_name))}
           pending={decide.isPending} decision={decision} error={decide.isError ? messageOf(decide.error) : null} onAsk={decide.reset} onDecision={setDecision} onSubmit={decide.mutate} />

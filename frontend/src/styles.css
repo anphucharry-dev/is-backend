@@ -409,7 +409,7 @@ fieldset legend { font-weight: 700; padding: 0 4px; }
 .admin-main:only-child { grid-column: 1 / -1; }
 .admin-main > .wrap { padding-inline: 0; }
 .admin-nav { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 8px; }
-.admin-menu-btn { display: none; }
+.admin .admin-menu-btn { display: none; }
 .admin-group + .admin-group { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .admin-group h2 { margin: 4px 12px; font-size: 15px; font-weight: 700; color: var(--muted); }
 .admin-group ul { list-style: none; margin: 0; padding: 0; }
@@ -421,9 +421,12 @@ fieldset legend { font-weight: 700; padding: 0 4px; }
 @media (max-width: 1023px) {
   .admin-body { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .admin-main { grid-column: 1; }
-  .admin-menu-btn { display: inline-flex; }
-  .admin-menu { display: none; }
-  .admin-menu.open { display: block; margin-top: 8px; }
+  .admin .admin-menu-btn { display: inline-flex; }
+  .admin-nav { display: none; }
+  .admin-nav.open { display: block; }
+  .admin-bar { flex-wrap: nowrap; padding: 6px 8px; }
+  .admin-bar .btn { flex: none; }
+  .admin-who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 /* Words people work with are never smaller than 15px here. */
 .admin, .admin :is(button, input, select, textarea, .btn, .state) { font-size: 15px; }
@@ -902,7 +905,12 @@ table.num td:not(:first-child), table.num th:not(:first-child) { text-align: rig
 .reason-common { display: flex; flex-wrap: wrap; gap: 8px; }
 .reason-pick { min-height: 44px; padding: 8px 14px; border: 1px solid #94a3b8; border-radius: 999px; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .reason-pick:hover { background: #f1f5f9; border-color: var(--accent); }
-.dialog-end { justify-content: flex-end; margin-bottom: 0; }
+/* The buttons stay in sight however long the text is; only the text scrolls. */
+.dialog:has(> .dialog-form) { padding: 0; overflow: hidden; }
+.dialog-form { display: flex; flex-direction: column; max-height: calc(90vh - 2px); }
+.dialog-form > * { margin-inline: 16px; }
+.dialog-form > .dialog-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 16px; }
+.dialog-form > .dialog-end { flex: none; justify-content: flex-end; margin: 0; padding: 12px 16px; }
 .overview h2 { margin: 24px 0 8px; font-size: 20px; }
 .overview .panel h3, .overview .stat h3 { margin: 0 0 4px; font-size: 16px; }
 .overview .stat p { margin: 0; }
@@ -920,7 +928,8 @@ table.num td:not(:first-child), table.num th:not(:first-child) { text-align: rig
 .seg-wrap { flex-wrap: wrap; max-width: 100%; }
 @media (max-width: 480px) { .admin .filters-row, .admin .filters-row .inline-field { width: 100%; } .admin .filters-row .inline-field > :is(select, input) { flex: 1; min-width: 0; } }
 .stale { margin: 0 0 12px; }
-.admin .dialog :is(h2, p) { margin: 0; }
+.admin .dialog-body :is(h2, p) { margin: 0; }
+.admin .dialog-form > p { margin: 8px 16px 0; }
 .thumb-row { display: flex; gap: 12px; align-items: center; }
 .pick { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .pick legend { margin-bottom: 8px; padding: 0; font-weight: 700; }
@@ -932,3 +941,12 @@ table.num td:not(:first-child), table.num th:not(:first-child) { text-align: rig
 .pick > label > span:last-child { min-width: 0; }
 .head-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
 .admin .filters-row input { min-height: 44px; }
+.admin :is(.filters-row, .inline-field, .check-cell) :is(select, input) { min-height: 44px; border: 1px solid #94a3b8; border-radius: var(--r-sm); padding: 0 12px; background: #fff; }
+.todo .more { text-decoration: underline; text-underline-offset: 3px; }
+.admin-main [tabindex="-1"] { scroll-margin-top: 140px; }
+@media (max-width: 760px) { .admin-main [tabindex="-1"] { scroll-margin-top: 200px; } }
+@media (max-width: 480px) { .admin-where, .top-staff a:is([href="/don-hang"], [href="/blog"]) { display: none; } .top-staff a { white-space: nowrap; } }
+@media (max-width: 720px) { .cards .status-mark { white-space: normal; } }
+/* Most buttons of the staff area stand low on the page, so the message comes from above. */
+body:has(.admin) .toasts { bottom: auto; top: 16px; }
+body:has(.admin) .toast { border: 2px solid #fff; }

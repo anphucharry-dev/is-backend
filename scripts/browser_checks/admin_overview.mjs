@@ -17,7 +17,7 @@ const PAGES = [
   ['Xét duyệt', 'Phiên bản sản phẩm', '/admin/phien-ban-san-pham', can('PRODUCT_REVIEW'), 1],
   ['Xử lý', 'Khiếu nại', '/admin/khieu-nai', can('COMPLAINT_HANDLE', 'REFUND_APPROVE'), 1],
   ['Xử lý', 'Sản phẩm vi phạm', '/admin/san-pham-vi-pham', can('MEASURE_PROPOSE', 'MEASURE_DECIDE'), 3],
-  ['Xử lý', 'Hoàn tiền & đối soát', '/admin/hoan-tien', can('REFUND_APPROVE', 'PAYMENT_RECONCILE'), 4],
+  ['Xử lý', !can('PAYMENT_RECONCILE') ? 'Hoàn tiền' : can('REFUND_APPROVE') ? 'Hoàn tiền & đối soát' : 'Đối soát', '/admin/hoan-tien', can('REFUND_APPROVE', 'PAYMENT_RECONCILE'), 4],
   ['Quản lý', 'Người bán', '/admin/nguoi-ban', can('SELLER_SUSPEND', 'SELLER_RESTORE'), 2],
   ['Quản lý', 'Phân quyền', '/admin/phan-quyen', can('PERMISSION_MANAGE'), 5],
   ['Quản lý', 'Tiêu chí duyệt', '/admin/tieu-chi', can('CRITERIA_MANAGE'), 6],
@@ -39,13 +39,14 @@ async function run(width) {
   if (width < 1024) {
     const state = () => p.$$eval('button[aria-expanded]', (b) => b.find((x) => x.innerText.trim().startsWith('Menu'))?.getAttribute('aria-expanded'))
     check((await state()) === 'false', 'one closed "Menu" button')
+    check(await p.$eval('.admin-bar button[aria-expanded]', (b) => b.innerText.trim() === 'Menu' && b.getClientRects().length > 0).catch(() => false), 'the "Menu" button is in the dark bar')
     await u.click('Menu')
     check((await state()) === 'true', 'the button opens the menu')
     await u.shot('menu')
   }
   const links = await p.$$eval(`${NAV} a`, (l) => l.filter((a) => a.getClientRects().length).map((a) => ({ href: a.getAttribute('href').split('?')[0], text: a.innerText.replace(/\s+/g, ' ').trim(), icon: !!a.querySelector('svg') })))
   const mine = PAGES.filter((x) => x[3])
-  for (const [, label, path] of mine) check(links.some((l) => l.href === path && l.text.startsWith(label)), `menu has "${label}"`)
+  for (const [, label, path] of mine) check(links.some((l) => l.href === path && l.text.replace(/\s*\d.*$/, '') === label), `menu has "${label}"`)
   check(links.every((l) => mine.some((x) => x[2] === l.href)), `menu has nothing else (${links.map((l) => l.text).join(' | ')})`)
   check(links.every((l) => l.icon), 'every menu item has an icon')
   const nav = await u.text(NAV)
@@ -116,7 +117,8 @@ async function run(width) {
     await u.open(path)
     const t = await u.text()
     if (allowed) check(!t.includes(DENIED) && !t.includes(MISSING) && (await u.at()).startsWith(path), `may open ${label}`)
-    else {
+    if (allowed && path === '/admin/hoan-tien') check((await u.text('main h1')).trim() === label, `its title is "${label}" too (${await u.text('main h1')})`)
+    if (!allowed) {
       check(t.includes(DENIED), `${path} is refused in plain words`)
       const data = u.requests.filter((r) => !/\/staff\/(me|badges)|^OPTIONS/.test(r) && r.includes('/staff/'))
       check(!data.length, `${path} asks for no data (${data.join(', ')})`)
@@ -124,8 +126,15 @@ async function run(width) {
     }
   }
 
+  await u.open('/admin/khong-co-trang-nay')
+  check((await p.$$eval('main a', (x) => x.some((e) => e.innerText.trim() === 'Về trang đầu khu quản trị' && e.getAttribute('href') === '/admin'))), 'an unknown address leads back to the staff area')
+
   // Keyboard only
   await u.open('/admin')
+  await p.keyboard.press('Tab')
+  check((await p.evaluate(() => document.activeElement.innerText.trim())) === 'Bỏ qua điều hướng', 'the first Tab is "Bỏ qua điều hướng"')
+  await p.keyboard.press('Enter')
+  await u.focusAt('.admin-main h1', '"Bỏ qua điều hướng"')
   await p.evaluate(() => { document.querySelector('.admin')?.setAttribute('tabindex', '-1'); document.querySelector('.admin')?.focus() })
   const order = await tabOrder(p, 15)
   const inside = order.filter((o) => o.inAdmin)

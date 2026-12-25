@@ -1,6 +1,6 @@
 import { Banknote, FileCheck, History, KeyRound, LayoutDashboard, ListChecks, Menu, MessageSquareWarning, PackageSearch, PackageX, Store, X, type LucideIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
-import { Navigate, NavLink, Outlet } from 'react-router-dom'
+import { useRef, useState, type KeyboardEvent } from 'react'
+import { Link, Navigate, NavLink, Outlet } from 'react-router-dom'
 import { useStaffBadges, useStaffMe } from '../api/staff'
 import { useAuth } from '../auth/AuthContext'
 import { Badge } from '../components/Badge'
@@ -24,18 +24,22 @@ export function AdminPage({ path }: { path: string }) {
   return mayOpen(path, useStaffMe().data?.permissions ?? []) ? <Outlet /> : <NoPermission />
 }
 
-function AdminMenu({ permissions }: { permissions: string[] }) {
+export const AdminNotFound = () => (
+  <div className="state">
+    <h1>Không tìm thấy trang này</h1>
+    <p>Trang này không có trong khu quản trị.</p>
+    <Link className="btn btn-ghost" to={ADMIN_HOME}>Về trang đầu khu quản trị</Link>
+  </div>
+)
+
+/** Below 1024 px it is closed until the button in the bar opens it. */
+function AdminMenu({ permissions, open, onClose }: { permissions: string[]; open: boolean; onClose: () => void }) {
   const badges = useStaffBadges()
-  const [open, setOpen] = useState(false)
-  const button = useRef<HTMLButtonElement>(null)
   const groups = visibleMenu(permissions)
   if (groups.length === 0) return null
   return (
-    <nav className="admin-nav" aria-label="Khu quản trị" onKeyDown={(e) => { if (e.key === 'Escape' && open) { setOpen(false); button.current?.focus() } }}>
-      <button ref={button} type="button" className="btn btn-ghost admin-menu-btn" aria-expanded={open} aria-controls="admin-menu" onClick={() => setOpen(!open)}>
-        {open ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />} Menu
-      </button>
-      <div id="admin-menu" className={open ? 'admin-menu open' : 'admin-menu'}>
+    <nav className={open ? 'admin-nav open' : 'admin-nav'} id="admin-menu" aria-label="Khu quản trị">
+      <div>
         {groups.map((g) => (
           <div key={g.group} className="admin-group">
             {/* A group of one page with the same name needs no heading of its own. */}
@@ -45,7 +49,7 @@ function AdminMenu({ permissions }: { permissions: string[] }) {
                 const Icon = ICONS[p.icon]
                 return (
                   <li key={p.path}>
-                    <NavLink to={p.path} end={p.path === ADMIN_HOME} onClick={() => setOpen(false)}>
+                    <NavLink to={p.path} end={p.path === ADMIN_HOME} onClick={onClose}>
                       <Icon size={20} aria-hidden /><span>{p.label}</span><Badge count={badgeCount(p, badges.data)} what={p.what ?? ''} />
                     </NavLink>
                   </li>
@@ -63,12 +67,20 @@ function AdminMenu({ permissions }: { permissions: string[] }) {
 export function AdminLayout() {
   const me = useStaffMe()
   const { logoutStaff } = useAuth()
+  const [open, setOpen] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  const escape = (e: KeyboardEvent) => { if (e.key === 'Escape' && open) { setOpen(false); button.current?.focus() } }
   return (
-    <div className="admin">
+    <div className="admin" onKeyDown={escape}>
       <div className="admin-bar">
-        <div>
-          <b>Khu quản trị</b>
-          {me.data && <span className="seller-state"> · {me.data.full_name}{me.data.roles.length > 0 && ` (${me.data.roles.map(roleName).join(', ')})`}</span>}
+        {me.data && visibleMenu(me.data.permissions).length > 0 && (
+          <button ref={button} type="button" className="btn btn-ghost admin-menu-btn" aria-expanded={open} aria-controls="admin-menu" onClick={() => setOpen(!open)}>
+            {open ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />} Menu
+          </button>
+        )}
+        <div className="admin-who">
+          <b className="admin-where">Khu quản trị{me.data && ' · '}</b>
+          {me.data && <span className="seller-state">{me.data.full_name}{me.data.roles.length > 0 && ` (${me.data.roles.map(roleName).join(', ')})`}</span>}
         </div>
         <button type="button" className="btn btn-ghost" onClick={logoutStaff}>
           Đăng xuất
@@ -76,7 +88,7 @@ export function AdminLayout() {
       </div>
       {me.data ? (
         <div className="admin-body">
-          <AdminMenu permissions={me.data.permissions} />
+          <AdminMenu permissions={me.data.permissions} open={open} onClose={() => setOpen(false)} />
           <div className="admin-main"><Outlet /></div>
         </div>
       ) : me.isError ? <ErrorState error={me.error} retry={() => me.refetch()} /> : <Loading />}

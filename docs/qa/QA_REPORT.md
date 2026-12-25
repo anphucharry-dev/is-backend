@@ -47,14 +47,11 @@ Q10, Q14, Q15, Q18, Q19, Q20) have no automated test, because the project has no
 - **Everyone:** unknown addresses and numbers, refresh and Back on the search, order and payment pages, a buyer opening seller or staff pages (sent
   to the right sign-in), an expired buyer session. No JavaScript error and no broken picture on 32 pages at both widths.
 
-## Missing screens (not built, as agreed)
+## Missing screens
 
-The API has these; the site has no page for them, so staff still use Swagger:
-
-- **Support:** proposing measures (hide a product, lock a batch). Complaints and their refunds got a screen on 2026-12-24 (`/admin/khieu-nai`, shared with the Moderator and the Administrator).
-- **Administrator:** payment reconciliation ("Đang đối soát"), refunds of cancelled orders, suspending and restoring sellers, staff roles, criteria
-  (document types, required documents, avoid items), reports, work queues.
-- **Moderator:** writing blog posts, restoring a suspended seller.
+On 2026-12-23 staff still needed Swagger for measures, refunds of cancelled orders, payment reconciliation, suspending and restoring sellers, staff
+roles, criteria, reports and work queues. All of these have pages under `/admin` since 2026-12-25 (last section). Still without a page: writing blog
+posts, notifications for buyers and sellers (FR-030), creating or deactivating staff accounts (`app.cli create-staff`).
 
 ## Left as they are, worth knowing
 
@@ -73,3 +70,31 @@ Real browser at 1440 and 390 px on a simulated 30-day history (own test database
 - **Stock:** available stays the same when an order is delivered; a page opened before the delivery cannot overwrite the new number.
 - **Complaint:** the buyer does not see the file of the shop's answer; a case of an inactive colleague shows "Nhận thay vụ này".
 - **Simulated history:** 45 batches, 14 270 entered, 360 delivered, 13 910 on hand: every batch equals entered minus delivered. `correct-batch-stock` finds nothing to correct there.
+
+## The staff area `/admin`, 2026-12-25 (branch `feature/admin-screens`)
+
+Contract: `docs/qa/ADMIN_PLAN.md`. Checked on an isolated stack (`scripts/qa_stack.py`, own MySQL, simulated data) with `scripts/browser_checks/admin_*.mjs`
+at 1440 and 390 px, the new pages also at 1024 px. Pictures: `screens/admin-<page>-<width>.png`.
+
+**What was tried:** every task of UC10, UC15, UC16, UC17 and UC18 as Moderator, Support and Administrator; direct addresses without the right; double
+clicks; two people on the same item; a server that stops answering while text is typed; keyboard only; loading, empty and error states; and a walk by
+somebody who goes only by what the screen says.
+
+**Faults found on the way and fixed (the main ones)**
+
+| Id | Where | What was wrong | Severity |
+|---|---|---|---|
+| A01 | Checkout (older code) | An order was still placed when the shop was suspended or the product hidden during the checkout | High |
+| A02 | Audit log (older endpoint) | Private values (phone, address, tax code) could be read | Medium |
+| A03 | Photo of a measured product | Could show a photo that was not approved | Medium |
+| A04 | Overview, audit log | A date typed on the keyboard emptied the box | Medium |
+| A05 | Sellers | A suspended shop had a green label | Medium |
+| A06 | New measure | The confirmation did not say how many orders are affected; the batch the buyer received was not chosen | Medium |
+| A07 | Payments | The page announced a cancellation that could not happen when all shop orders were closed | Medium |
+| A08 | Criteria | Two people saving the same name, or the same paper for a category, at once gave a server error | Low |
+| A09 | Permissions | Rights in no visible order; "Thử lại" needed three presses | Medium |
+| A10 | Complaints, refunds, log | No product name in the lists; codes instead of words in the log; "đang xử lý lại" on a refund that waits for staff | Medium |
+| A11 | All staff pages | The keyboard focus was lost after an action; buttons of long dialogs were cut off on a phone | Medium |
+
+**Left open:** `docs/open-issues.md` 100 to 104. The header above the staff area is the shop's own and still offers "Đăng nhập" and the cart.
+**Not tried:** a screen reader; a real refund or payment partner (both are simulated).

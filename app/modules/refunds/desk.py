@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Complaint, PaymentTxn, Refund, Seller, ShopOrder, Staff
-from app.modules.complaints.service import viewer
+from app.modules.complaints.service import product_names, viewer
 from app.modules.orders import service as orders
 from app.modules.orders.fulfilment import REFUND_REASONS
 from app.modules.payments.service import LATE_REFUND_REASON
@@ -25,16 +25,17 @@ def board(session: Session, staff_id: int, tab: str, page: int, page_size: int) 
     counts = {name: sum(per_status.get(s, 0) for s in statuses) for name, statuses in TABS.items()}
     order = (Refund.decided_at.desc(), Refund.refund_id.desc()) if tab == "done" else (Refund.refund_id,)
     rows = session.execute(
-        select(Refund, ShopOrder.order_id, Seller.shop_name, Staff.full_name, Complaint.tracking_code).select_from(Refund)
+        select(Refund, ShopOrder.order_id, Seller.shop_name, Staff.full_name, Complaint.tracking_code, Complaint.line_id).select_from(Refund)
         .join(ShopOrder, ShopOrder.shop_order_id == Refund.shop_order_id).join(Seller, Seller.seller_id == ShopOrder.seller_id)
         .outerjoin(Staff, Staff.staff_id == Refund.decided_by).outerjoin(Complaint, Complaint.complaint_id == Refund.complaint_id)
         .where(Refund.status.in_(TABS[tab])).order_by(*order).limit(page_size).offset((page - 1) * page_size)).all()
     tries = defaultdict(list)
     for t in session.scalars(select(PaymentTxn).where(PaymentTxn.refund_id.in_([r.refund_id for r, *_ in rows])).order_by(PaymentTxn.txn_id)):
         tries[t.refund_id].append(orders.payment_out(t))
+    names = product_names(session, [(r.shop_order_id, line) for r, *_, line in rows])
     return schemas.RefundBoard(
         total=counts[tab], page=page, page_size=page_size, counts=schemas.RefundCounts(**counts), viewer=viewer(session, staff_id),
         items=[schemas.RefundBoardItem(
-            **orders.refund_out(r).model_dump(), order_id=order_id, shop_name=shop, decided_by_name=decided_by, tracking_code=tracking,
+            **orders.refund_out(r).model_dump(), order_id=order_id, shop_name=shop, decided_by_name=decided_by, tracking_code=tracking, product_names=products,
             source="COMPLAINT" if r.complaint_id is not None else _SOURCES.get(r.reason, "OTHER"), payments=tries[r.refund_id])
-            for r, order_id, shop, decided_by, tracking in rows])
+            for (r, order_id, shop, decided_by, tracking, _), products in zip(rows, names, strict=True)])

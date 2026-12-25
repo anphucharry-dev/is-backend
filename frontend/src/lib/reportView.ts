@@ -2,7 +2,7 @@
 import type { DailyReport, OverviewReport, ShopReport } from '../api/types'
 import { lastDays, rangeProblem, todayVn } from './financeView'
 import { vnd } from './format'
-import { refundStatus } from './labels'
+import { refundState } from './labels'
 
 // --- work to do ---
 /** `list`: the page that holds the cases. `follow`: nothing to do for the staff yet, only to keep an eye on. */
@@ -66,7 +66,7 @@ const completed = (refunds: Refunds) => refunds.find((r) => r.status === 'COMPLE
 
 /** The refunds that are not paid back, one line per status that has any. */
 export const otherRefunds = (refunds: Refunds): string[] =>
-  refunds.filter((r) => r.status !== 'COMPLETED' && r.count > 0).map((r) => `${refundStatus(r.status)}: ${count(r.count)} khoản, ${vnd(r.amount)}`)
+  refunds.filter((r) => r.status !== 'COMPLETED' && r.count > 0).map((r) => `${refundState(r.status)}: ${count(r.count)} khoản, ${vnd(r.amount)}`)
 
 export function figures(r: OverviewReport): Figure[] {
   const back = completed(r.refunds)

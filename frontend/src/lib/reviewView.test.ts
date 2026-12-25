@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import cases from './decisionSentences.fixture.json'
-import { applicationBlocked, approveBlocked, asked, decisionProblem, decisionSentence, labelReading, NEED_TEXT } from './reviewView'
+import { applicationBlocked, approveBlocked, asked, decisionProblem, decisionSentence, labelReading, NEED_TEXT, papersOf } from './reviewView'
 
 it('says what the label shows about an item, never just a dash', () => {
   const of = (label_reading: string, ...label_words: string[]) => labelReading({ label_reading, label_words })
@@ -24,6 +24,13 @@ it('closes approval for a tax code that another approved shop has, together with
   expect(applicationBlocked({ document_needs: [], tax_code_owner: null })).toBeNull()
   expect(applicationBlocked({ document_needs: [{ doc_type_id: 1, type_name: 'Giấy ATTP', state: 'EXPIRED' }], tax_code_owner: owner }))
     .toBe('Chưa duyệt được: mã số thuế đã thuộc về cửa hàng Chay An. Giấy tờ: Giấy ATTP (hết hạn).')
+})
+
+it('puts the papers of this round first and never hides one that blocks the approval or was not checked', () => {
+  const paper = (document_id: number, application_id: number, doc_type_id: number, check_status = 'VALID') => ({ document_id, application_id, doc_type_id, check_status })
+  const all = [paper(1, 1, 1), paper(2, 1, 2, 'INVALID'), paper(3, 1, 3, 'INVALID'), paper(4, 1, 3, 'UNCHECKED'), paper(5, 2, 3, 'INVALID'), paper(6, 1, 9, 'UNCHECKED')]
+  const { shown, older } = papersOf(all, 2, [{ doc_type_id: 2 }, { doc_type_id: 3 }])
+  expect([shown.map((d) => d.document_id), older.map((d) => d.document_id)]).toEqual([[5, 2, 4, 6], [1, 3]])
 })
 
 describe('the decision per category', () => {

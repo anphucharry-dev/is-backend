@@ -5,15 +5,15 @@ import json
 from datetime import datetime, time, timedelta
 
 import pytest
-from sqlalchemy import event, select
+from sqlalchemy import select
 
 from app.core import clock
-from app.core.db import get_engine
 from app.models import AuditLog, Staff
 from app.shared.audit import Actor, record
 from tests.factories import create_staff
 from tests.order_factories import market
 from tests.product_factories import product_reference, staff_headers
+from tests.queries import count_queries
 
 VIEW, PEOPLE, OLD = "/staff/audit-log/view", "/staff/audit-log/people", "/staff/audit-log"
 HIDDEN = "(đã ẩn)"
@@ -201,14 +201,8 @@ def test_a_longer_page_asks_the_database_no_more_often(client, session, fake_ocr
     for n in range(24):
         write(session, "X", Actor.staff(staff[n % 6]), kind=("PRODUCT", "SELLER", "STAFF")[n % 3], entity_id=(m["p1"], m["s2"], staff[n % 6])[n % 3])
 
-    def queries(size: int) -> int:
-        seen = []
-        listen = lambda *a: seen.append(a[2])  # noqa: E731
-        event.listen(get_engine(), "before_cursor_execute", listen)
-        try:
-            assert len(view(client, ad, page_size=size)["items"]) == size
-        finally:
-            event.remove(get_engine(), "before_cursor_execute", listen)
-        return len(seen)
+    def page(size: int):
+        return lambda: view(client, ad, page_size=size)["items"]
 
-    assert queries(24) <= queries(3)  # both pages hold the same three kinds
+    assert (len(page(24)()), len(page(3)())) == (24, 3)
+    assert count_queries(page(24)) <= count_queries(page(3))  # both pages hold the same three kinds

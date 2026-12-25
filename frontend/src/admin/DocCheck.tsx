@@ -6,7 +6,9 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ReasonField } from '../components/ReasonField'
 import { useToast } from '../components/Toast'
 import { PAPER_REASONS } from '../lib/commonReasons'
+import { focusResult } from '../lib/focusResult'
 import { LIMITS, tooShort } from '../lib/limits'
+import { paperId } from '../lib/reviewView'
 import { useSingle } from '../lib/useSingle'
 
 /** Moderator's check of one uploaded document: valid (with where it was verified) or invalid (with a reason, asked in a
@@ -21,10 +23,14 @@ export function DocCheck({ documentId, typeName }: { documentId: number; typeNam
   const [reason, setReason] = useState('')
   const check = useMutation({
     mutationFn: (body: { result: 'VALID' | 'INVALID'; verify_source?: string; reason?: string }) => call(`/staff/documents/${documentId}/check`, { method: 'POST', json: body }),
-    onSuccess: () => { setRefusing(false); toast('Đã ghi kết quả kiểm tra giấy tờ.') },
+    onSuccess: async (_, body) => {
+      await queries.invalidateQueries({ queryKey: ['staff'] })
+      setRefusing(false)
+      toast(body.result === 'VALID' ? 'Đã ghi: giấy tờ hợp lệ.' : 'Đã ghi: giấy tờ không hợp lệ.')
+      focusResult(`#${paperId(documentId)}`)
+    },
     // Checked by a colleague meanwhile: this box goes away with its dialog, so the reason is also said here.
-    onError: (e) => { if (e instanceof ApiError && e.status === 409) toast(messageOf(e), 'error') },
-    onSettled: () => queries.invalidateQueries({ queryKey: ['staff'] }),
+    onError: (e) => { if (e instanceof ApiError && e.status === 409) toast(messageOf(e), 'error'); return queries.invalidateQueries({ queryKey: ['staff'] }) },
   })
   const send = useSingle(check.mutate)
   const error = check.isError ? messageOf(check.error) : null

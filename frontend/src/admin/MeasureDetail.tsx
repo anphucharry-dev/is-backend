@@ -16,6 +16,7 @@ import { casePath } from '../lib/adminMenu'
 import { LIFT_REASONS, REJECT_MEASURE_REASONS } from '../lib/commonReasons'
 import { when } from '../lib/format'
 import { complaintStatus, evidenceByStaff, issueType, shopOrderStatus, verification } from '../lib/labels'
+import { focusResult } from '../lib/focusResult'
 import { LIMITS, tooShort } from '../lib/limits'
 import { applyEffect, LIFT_EFFECT, passesOn, REJECT_EFFECT, SEND_UP, SEND_UP_EFFECT, what } from '../lib/measureView'
 import { useBackTo } from '../lib/useAddress'
@@ -36,6 +37,7 @@ function Decide({ m }: { m: MeasureDetailOut }) {
       await refresh()
       setAsking(null)
       toast(step === 'reject' ? 'Đã từ chối đề xuất.' : step === 'lift' ? 'Đã gỡ biện pháp.' : after.status === 'APPLIED' ? 'Đã áp dụng biện pháp.' : 'Đã gửi quản trị viên quyết định.')
+      focusResult('#measure-decision')
     },
     onError: refresh,  // the dialog stays with its text; the page behind it shows how the measure stands now
     onSettled: () => queries.invalidateQueries({ queryKey: ['staff', 'measures'] }),
@@ -46,7 +48,7 @@ function Decide({ m }: { m: MeasureDetailOut }) {
   const none = !m.actions.apply && !m.actions.reject && !m.actions.lift
   return (
     <section className="panel form" aria-label="Quyết định">
-      <h2>Quyết định</h2>
+      <h2 id="measure-decision">Quyết định</h2>
       {none && <p className="muted">{['REJECTED', 'LIFTED'].includes(m.status) ? 'Biện pháp này đã kết thúc.' : 'Quản trị viên quyết định biện pháp này.'}</p>}
       {m.actions.apply && up && <p className="muted">Biện pháp này vượt quyền của bạn, nên quản trị viên sẽ quyết định.</p>}
       {!none && (
@@ -86,13 +88,13 @@ function Case({ m }: { m: MeasureDetailOut }) {
       <p>{k.can_open ? <Link to={`/admin/khieu-nai/${k.complaint_id}`}>Khiếu nại {k.tracking_code}</Link> : <b>Khiếu nại {k.tracking_code}</b>} · {issueType(k.issue_type)} · {k.status === 'RESOLVED' ? verification(k.verification ?? '') : complaintStatus(k.status)}</p>
       <h3>Người mua trình bày</h3>
       <p className="user-text">{k.description}</p>
-      <EvidenceList files={files('BUYER')} token={staffToken} by={evidenceByStaff} open={file} />
+      <EvidenceList files={files('BUYER')} token={staffToken} by={evidenceByStaff} numbered open={file} />
       <h3>Cửa hàng trả lời</h3>
       {k.seller_explanation === null ? <p className="muted">{m.shop_name} chưa trả lời.</p> : (
         <>
           {k.seller_agrees !== null && <p><b>{k.seller_agrees ? 'Đồng ý với khiếu nại' : 'Không đồng ý với khiếu nại'}</b></p>}
           <p className="user-text">{k.seller_explanation}</p>
-          <EvidenceList files={files('SELLER')} token={staffToken} by={evidenceByStaff} open={file} />
+          <EvidenceList files={files('SELLER')} token={staffToken} by={evidenceByStaff} numbered open={file} />
         </>
       )}
       {k.resolution && <><h3>Kết luận</h3><p className="user-text">{k.resolution}</p></>}
@@ -140,7 +142,8 @@ export function MeasureDetail() {
     <div className="wrap">
       <QueryState q={detail} />
       <nav className="crumbs" aria-label="Đường dẫn"><Link to={back}>Sản phẩm vi phạm</Link><span aria-hidden>/</span><span aria-current="page">{m.product_name}</span></nav>
-      <div className="results-head"><h1>{what(m)}: {m.product_name}</h1><MeasureStatus status={m.status} /></div>
+      <div className="results-head"><h1 id="measure-title">{what(m)}: {m.product_name}</h1><MeasureStatus status={m.status} /></div>
+      {m.case?.can_open && <p><Link to={`/admin/khieu-nai/${m.case.complaint_id}`}>← Về khiếu nại {m.case.tracking_code}</Link></p>}
       <div className="case-grid">
         <div>
           <section className="panel">

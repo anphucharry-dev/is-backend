@@ -18,6 +18,7 @@ from app.models import (
     Batch,
     Complaint,
     ComplaintEvidence,
+    Measure,
     Order,
     OrderLine,
     ProductVersion,
@@ -38,6 +39,7 @@ from app.models.enums import (
     Verification,
 )
 from app.modules.complaints import schemas
+from app.modules.measures.service import LIVE as LIVE_MEASURE
 from app.modules.orders import lifecycle
 from app.modules.orders import service as orders
 from app.modules.refunds import service as refunds
@@ -148,6 +150,25 @@ def _case_order(session: Session, so: ShopOrder) -> schemas.CaseOrder:
                                 unit_price=int(line.unit_price), batches=batches.get(line.line_id, [])) for line, product_id, name in rows])
 
 
+def product_names(session: Session, places: list[tuple[int, int | None]]) -> list[list[str]]:
+    """For each (shop order, line or None): the product of that line, or without a line every product of the order. One query."""
+    lines: dict[int, list[tuple[int, str]]] = {}
+    for so, line, name in session.execute(
+            select(OrderLine.shop_order_id, OrderLine.line_id, ProductVersion.product_name)
+            .join(ProductVersion, ProductVersion.version_id == OrderLine.version_id)
+            .where(OrderLine.shop_order_id.in_({so for so, _ in places})).order_by(OrderLine.line_id)):
+        lines.setdefault(so, []).append((line, name))
+    return [[name for i, name in lines.get(so, []) if line is None or i == line] for so, line in places]
+
+
+def _live_measures(session: Session, products: dict[int, str]) -> list[schemas.CaseMeasure]:
+    product_id = func.coalesce(Measure.product_id, Batch.product_id)
+    rows = session.execute(select(Measure, product_id, Batch.batch_code).outerjoin(Batch, Batch.batch_id == Measure.batch_id)
+                           .where(product_id.in_(products), Measure.status.in_(LIVE_MEASURE)).order_by(Measure.measure_id))
+    return [schemas.CaseMeasure(measure_id=m.measure_id, action=m.action, status=m.status, product_name=products[p], batch_code=code)
+            for m, p, code in rows]
+
+
 def _history(session: Session, c: Complaint, found: list[Refund]) -> list[schemas.CaseEvent]:
     is_refund = AuditLog.entity_name == "REFUND"
     rows = session.execute(
@@ -182,12 +203,14 @@ def staff_out(session: Session, c: Complaint, staff_id: int) -> schemas.StaffCom
     product_id, holder = None, session.get(Staff, c.assigned_to) if c.assigned_to else None
     if c.line_id is not None:
         product_id = session.get(ProductVersion, session.get(OrderLine, c.line_id).version_id).product_id
+    order = _case_order(session, so)
     return schemas.StaffComplaintOut(
         **_common(session, c, "STAFF"), **_answer(session, c), buyer_id=session.get(Order, so.order_id).buyer_id,
         seller_id=so.seller_id, assigned_to=c.assigned_to, shop_order_status=so.status, product_id=product_id,
         shop_name=session.get(Seller, so.seller_id).shop_name,
-        assigned_name=holder.full_name if holder else None, assigned_active=holder.is_active if holder else None, order=_case_order(session, so),
+        assigned_name=holder.full_name if holder else None, assigned_active=holder.is_active if holder else None, order=order,
         history=_history(session, c, found), refunds=[refunds.staff_out(session, r) for r in found], collected=collected,
+        live_measures=_live_measures(session, {x.product_id: x.product_name for x in order.lines if product_id in (None, x.product_id)}),
         refund_available=max(collected - refunds.committed(session, so.shop_order_id), 0), viewer=viewer(session, staff_id))
 
 
@@ -409,11 +432,13 @@ def queue(session: Session, staff_id: int, status: str | None, assigned: str, se
     if product_id is not None:
         stmt = stmt.where(exists().where(OrderLine.line_id == Complaint.line_id, OrderLine.version_id == ProductVersion.version_id,
                                          ProductVersion.product_id == product_id))
+    rows = session.execute(stmt).all()
+    names = product_names(session, [(c.shop_order_id, c.line_id) for c, *_ in rows])
     return [schemas.StaffQueueItem(complaint_id=c.complaint_id, tracking_code=c.tracking_code, shop_order_id=c.shop_order_id,
                                    seller_id=sid, issue_type=c.issue_type, status=c.status, verification=c.verification,
                                    assigned_to=c.assigned_to, submitted_at=c.submitted_at, shop_name=shop, assigned_name=name, assigned_active=active,
-                                   seller_answered=c.seller_explanation is not None, refund_status=refund)
-            for c, sid, shop, name, active, refund in session.execute(stmt)]
+                                   seller_answered=c.seller_explanation is not None, refund_status=refund, product_names=products)
+            for (c, sid, shop, name, active, refund), products in zip(rows, names, strict=True)]
 
 
 def get_for_staff(session: Session, staff_id: int, complaint_id: int) -> schemas.StaffComplaintOut:

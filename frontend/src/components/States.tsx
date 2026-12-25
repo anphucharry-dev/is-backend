@@ -40,6 +40,14 @@ export function QueryState({ q }: { q: { data: unknown; error: unknown; isError:
   )
 }
 
+/** Several reads that one part of a page needs: one message, and "Thử lại" asks again for every one that failed. */
+export function QueriesState({ qs }: { qs: Parameters<typeof QueryState>[0]['q'][] }) {
+  const q = qs.find((x) => x.isError && x.data === undefined) ?? qs.find((x) => x.isError) ?? qs.find((x) => x.data === undefined)
+  if (!q) return null
+  const refetch = () => qs.filter((x) => x.isError).forEach((x) => x.refetch())
+  return <QueryState q={{ data: q.data, error: q.error, isError: q.isError, isLoading: q.isLoading, fetchStatus: q.fetchStatus, refetch }} />
+}
+
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="state">

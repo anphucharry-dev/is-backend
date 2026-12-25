@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireBuyer, RequireSeller, RequireStaff } from './auth/Guards'
-import { AdminHome, AdminLayout, AdminPage } from './admin/AdminLayout'
+import { AdminHome, AdminLayout, AdminNotFound, AdminPage } from './admin/AdminLayout'
 import { ApplicationDetail, Applications } from './admin/Applications'
 import { Audit } from './admin/Audit'
 import { StaffComplaintDetail, StaffComplaints } from './admin/Complaints'
@@ -110,6 +110,7 @@ export function App() {
               <Route path="nguoi-ban" element={<Sellers />} />
               <Route path="nguoi-ban/:id" element={<SellerRights />} />
             </Route>
+            <Route path="*" element={<AdminNotFound />} />
           </Route>
         </Route>
         <Route path="*" element={<NotFound />} />

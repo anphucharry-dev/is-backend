@@ -8,9 +8,10 @@ const seen = (permissions: string[]) => visibleMenu(permissions).map((g) => [g.g
 
 describe('the staff menu', () => {
   it('shows a person only what their permissions allow, without empty groups', () => {
-    expect(seen(MODERATOR)).toEqual([['Tổng quan', 'Tổng quan'], ['Xét duyệt', 'Hồ sơ người bán', 'Phiên bản sản phẩm'], ['Xử lý', 'Khiếu nại', 'Hoàn tiền & đối soát'], ['Quản lý', 'Người bán']])
+    expect(seen(MODERATOR)).toEqual([['Tổng quan', 'Tổng quan'], ['Xét duyệt', 'Hồ sơ người bán', 'Phiên bản sản phẩm'], ['Xử lý', 'Khiếu nại', 'Hoàn tiền'], ['Quản lý', 'Người bán']])
     expect(seen(SUPPORT)).toEqual([['Tổng quan', 'Tổng quan'], ['Xử lý', 'Khiếu nại', 'Sản phẩm vi phạm', 'Hoàn tiền & đối soát']])
     expect(seen(['PRODUCT_REVIEW'])).toEqual([['Xét duyệt', 'Phiên bản sản phẩm']])
+    expect(seen(['PAYMENT_RECONCILE'])).toEqual([['Xử lý', 'Đối soát']])
     expect(seen([])).toEqual([])
   })
   it('never asks for a role name', () => {

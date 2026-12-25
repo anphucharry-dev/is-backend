@@ -26421,6 +26421,51 @@
         ],
         "title": "CaseLine"
       },
+      "CaseMeasure": {
+        "properties": {
+          "measure_id": {
+            "type": "integer",
+            "title": "Measure Id"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "HIDE_PRODUCT",
+              "LOCK_BATCH"
+            ],
+            "title": "Action"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "batch_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measure_id",
+          "action",
+          "status",
+          "product_name",
+          "batch_code"
+        ],
+        "title": "CaseMeasure",
+        "description": "A measure that is waiting or in force on the product complained about (or on one of its batches)."
+      },
       "CaseOrder": {
         "properties": {
           "order_id": {
@@ -30455,6 +30500,13 @@
             ],
             "title": "Tracking Code"
           },
+          "product_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Product Names"
+          },
           "payments": {
             "items": {
               "$ref": "#/components/schemas/PaymentOut"
@@ -30478,6 +30530,7 @@
           "source",
           "decided_by_name",
           "tracking_code",
+          "product_names",
           "payments"
         ],
         "title": "RefundBoardItem"
@@ -31593,6 +31646,18 @@
           "selling_status": {
             "type": "string",
             "title": "Selling Status"
+          },
+          "application_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Status",
+            "description": "Trạng thái của hồ sơ mới nhất; null: chưa nộp hồ sơ"
           }
         },
         "type": "object",
@@ -31601,7 +31666,8 @@
           "shop_name",
           "email",
           "business_type",
-          "selling_status"
+          "selling_status",
+          "application_status"
         ],
         "title": "SellerFoundOut"
       },
@@ -31928,6 +31994,29 @@
             "type": "boolean",
             "title": "Eligible For Restore"
           },
+          "application_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id",
+            "description": "Hồ sơ mới nhất"
+          },
+          "application_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Status"
+          },
           "legal_name": {
             "anyOf": [
               {
@@ -31995,6 +32084,8 @@
           "business_type",
           "selling_status",
           "eligible_for_restore",
+          "application_id",
+          "application_status",
           "legal_name",
           "email",
           "registered_at",
@@ -32995,6 +33086,14 @@
             "title": "Refund Available",
             "description": "Còn hoàn được: đã thu trừ các khoản hoàn còn hiệu lực"
           },
+          "live_measures": {
+            "items": {
+              "$ref": "#/components/schemas/CaseMeasure"
+            },
+            "type": "array",
+            "title": "Live Measures",
+            "description": "Đề xuất hoặc biện pháp chưa kết thúc với sản phẩm bị khiếu nại; khiếu nại cả đơn: với mọi sản phẩm trong đơn"
+          },
           "viewer": {
             "$ref": "#/components/schemas/CaseViewer"
           }
@@ -33030,6 +33129,7 @@
           "history",
           "collected",
           "refund_available",
+          "live_measures",
           "viewer"
         ],
         "title": "StaffComplaintOut"
@@ -33073,11 +33173,6 @@
             ],
             "title": "Refund Limit",
             "description": "Hạn mức duyệt hoàn tiền; null = không giới hạn, hoặc không có REFUND_APPROVE (xem permissions)"
-          },
-          "demo_mode": {
-            "type": "boolean",
-            "title": "Demo Mode",
-            "description": "Máy chủ chạy chế độ trình diễn: có nút mô phỏng kết quả của đối tác"
           }
         },
         "type": "object",
@@ -33087,8 +33182,7 @@
           "email",
           "roles",
           "permissions",
-          "refund_limit",
-          "demo_mode"
+          "refund_limit"
         ],
         "title": "StaffMeOut"
       },
@@ -33317,6 +33411,14 @@
             ],
             "title": "Refund Status",
             "description": "Trạng thái của khoản hoàn mới nhất từ khiếu nại này"
+          },
+          "product_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Product Names",
+            "description": "Sản phẩm bị khiếu nại; khiếu nại cả đơn thì gồm mọi sản phẩm trong đơn"
           }
         },
         "type": "object",
@@ -33334,7 +33436,8 @@
           "assigned_name",
           "assigned_active",
           "seller_answered",
-          "refund_status"
+          "refund_status",
+          "product_names"
         ],
         "title": "StaffQueueItem"
       },
@@ -34859,6 +34962,15 @@
           "is_mandatory": {
             "type": "boolean",
             "title": "Is Mandatory"
+          },
+          "applies_to": {
+            "type": "string",
+            "enum": [
+              "SELLER",
+              "PRODUCT"
+            ],
+            "title": "Applies To",
+            "description": "Giấy của cửa hàng hay của một sản phẩm"
           }
         },
         "type": "object",
@@ -34868,7 +34980,8 @@
           "type_name",
           "check_status",
           "expiry_date",
-          "is_mandatory"
+          "is_mandatory",
+          "applies_to"
         ],
         "title": "DocumentOut"
       },

@@ -14,6 +14,7 @@ class RefundBoardItem(RefundOut):
     source: Literal["COMPLAINT", "BUYER_CANCELLED", "SHOP_REFUSED", "DELIVERY_FAILED", "PICKUP_MISSED", "LATE_PAYMENT", "OTHER"]
     decided_by_name: str | None
     tracking_code: str | None
+    product_names: list[str]
     payments: list[PaymentOut]
 
 

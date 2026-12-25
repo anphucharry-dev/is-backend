@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasSentence, rawLines, reasonText, sentence, valuesOf } from './auditView'
+import { hasSentence, reasonText, sentence, valueLines, valuesOf } from './auditView'
 
 type Row = Parameters<typeof sentence>[0]
 const row = (entity_name: string, action: string, subject: string | null = null, more: Partial<Row> = {}): Row =>
@@ -26,7 +26,21 @@ describe('a line of the log', () => {
   it('keeps what a person typed and translates what the system wrote', () => {
     expect([reasonText('<b>Gọi</b> version 2 approved'), reasonText('version 2 approved')]).toEqual(['<b>Gọi</b> version 2 approved', 'Bản 2 đã được duyệt.'])
   })
-  it('shows stored values as they are', () => {
-    expect([rawLines(null), rawLines('ACTIVE'), rawLines(json({ phone: '(đã ẩn)', files: [1, 2], old: null }))]).toEqual([[], ['ACTIVE'], ['phone: (đã ẩn)', 'files: [1,2]', 'old: null']])
+  it('says raw dates and amounts of the system the way people write them', () => {
+    expect(reasonText('amount 159000 differs from 160000')).toBe('Cổng báo số tiền 159.000đ, khác số tiền 160.000đ của giao dịch.')
+    expect(reasonText('Giấy tờ bắt buộc “Giấy phép” đã hết hạn ngày 2026-12-01')).toBe('Giấy tờ bắt buộc “Giấy phép” đã hết hạn ngày 01/12/2026.')
+    expect(reasonText('Giao lại ngày 2026-12-01')).toBe('Giao lại ngày 2026-12-01')
+  })
+  it('shows stored values with names, dates and amounts; a key it does not know stays as it is', () => {
+    expect([valueLines(null, 'BUYER'), valueLines('ACTIVE', 'BUYER'), valueLines(json({ phone: '(đã ẩn)', new_key: [1, 2], reason: null }), 'BUYER')]).toEqual([[], ['ACTIVE'], ['Số điện thoại: (đã ẩn)', 'new_key: 1, 2', 'Lý do: không có']])
+    expect(valueLines(json({ amount: 80000, max_amount: null, expiry_date: '2026-12-01', event_time: '2026-12-01T09:05:00', conflict_flag: false }), 'REFUND'))
+      .toEqual(['Số tiền: 80.000đ', 'Hạn mức: không giới hạn', 'Ngày hết hạn: 01/12/2026', 'Lúc: 01/12/2026 09:05', 'Nhãn mâu thuẫn với khai báo: không'])
+  })
+  it('reads a status by the kind of thing it belongs to', () => {
+    const of = (entity: string, status: string) => valueLines(json({ status }), entity)[0]
+    expect([of('REFUND', 'FAILED'), of('COMPLAINT', 'OPEN'), of('MEASURE', 'APPLIED'), of('NEW_KIND', 'OPEN')])
+      .toEqual(['Trạng thái: Chuyển tiền lỗi, cần chuyển lại', 'Trạng thái: Đã tiếp nhận', 'Trạng thái: Đang áp dụng', 'Trạng thái: OPEN'])
+    expect(valueLines(json({ categories: [{ category_id: 1, status: 'GRANTED', reason: null }, { category_id: 2, status: 'REFUSED', reason: 'Thiếu giấy' }] }), 'SELLER_APPLICATION'))
+      .toEqual(['Nhóm hàng: mã nhóm hàng 1, trạng thái đã cấp; mã nhóm hàng 2, trạng thái chưa cấp, lý do Thiếu giấy'])
   })
 })

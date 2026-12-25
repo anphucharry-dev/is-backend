@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.core import clock
 from app.core.errors import Conflict, NotFound
-from app.models import Document, DocumentType, Seller, SellerDecision, ShopOrder, Staff
+from app.models import Document, DocumentType, Seller, SellerApplication, SellerDecision, ShopOrder, Staff
 from app.models.enums import CheckStatus, SellerDecisionType, SellingStatus
 from app.modules.finance.service import IN_PROGRESS
 from app.modules.products import catalog
@@ -55,24 +55,32 @@ def _actions(session: Session, seller: Seller, staff_id: int) -> schemas.SellerA
         restore=(may_restore and status == S.TEMP_SUSPENDED.value) or (may_suspend and status == S.SUSPENDED.value))
 
 
+def _newest_application(column):
+    """This column of the newest application of the Seller in the statement around it."""
+    return (select(column).where(SellerApplication.seller_id == Seller.seller_id).order_by(SellerApplication.round_no.desc()).limit(1)
+            .correlate(Seller).scalar_subquery())
+
+
 def _detail(session: Session, seller: Seller, today: date, staff_id: int) -> schemas.SellerRightsOut:
     mandatory = {t.doc_type_id for t in rules.mandatory_seller_doc_types(session, seller.business_type)} if seller.business_type else set()
-    docs = session.execute(select(Document, DocumentType.type_name).join(DocumentType, DocumentType.doc_type_id == Document.doc_type_id)
+    docs = session.execute(select(Document, DocumentType.type_name, DocumentType.applies_to).join(DocumentType, DocumentType.doc_type_id == Document.doc_type_id)
                            .where(Document.seller_id == seller.seller_id).order_by(Document.document_id)).all()
     decisions = session.execute(select(SellerDecision, Staff.full_name).outerjoin(Staff, Staff.staff_id == SellerDecision.staff_id)
                                 .where(SellerDecision.seller_id == seller.seller_id).order_by(SellerDecision.decision_id)).all()
     needs = rules.document_needs(session, seller.seller_id, seller.business_type, today) if seller.business_type else []
+    application = session.execute(select(_newest_application(SellerApplication.application_id), _newest_application(SellerApplication.status))
+                                  .select_from(Seller).where(Seller.seller_id == seller.seller_id)).one()
     open_orders = session.scalar(select(func.count()).select_from(ShopOrder).where(
         ShopOrder.seller_id == seller.seller_id, ShopOrder.status.in_(IN_PROGRESS)))
     return schemas.SellerRightsOut(
-        **_row(session, seller, today).model_dump(), legal_name=seller.legal_name, email=seller.email,
+        **_row(session, seller, today).model_dump(), application_id=application[0], application_status=application[1], legal_name=seller.legal_name, email=seller.email,
         registered_at=seller.registered_at, categories=[c.category_name for c in rules.granted_categories(session, seller.seller_id)],
         products_on_sale=catalog.count_on_sale(session, seller, today), open_orders=open_orders, actions=_actions(session, seller, staff_id),
         decisions=[schemas.DecisionOut(decision_id=d.decision_id, decision_type=d.decision_type, staff_id=d.staff_id, staff_name=name,
                                        trigger_document_id=d.trigger_document_id, reason=d.reason, valid_until=d.valid_until,
                                        decided_at=d.decided_at) for d, name in decisions],
         documents=[schemas.DocumentOut(document_id=d.document_id, doc_type_id=d.doc_type_id, type_name=name, check_status=d.check_status,
-                                       expiry_date=d.expiry_date, is_mandatory=d.doc_type_id in mandatory) for d, name in docs],
+                                       expiry_date=d.expiry_date, is_mandatory=d.doc_type_id in mandatory, applies_to=applies_to) for d, name, applies_to in docs],
         missing_documents=[schemas.MissingOut(doc_type_id=t.doc_type_id, type_name=t.type_name, state=state) for t, state in needs])
 
 
@@ -92,11 +100,11 @@ def search(session: Session, q: str | None, status: str | None, page: int, page_
     if q:
         like = f"%{catalog.like_escape(q)}%"
         where.append(or_(catalog.ci(Seller.shop_name).like(like, escape="\\"), catalog.ci(Seller.email).like(like, escape="\\")))
-    rows = session.scalars(select(Seller).where(*where).order_by(Seller.shop_name, Seller.seller_id)
+    rows = session.execute(select(Seller, _newest_application(SellerApplication.status)).where(*where).order_by(Seller.shop_name, Seller.seller_id)
                            .limit(page_size).offset((page - 1) * page_size))
     return schemas.SellerPage(
         items=[schemas.SellerFoundOut(seller_id=s.seller_id, shop_name=s.shop_name, email=s.email, business_type=s.business_type,
-                                      selling_status=s.selling_status) for s in rows],
+                                      selling_status=s.selling_status, application_status=application) for s, application in rows],
         total=session.scalar(select(func.count()).select_from(Seller).where(*where)), page=page, page_size=page_size)
 
 

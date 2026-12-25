@@ -23,6 +23,18 @@ export function approveBlocked(needs: DocumentNeed[]): string | null {
   return `Chưa duyệt được: ${needs.map((n) => `${n.type_name} (${NEED_TEXT[n.state].label})`).join('; ')}.`
 }
 
+/** Where the result of a check stands on the page. */
+export const paperId = (document_id: number) => `paper-${document_id}`
+
+type Paper = Pick<ApplicationDetailOut['documents'][number], 'application_id' | 'doc_type_id' | 'check_status'>
+/** The papers of a later round: those it brought first, then older ones that nobody has checked or that still block the approval; the rest can stay closed. */
+export function papersOf<T extends Paper>(documents: T[], application: number, needs: Pick<DocumentNeed, 'doc_type_id'>[]): { shown: T[]; older: T[] } {
+  const fresh = documents.filter((d) => d.application_id === application)
+  const open = (d: T) => d.check_status === 'UNCHECKED' || (needs.some((n) => n.doc_type_id === d.doc_type_id) && !fresh.some((f) => f.doc_type_id === d.doc_type_id))
+  const before = documents.filter((d) => d.application_id !== application)
+  return { shown: [...fresh, ...before.filter(open)], older: before.filter((d) => !open(d)) }
+}
+
 type Decision = 'APPROVE' | 'REQUEST_MORE' | 'REJECT'
 export type Choices = Record<number, { status?: ScopeChoice; reason: string }>
 type Named = { category_id: number; category_name: string }
@@ -44,7 +56,7 @@ export function decisionProblem(decision: Decision, categories: Named[], chosen:
     if (short) return short
   }
   if (!note.trim()) return decision === 'APPROVE' || refused.length > 0 ? null : 'Nhập ghi chú gửi người bán, hoặc chọn Chưa cấp và ghi lý do ở ít nhất một nhóm hàng.'
-  return tooShort(note, LIMITS.staff_reason, 'Ghi chú gửi người bán')
+  return tooShort(note, LIMITS.staff_reason, 'Ghi chú chung gửi người bán')
 }
 
 const HEAD: Record<Decision, string> = { APPROVE: 'Duyệt hồ sơ', REQUEST_MORE: 'Yêu cầu bổ sung hồ sơ', REJECT: 'Từ chối hồ sơ' }

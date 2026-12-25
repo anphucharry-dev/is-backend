@@ -25,6 +25,7 @@ const confirm = async (u, label, shot) => {
   const scope = (await u.p.$('dialog[open]')) ? 'dialog[open]' : 'main'
   if (await u.p.$(`${scope} textarea`)) await u.fill(FIELD.reason, WHY, scope)
   for (const f of await audit(u.p, scope)) u.fail(`"${label}": ${f}`)
+  if (scope !== 'main' && label.startsWith('Thêm')) await u.buttonsInSight(label)
   await u.shot(shot)
   const sent = await u.twice(label, scope)
   u.check(sent.length === 1, `"${label}" pressed twice sends one request (${sent.join(', ')})`)
@@ -58,6 +59,7 @@ try {
       await a.shot('criteria-impact')
       await a.click('Vẫn áp dụng')
       const last = JSON.parse(a.sent.at(-1).body)
+      await a.focusAt('.admin-main h1', 'adding an ingredient')
       a.check(last.confirm_impact === true && last.item_name === ITEM && last.reason === WHY, 'the second one does, with everything that was typed')
       a.check((await vegan()) === 0 && (await items()).some((i) => i.item_name === ITEM && i.is_active), 'the numbers were true: these products left the filter')
       const b = await person(browser, 'buyer', width)
@@ -70,6 +72,7 @@ try {
       const row = () => a.card(ITEM, 'main :is(li,tr)')
       await a.click('Ngừng dùng', await row())
       if (await a.p.$('dialog[open]')) await confirm(a, 'Ngừng dùng', 'criteria-item-retire')
+      await a.focusAt('.admin-main h1', '"Ngừng dùng"')
       a.check((await vegan()) === before && (await items()).find((i) => i.item_name === ITEM).is_active === false, 'retired: every product is back in the filter')
       a.expect([{ status: 409, path: '/staff/criteria/avoid-items/' }])
       await a.click('Dùng lại', await row())
@@ -95,6 +98,8 @@ try {
   await a.fill(FIELD.paper, PAPER, form)
   await a.choose(FIELD.forProducts, form)
   await confirm(a, 'Thêm loại giấy tờ', 'criteria-paper-new')
+  await a.said('Đã thêm loại giấy tờ.')
+  await a.focusAt('.admin-main h1', 'adding a paper')
   const paper = (await papers()).find((t) => t.type_name === PAPER)
   a.check(paper?.applies_to === 'PRODUCT' && paper.seller_requirement === 'NONE' && (await a.text()).includes(PAPER), 'the paper exists and is in the list without a refresh')
 
@@ -113,12 +118,14 @@ try {
   for (const [label, mandatory, shot] of [['Chuyển thành bắt buộc', true, 'criteria-need-on'], ['Chuyển thành không bắt buộc', false, 'criteria-need-off']]) {
     await a.click(label, await row())
     await confirm(a, label, shot)
+    await a.focusAt('.admin-main h1', `"${label}"`)
     a.check((await mine())?.is_mandatory === mandatory, `"${label}" is done`)
   }
   for (const f of await audit(a.p)) a.fail(`papers of a category: ${f}`)
   await a.shot('criteria-needs')
   await a.click('Bỏ khỏi nhóm hàng', await row())
   await confirm(a, 'Bỏ khỏi nhóm hàng', 'criteria-need-remove')
+  await a.focusAt('.admin-main h1', '"Bỏ khỏi nhóm hàng"')
   a.check((await mine()) === undefined && !(await a.text()).includes(PAPER), 'removed, and gone from the page')
   await a.p.goBack({ waitUntil: 'networkidle0' })
   a.check((await a.at()).startsWith('/admin/tieu-chi'), 'Back stays among the criteria')

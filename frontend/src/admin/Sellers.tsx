@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { messageOf } from '../api/client'
-import { useSellerRights, useSellerSearch, useStaffApi } from '../api/staff'
+import { useSellerRights, useSellerSearch, useStaffApi, useStaffMe } from '../api/staff'
 import type { SellerRightsOut } from '../api/types'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { WhyClosed } from '../components/LimitedText'
@@ -11,9 +11,12 @@ import { ReasonField } from '../components/ReasonField'
 import { Empty, QueryState } from '../components/States'
 import { ShopStatus } from '../components/StatusMark'
 import { useToast } from '../components/Toast'
+import { casePath } from '../lib/adminMenu'
+import { reasonText } from '../lib/auditView'
 import { RESTORE_REASONS, SUSPEND_REASONS } from '../lib/commonReasons'
 import { day, when } from '../lib/format'
-import { businessType, checkStatus, decisionType, shopStatus } from '../lib/labels'
+import { businessType, checkStatus, shopDecision, shopStatus } from '../lib/labels'
+import { focusResult } from '../lib/focusResult'
 import { LIMITS, tooShort } from '../lib/limits'
 import { PAPER_STATE, RESTORE_EFFECT, restoreClosed, suspendEffect } from '../lib/sellerView'
 import { PAGE_SIZE, useAddress, useBackTo, useHere } from '../lib/useAddress'
@@ -58,7 +61,7 @@ export function Sellers() {
                   <td data-label="Cửa hàng"><Link to={`/admin/nguoi-ban/${s.seller_id}`} state={here}>{s.shop_name}</Link></td>
                   <td data-label="Email">{s.email}</td>
                   <td data-label="Loại hình">{s.business_type ? businessType(s.business_type) : 'Chưa có'}</td>
-                  <td data-label="Trạng thái"><ShopStatus status={s.selling_status} /></td>
+                  <td data-label="Trạng thái"><Standing s={s} /></td>
                 </tr>
               ))}
             </tbody>
@@ -68,6 +71,13 @@ export function Sellers() {
       <Pager page={page} pageSize={PAGE_SIZE} total={list.data?.total ?? 0} onPage={setPage} />
     </div>
   )
+}
+
+/** A shop that has to send its papers again is not waiting for a decision of the staff. */
+function Standing({ s }: { s: Pick<SellerRightsOut, 'selling_status' | 'application_status'> }) {
+  const more = s.application_status === 'NEED_MORE'
+  if (more && s.selling_status === 'PENDING') return <ShopStatus status="NEED_MORE" />
+  return <span><ShopStatus status={s.selling_status} />{more && <span className="muted block">Hồ sơ mới: chờ bổ sung</span>}</span>
 }
 
 const CHANGE = {
@@ -88,6 +98,7 @@ function Rights({ s }: { s: SellerRightsOut }) {
       setAsking(null)
       setReasons({ suspend: '', restore: '' })
       toast(CHANGE[to].done)
+      focusResult('#rights-status')
     },
     // The dialog stays with its text; the page behind it shows how the shop stands now.
     onError: () => queries.invalidateQueries({ queryKey: ['staff', 'seller-rights', s.seller_id] }),
@@ -100,7 +111,7 @@ function Rights({ s }: { s: SellerRightsOut }) {
   return (
     <section className="panel form" aria-label="Quyền bán hàng">
       <h2>Quyền bán hàng</h2>
-      <p>Trạng thái: <ShopStatus status={s.selling_status} /></p>
+      <p id="rights-status">Trạng thái: <Standing s={s} /></p>
       <p>{s.products_on_sale} sản phẩm người mua đang thấy, {s.open_orders} đơn đang mở.</p>
       {s.missing_documents.length > 0 && (
         <div className="flag flag-warn" id="papers-missing">
@@ -127,18 +138,40 @@ function Rights({ s }: { s: SellerRightsOut }) {
   )
 }
 
+function Papers({ papers }: { papers: SellerRightsOut['documents'] }) {
+  return (
+    <div className="table-wrap">
+      <table className="data cards">
+        <thead><tr><th>Loại giấy tờ</th><th>Kết quả kiểm tra</th><th>Hiệu lực</th></tr></thead>
+        <tbody>
+          {papers.map((d) => (
+            <tr key={d.document_id}>
+              <td data-label="Loại giấy tờ"><span>{d.type_name}{d.is_mandatory && <span className="muted block">Bắt buộc</span>}</span></td>
+              <td data-label="Kết quả kiểm tra">{checkStatus(d.check_status)}</td>
+              <td data-label="Hiệu lực">{d.expiry_date ? `đến ${day(d.expiry_date)}` : 'Không thời hạn'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 export function SellerRights() {
   const id = Number(useParams().id)
   const detail = useSellerRights(id)
   const back = useBackTo('/admin/nguoi-ban')
+  const permissions = useStaffMe().data?.permissions ?? []
   if (!Number.isFinite(id)) return <Empty title="Không tìm thấy cửa hàng" />
   if (!detail.data) return <QueryState q={detail} />
   const s = detail.data
+  const application = s.application_id === null ? null : casePath({ kind: 'application', id: s.application_id }, permissions)
+  const own = s.documents.filter((d) => d.applies_to === 'SELLER'), ofProducts = s.documents.filter((d) => d.applies_to === 'PRODUCT')
   return (
     <div className="wrap">
       <QueryState q={detail} />
       <nav className="crumbs" aria-label="Đường dẫn"><Link to={back}>Người bán</Link><span aria-hidden>/</span><span aria-current="page">{s.shop_name}</span></nav>
-      <div className="results-head"><h1>{s.shop_name}</h1><ShopStatus status={s.selling_status} /></div>
+      <div className="results-head"><h1>{s.shop_name}</h1><Standing s={s} /></div>
       <div className="two-col">
         <section className="panel">
           <h2>Thông tin cửa hàng</h2>
@@ -149,6 +182,7 @@ export function SellerRights() {
             <dt>Đăng ký lúc</dt><dd>{when(s.registered_at)}</dd>
             <dt>Nhóm hàng được bán</dt><dd>{s.categories.length ? s.categories.join(', ') : 'Chưa có nhóm nào'}</dd>
           </dl>
+          {application && <p><Link to={application}>Xem hồ sơ mới nhất</Link></p>}
         </section>
         <Rights s={s} />
       </div>
@@ -158,9 +192,9 @@ export function SellerRights() {
           <ol className="case-history">
             {[...s.decisions].reverse().map((d) => (
               <li key={d.decision_id}>
-                <b>{decisionType(d.decision_type)}</b>{d.valid_until && ` · có hiệu lực đến ${day(d.valid_until)}`}
+                <b>{shopDecision(d.decision_type)}</b>{d.valid_until && ` · có hiệu lực đến ${day(d.valid_until)}`}
                 <span className="muted block">{when(d.decided_at)} · {d.staff_name ?? 'Hệ thống'}</span>
-                <span className="user-text block">{d.reason}</span>
+                <span className="user-text block">{reasonText(d.reason)}</span>
               </li>
             ))}
           </ol>
@@ -168,22 +202,8 @@ export function SellerRights() {
       </section>
       <section className="panel">
         <h2>Giấy tờ</h2>
-        {s.documents.length === 0 ? <p className="muted">Cửa hàng chưa nộp giấy tờ nào.</p> : (
-          <div className="table-wrap">
-            <table className="data cards">
-              <thead><tr><th>Loại giấy tờ</th><th>Kết quả kiểm tra</th><th>Hiệu lực</th></tr></thead>
-              <tbody>
-                {s.documents.map((d) => (
-                  <tr key={d.document_id}>
-                    <td data-label="Loại giấy tờ"><span>{d.type_name}{d.is_mandatory && <span className="muted block">Bắt buộc</span>}</span></td>
-                    <td data-label="Kết quả kiểm tra">{checkStatus(d.check_status)}</td>
-                    <td data-label="Hiệu lực">{d.expiry_date ? `đến ${day(d.expiry_date)}` : 'Không thời hạn'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        {own.length === 0 ? <p className="muted">Cửa hàng chưa nộp giấy tờ nào của cửa hàng.</p> : <Papers papers={own} />}
+        {ofProducts.length > 0 && <details className="how"><summary>Giấy tờ của sản phẩm ({ofProducts.length})</summary><Papers papers={ofProducts} /></details>}
       </section>
     </div>
   )

@@ -81,7 +81,8 @@ def test_search_by_name_or_email_with_status_and_paging(client, session):
     assert found(status="PENDING", q="Đậu") == ["Đậu 100 Việt", "Đậu 100% Việt"] and found(status="SUSPENDED") == []
 
     [item] = ok(client.get(SEARCH, headers=ad, params={"q": "an lạc"}))["items"]
-    assert item == {"seller_id": s1, "shop_name": "Vườn Chay An Lạc", "email": "an_lac@example.com", "business_type": "HOUSEHOLD", "selling_status": "ACTIVE"}
+    assert item == {"seller_id": s1, "shop_name": "Vườn Chay An Lạc", "email": "an_lac@example.com", "business_type": "HOUSEHOLD", "selling_status": "ACTIVE",
+                    "application_status": "APPROVED"}
 
     pages = [ok(client.get(SEARCH, headers=ad, params={"page": p, "page_size": 3})) for p in (1, 2, 3)]
     assert [(len(p["items"]), p["total"], p["page"], p["page_size"]) for p in pages] == [(3, 4, 1, 3), (1, 4, 2, 3), (0, 4, 3, 3)]
@@ -146,6 +147,50 @@ def test_only_granted_categories_are_listed(client, session):
     ref = product_reference(session)
     sid, _ = active_seller(client, session, ref, grant=("cat_sauce",))
     assert detail(client, staff_headers(client, MOD), sid)["categories"] == ["Gia vị và nước chấm"]
+
+
+def test_the_newest_application_is_told_in_the_list_and_on_the_page(client, session):
+    """Shop A: round 1 approved, then round 2 waits, is sent back, is refused. Shop B: first round waits. Shop C never applied."""
+    ref = product_reference(session)
+    a, _ = active_seller(client, session, ref, email="a@example.com", shop_name="Quán A")
+    b = ok(register_seller(client, ref, email="b@example.com", shop_name="Quán B", tax_code="0400000001"), 201)
+    never = Seller(shop_name="Quán C", email="c@example.com", password_hash="x", phone="0900000000", pickup_address="1 Lê Lợi",
+                   selling_status="PENDING", registered_at=clock.now())
+    session.add(never)
+    session.commit()
+    mo = staff_headers(client, MOD)
+
+    def told() -> dict:
+        rows = {i["seller_id"]: i["application_status"] for i in ok(client.get(SEARCH, headers=mo))["items"]}
+        for seller_id, status in rows.items():
+            assert detail(client, mo, seller_id)["application_status"] == status  # the list and the page say the same
+        return rows
+
+    assert told() == {a: "APPROVED", b["seller_id"]: "PENDING", never.seller_id: None}
+    assert detail(client, mo, b["seller_id"])["application_id"] == b["application_id"]
+    assert detail(client, mo, never.seller_id)["application_id"] is None
+
+    first = session.scalars(select(SellerApplication).where(SellerApplication.seller_id == a)).one()
+    assert detail(client, mo, a)["application_id"] == first.application_id
+    copied = ("seller_id", "legal_name", "tax_code", "business_type", "business_address", "representative_name", "representative_id_no")
+    second = SellerApplication(**{k: getattr(first, k) for k in copied}, round_no=2, status="PENDING", submitted_at=clock.now())
+    session.add(second)
+    session.commit()
+    for status in ("PENDING", "NEED_MORE", "REJECTED"):
+        second.status = status
+        session.commit()
+        assert told() == {a: status, b["seller_id"]: "PENDING", never.seller_id: None}
+        d = detail(client, mo, a)
+        assert (d["application_id"], d["selling_status"]) == (second.application_id, "ACTIVE")  # a new round takes no right away
+
+
+def test_each_paper_says_whether_it_belongs_to_the_shop_or_to_a_product(client, session):
+    ref = product_reference(session)
+    sid, _ = active_seller(client, session, ref)
+    add_paper(session, sid, ref["dt_product"], "VALID")
+    papers = {d["type_name"]: (d["applies_to"], d["is_mandatory"]) for d in detail(client, staff_headers(client, MOD), sid)["documents"]}
+    assert papers == {"Giấy ĐKKD hộ kinh doanh": ("SELLER", True), "Giấy chứng nhận ATTP": ("SELLER", True),
+                      "Bản tự công bố": ("PRODUCT", False)}
 
 
 def test_the_actions_follow_the_status_and_the_permission_not_the_papers(client, session):

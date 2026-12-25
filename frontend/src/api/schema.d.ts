@@ -3596,6 +3596,25 @@ export interface components {
              */
             batches: components["schemas"]["CaseBatch"][];
         };
+        /**
+         * CaseMeasure
+         * @description A measure that is waiting or in force on the product complained about (or on one of its batches).
+         */
+        CaseMeasure: {
+            /** Measure Id */
+            measure_id: number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "HIDE_PRODUCT" | "LOCK_BATCH";
+            /** Status */
+            status: string;
+            /** Product Name */
+            product_name: string;
+            /** Batch Code */
+            batch_code: string | null;
+        };
         /** CaseOrder */
         CaseOrder: {
             /** Order Id */
@@ -5261,6 +5280,8 @@ export interface components {
             decided_by_name: string | null;
             /** Tracking Code */
             tracking_code: string | null;
+            /** Product Names */
+            product_names: string[];
             /** Payments */
             payments: components["schemas"]["PaymentOut"][];
         };
@@ -5695,6 +5716,11 @@ export interface components {
             business_type: string | null;
             /** Selling Status */
             selling_status: string;
+            /**
+             * Application Status
+             * @description Trạng thái của hồ sơ mới nhất; null: chưa nộp hồ sơ
+             */
+            application_status: string | null;
         };
         /** SellerMeOut */
         SellerMeOut: {
@@ -5818,6 +5844,13 @@ export interface components {
             selling_status: string;
             /** Eligible For Restore */
             eligible_for_restore: boolean;
+            /**
+             * Application Id
+             * @description Hồ sơ mới nhất
+             */
+            application_id: number | null;
+            /** Application Status */
+            application_status: string | null;
             /** Legal Name */
             legal_name: string | null;
             /** Email */
@@ -6231,6 +6264,11 @@ export interface components {
              * @description Còn hoàn được: đã thu trừ các khoản hoàn còn hiệu lực
              */
             refund_available: number;
+            /**
+             * Live Measures
+             * @description Đề xuất hoặc biện pháp chưa kết thúc với sản phẩm bị khiếu nại; khiếu nại cả đơn: với mọi sản phẩm trong đơn
+             */
+            live_measures: components["schemas"]["CaseMeasure"][];
             viewer: components["schemas"]["CaseViewer"];
         };
         /** StaffMeOut */
@@ -6250,11 +6288,6 @@ export interface components {
              * @description Hạn mức duyệt hoàn tiền; null = không giới hạn, hoặc không có REFUND_APPROVE (xem permissions)
              */
             refund_limit: number | null;
-            /**
-             * Demo Mode
-             * @description Máy chủ chạy chế độ trình diễn: có nút mô phỏng kết quả của đối tác
-             */
-            demo_mode: boolean;
         };
         /** StaffNoteOut */
         StaffNoteOut: {
@@ -6348,6 +6381,11 @@ export interface components {
              * @description Trạng thái của khoản hoàn mới nhất từ khiếu nại này
              */
             refund_status: string | null;
+            /**
+             * Product Names
+             * @description Sản phẩm bị khiếu nại; khiếu nại cả đơn thì gồm mọi sản phẩm trong đơn
+             */
+            product_names: string[];
         };
         /** StaffRefundOut */
         StaffRefundOut: {
@@ -6873,6 +6911,12 @@ export interface components {
             expiry_date: string | null;
             /** Is Mandatory */
             is_mandatory: boolean;
+            /**
+             * Applies To
+             * @description Giấy của cửa hàng hay của một sản phẩm
+             * @enum {string}
+             */
+            applies_to: "SELLER" | "PRODUCT";
         };
         /** ReasonIn */
         app__modules__selling__schemas__ReasonIn: {

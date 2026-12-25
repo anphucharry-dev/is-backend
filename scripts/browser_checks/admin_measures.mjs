@@ -47,10 +47,15 @@ try {
   await s.open(`/admin/khieu-nai/${cid}`)
   s.check(!(await s.text()).includes('Đề xuất biện pháp'), 'no measure before the complaint is confirmed')
   await s.click('Nhận xử lý', 'main')
+  await s.said('Bạn đã nhận vụ này.')
+  await s.focusAt('#case-act', '"Nhận xử lý"')
+  s.check((await s.text()).includes('Tệp 1 của người mua') && !(await s.text()).includes('Tệp #'), 'the evidence is "Tệp 1 của người mua"')
   await s.choose('Khiếu nại đúng', 'main')
   await s.fill('case-text', 'Đã xem ảnh, hàng hỏng thật', 'main')
   await s.click('Kết luận khiếu nại đúng', 'main form')
   await s.click('Kết luận khiếu nại đúng', 'dialog[open]')
+  await s.said('Đã kết luận: khiếu nại đúng.')
+  await s.focusAt('#case-act', 'the conclusion')
   await s.shot('case-confirmed')
 
   // Lock the batch the buyer received, at once.
@@ -77,10 +82,20 @@ try {
   s.check(dialog.includes(`${batch.open_orders} đơn đã giữ hàng từ lô này không bị hủy`), `the dialog counts ${batch.open_orders} open orders of the batch`)
   await s.shot('measure-lock-dialog')
   await s.click('Khóa lô ngay', 'dialog[open]')
+  await s.said('Đã áp dụng biện pháp.')
+  await s.focusAt('#measure-title', '"Khóa lô ngay"')
   const lock = (await live(id)).find((m) => m.batch_id === batch.batch_id)
   s.check(lock?.status === 'APPLIED', 'the batch is locked at once')
 
   // Hiding the product is not Support's to decide.
+  const lives = async (...names) => {
+    await s.open(`/admin/khieu-nai/${cid}`)
+    const links = await s.p.$$eval('main a[href^="/admin/san-pham-vi-pham/"]', (x) => x.map((e) => e.innerText.trim()).filter((t) => !t.startsWith('Đề xuất')))
+    s.check(JSON.stringify(links) === JSON.stringify(names), `the case lists what already runs: ${links.join(' | ') || 'nothing'}`)
+  }
+  const lockName = `Khóa lô ${batch.batch_code}: ${item.product_name}`, hideName = `Ẩn cả sản phẩm: ${item.product_name}`
+  await lives(lockName)
+  s.check((await s.text()).includes('Đề xuất biện pháp khác'), 'and offers another measure, not the same again')
   await start()
   await s.choose('Ẩn cả sản phẩm', 'main')
   await s.fill('Lý do', WHY, 'main')
@@ -89,10 +104,16 @@ try {
   await s.click('Gửi quản trị viên quyết định', 'main')
   s.check((await s.text('dialog[open]')).includes(`${target.open_orders} đơn đang mở không bị hủy`), `the dialog counts ${target.open_orders} open orders of the product`)
   await s.click('Gửi quản trị viên quyết định', 'dialog[open]')
+  await s.said('Đã gửi đề xuất, chờ quyết định.')
+  await s.focusAt('#measure-title', '"Gửi quản trị viên quyết định"')
   const hide = (await live(id)).find((m) => m.action === 'HIDE_PRODUCT')
   s.check(hide?.status === 'ESCALATED' && (await search(`barcode=${item.barcode}`)).total === 1, 'the hide waits for the Administrator, the product is still sold')
   await s.open(`/admin/san-pham-vi-pham/${hide.measure_id}`)
   s.check(!(await s.p.$$eval('main button', (b) => b.some((e) => /Áp dụng biện pháp|Từ chối đề xuất/.test(e.innerText)))), 'Support cannot decide it')
+  await s.click('← Về khiếu nại', 'main')
+  s.check((await s.at()) === `/admin/khieu-nai/${cid}`, `the measure leads back to its case (${await s.at()})`)
+  await lives(lockName, hideName)
+  s.check(!(await s.text()).includes('Đề xuất biện pháp'), 'nothing wider can be proposed')
 
   // The Administrator reads the case and decides.
   const a = await enter('admin')
@@ -104,6 +125,7 @@ try {
   const detail = await must(admin('GET', `/staff/measures/${hide.measure_id}/detail`), 'detail')
   const text = await a.text()
   a.check(text.includes(WHY) && text.includes('Nắp chai phồng lên') && text.includes(detail.case.tracking_code), 'reason, description and case are shown')
+  a.check(text.includes('Tệp 1 của người mua') && !text.includes('Tệp #'), 'the evidence is "Tệp 1 của người mua" here too')
   a.check(!text.includes('Khách kiểm thử') && !text.includes(buyer.email) && !text.includes('0901234567'), 'the buyer is not named')
   a.check(!/ESCALATED|HIDE_PRODUCT|DAMAGED|CONFIRMED/.test(text), 'no code words on the page')
   for (const f of await audit(a.p)) a.fail(`detail: ${f}`)
@@ -116,7 +138,10 @@ try {
   await a.p.keyboard.press('Escape')
   a.check((await a.p.$('dialog[open]')) === null && (await live(id)).find((m) => m.measure_id === hide.measure_id)?.status === 'ESCALATED', 'Escape changes nothing')
   await a.click('Áp dụng biện pháp', 'main')
+  await a.buttonsInSight('Áp dụng biện pháp')
   await a.click('Áp dụng biện pháp', 'dialog[open]')
+  await a.said('Đã áp dụng biện pháp.')
+  await a.focusAt('#measure-decision', '"Áp dụng biện pháp"')
   a.check((await a.p.$('dialog[open]')) === null && (await a.p.$$eval('main button', (b) => b.some((e) => e.innerText.trim() === 'Gỡ biện pháp'))), 'applied; the next step is to lift it')
   const photo = async (when) => {
     await a.open(`/admin/san-pham-vi-pham/${hide.measure_id}`)
@@ -124,6 +149,15 @@ try {
   }
   await photo('while the product is hidden')
   await a.shot('measure-applied')
+  for (const u of [a, s]) {
+    await u.open('/admin/san-pham-vi-pham?muc=dang-ap-dung')
+    u.check(await u.photos(await u.card(hideName.split(': ')[1], 'main tbody tr')), 'the photo is in the list of measures while the product is hidden')
+    await u.shot('measures-active')
+  }
+  await s.open(`/admin/san-pham-vi-pham/moi?khieu-nai=${cid}`)
+  s.check((await s.text()).includes(item.product_name) && await s.photos('main'), 'and where a new measure is proposed')
+  await s.shot('measure-new-hidden')
+  await a.open(`/admin/san-pham-vi-pham/${hide.measure_id}`)
 
   // The buyer no longer finds it, anywhere.
   const b = await enter('buyer', 'buyer', buyer.email)
@@ -146,17 +180,23 @@ try {
   await b.shot('recipe-hidden')
   await b.open('/gio-hang')
   b.check((await b.text()).includes('Sản phẩm không còn bán'), 'the cart says it is no longer sold')
+  await b.open(`/khieu-nai/${cid}`)
+  b.check(/Tệp #\d+/.test(await b.text()) && !(await b.text()).includes('Tệp 1 của'), 'the buyer reads "Tệp #…" as before')
   const refused = await buyer.order()
   b.check(refused.status === 409 && refused.body.error.code === 'CART_HAS_UNAVAILABLE_ITEMS', 'the server refuses the order')
   const m = await enter('seller', 'seller', shop.email)
   await m.open('/ban-hang/bien-phap')
   m.check((await m.text()).includes(WHY), 'the shop sees the measure and its reason')
+  await m.open('/ban-hang/khieu-nai')
+  m.check(/Tệp #\d+/.test(await m.text()) && !/Tệp \d+ của/.test(await m.text()), 'the shop reads "Tệp #…" as before')
 
   // Lift both; the product is back.
   await a.click('Gỡ biện pháp', 'main')
   a.check((await a.text('dialog[open]')).includes('Sản phẩm bán lại được nếu'), 'the dialog says when it is sold again')
   await a.fill('Lý do', 'Cửa hàng đã thu hồi lô lỗi', 'dialog[open]')
   await a.click('Gỡ biện pháp', 'dialog[open]')
+  await a.said('Đã gỡ biện pháp.')
+  await a.focusAt('#measure-decision', '"Gỡ biện pháp"')
   a.check((await a.p.$('dialog[open]')) === null && (await a.text()).includes('Cửa hàng đã thu hồi lô lỗi'), 'lifted, with its reason')
   await a.shot('measure-lifted')
   await s.open(`/admin/san-pham-vi-pham/${lock.measure_id}`)
@@ -164,6 +204,7 @@ try {
   await s.fill('Lý do', 'Lô đã được kiểm tra lại', 'dialog[open]')
   await s.click('Gỡ biện pháp', 'dialog[open]')
   s.check((await live(id)).length === 0, 'nothing is left in force')
+  await lives()
   await b.open(`/tim-kiem?q=${encodeURIComponent(item.product_name)}`)
   b.check((await b.p.$(link)) !== null, 'the buyer finds it again')
   await b.open('/gio-hang')

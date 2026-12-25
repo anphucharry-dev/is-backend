@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useMeasureBoard, useStaffMe } from '../api/staff'
 import { Pager } from '../components/Pager'
-import { ProductPhoto } from '../components/ProductPhoto'
+import { MeasurePhoto, ProductPhoto } from '../components/ProductPhoto'
 import { Empty, QueryState } from '../components/States'
 import { MeasureStatus } from '../components/StatusMark'
 import { NEW_MEASURE } from '../lib/adminMenu'
@@ -42,7 +42,7 @@ export function Measures() {
             <tbody>
               {items.map((m) => (
                 <tr key={m.measure_id}>
-                  <td className="wide" data-label="Sản phẩm"><span className="thumb-row"><ProductPhoto imageId={m.image_id} /><span><Link to={`/admin/san-pham-vi-pham/${m.measure_id}`} state={here}>{m.product_name}</Link><span className="muted block">{m.shop_name}</span></span></span></td>
+                  <td className="wide" data-label="Sản phẩm"><span className="thumb-row">{m.image_id === null ? <MeasurePhoto id={m.measure_id} /> : <ProductPhoto imageId={m.image_id} />}<span><Link to={`/admin/san-pham-vi-pham/${m.measure_id}`} state={here}>{m.product_name}</Link><span className="muted block">{m.shop_name}</span></span></span></td>
                   <td data-label="Biện pháp">{what(m)}</td>
                   <td data-label="Lý do"><span className="user-text">{m.reason}{m.tracking_code && <span className="muted block">Khiếu nại {m.tracking_code}</span>}</span></td>
                   <td data-label="Trạng thái"><span><MeasureStatus status={m.status} />{m.decided_by_name && <span className="muted block">{m.decided_by_name} · {when(m.decided_at!)}</span>}{m.lifted_at && <span className="muted block">gỡ {when(m.lifted_at)}</span>}</span></td>

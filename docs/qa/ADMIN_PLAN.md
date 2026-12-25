@@ -37,7 +37,7 @@
 
 ## Package 0 · navigation, identity, badges
 
-- `GET /staff/me` adds `refund_limit: int|null`, `demo_mode: bool`. (`refund_limit` is null both without a limit and without `REFUND_APPROVE`; read it with `permissions`.)
+- `GET /staff/me` adds `refund_limit: int|null`. (`refund_limit` is null both without a limit and without `REFUND_APPROVE`; read it with `permissions`.)
 - `GET /staff/badges` adds, each null without the permission: `sellers` (`SELLER_RESTORE`: TEMP_SUSPENDED shops that have all papers), `measures` (`MEASURE_DECIDE`: PROPOSED, plus ESCALATED with `MEASURE_ESCALATED`), `refunds` (`REFUND_APPROVE`: UNDER_REVIEW, plus ESCALATED without a limit, plus FAILED within the limit), `payments` (`PAYMENT_RECONCILE`: NEEDS_CHECK). The item "Hoàn tiền & đối soát" shows `refunds + payments`.
 
 ## Package 1 · Tổng quan (UC10)
@@ -48,8 +48,8 @@
 
 ## Package 2 · Người bán (UC18)
 
-- `GET /staff/sellers/search?q&status&page&page_size` (any `SELLER_SUSPEND`, `SELLER_RESTORE`; declared before `/{seller_id}`): items `{seller_id, shop_name, email, business_type, selling_status}`.
-- `GET /staff/sellers/{id}` adds `email`, `registered_at`, `categories: [str]` (granted now), `products_on_sale: int` (what buyers can find now), `open_orders: int` (PLACED, ACCEPTED, SHIPPING, CANCEL_PENDING), `actions: {suspend: bool, restore: bool}` (status and this person's permission; papers are separate), `decisions[].staff_name: str|null`, `missing_documents[].state` (`NOT_SUBMITTED`, `UNCHECKED`, `INVALID`, `EXPIRED`).
+- `GET /staff/sellers/search?q&status&page&page_size` (any `SELLER_SUSPEND`, `SELLER_RESTORE`; declared before `/{seller_id}`): items `{seller_id, shop_name, email, business_type, selling_status, application_status}` (`application_status`: the newest round).
+- `GET /staff/sellers/{id}` adds `application_id` and `application_status` (newest round), `applies_to` on each paper, `email`, `registered_at`, `categories: [str]` (granted now), `products_on_sale: int` (what buyers can find now), `open_orders: int` (PLACED, ACCEPTED, SHIPPING, CANCEL_PENDING), `actions: {suspend: bool, restore: bool}` (status and this person's permission; papers are separate), `decisions[].staff_name: str|null`, `missing_documents[].state` (`NOT_SUBMITTED`, `UNCHECKED`, `INVALID`, `EXPIRED`).
 - Suspend and restore: the existing endpoints. Checked in the code: a suspended shop can still accept, ship and hand over its open orders, and they are not cancelled. Restoring returns the products that were on sale and are not hidden for another reason.
 - Status words: Đang bán, Tạm dừng, Bị đình chỉ, Chờ duyệt, Bị từ chối.
 - "Đình chỉ cửa hàng" → dialog: "{n} sản phẩm sẽ không còn hiện với người mua. {m} đơn đang mở không bị hủy: cửa hàng vẫn phải xử lý tiếp. Có thể khôi phục sau." "Khôi phục cửa hàng": with missing papers the button is closed and the papers are listed beside it. `RESTORE_NOT_ELIGIBLE`, `SELLER_STATUS_CONFLICT` reload the page and keep the text.
@@ -69,9 +69,11 @@
 - Labels: "Đề xuất biện pháp" (on a RESOLVED and CONFIRMED complaint; without `MEASURE_PROPOSE`: "Nhân viên hỗ trợ sẽ quyết định biện pháp."), "Ẩn cả sản phẩm", "Khóa một lô", "Khóa lô ngay", "Ẩn sản phẩm ngay" (only when `hide_now`), "Gửi quản trị viên quyết định", tabs Chờ quyết định / Đang áp dụng / Đã kết thúc, "Áp dụng biện pháp", "Từ chối đề xuất", "Gỡ biện pháp".
 - Confirmations. Hide: "Người mua không còn tìm thấy và không đặt được sản phẩm này. {n} đơn đang mở không bị hủy. Cửa hàng thấy biện pháp này ở mục Biện pháp. Có thể gỡ sau." Lock: "Lô {mã} không bán được nữa. Sản phẩm vẫn bán nếu còn lô khác. {n} đơn đã giữ hàng từ lô này không bị hủy. Có thể gỡ sau." Reject: "Sản phẩm giữ nguyên như hiện nay. Không mở lại được đề xuất này, nhưng có thể đề xuất mới." Lift: "Sản phẩm bán lại được nếu cửa hàng đang hoạt động, không tự ẩn sản phẩm và còn lô bán được."
 
+- The staff complaint list gets `product_names: [str]`, the staff complaint `live_measures` (measures in force or waiting on the products it is about), so the page does not offer a second one.
+
 ## Package 4 · Hoàn tiền & đối soát (UC15, open-issues #99b)
 
-- `GET /staff/refunds/board?tab=todo|moving|done|failed&page&page_size` (`REFUND_APPROVE`): items `{refund_id, order_id, shop_order_id, shop_name, amount, status, reason, source, opened_at, decided_at, decided_by_name, complaint_id, tracking_code, payments: [PaymentOut]}`, `counts: {todo, moving, done, failed}`, `viewer` (as on the case page). `source`: `COMPLAINT`, `BUYER_CANCELLED`, `SHOP_REFUSED`, `DELIVERY_FAILED`, `PICKUP_MISSED`, `LATE_PAYMENT`, `OTHER`. todo = UNDER_REVIEW, ESCALATED; moving = APPROVED; done = COMPLETED, REJECTED; failed = FAILED.
+- `GET /staff/refunds/board?tab=todo|moving|done|failed&page&page_size` (`REFUND_APPROVE`): items `{refund_id, order_id, shop_order_id, shop_name, amount, status, reason, source, opened_at, decided_at, decided_by_name, complaint_id, tracking_code, product_names: [str], payments: [PaymentOut]}`, `counts: {todo, moving, done, failed}`, `viewer` (as on the case page). `source`: `COMPLAINT`, `BUYER_CANCELLED`, `SHOP_REFUSED`, `DELIVERY_FAILED`, `PICKUP_MISSED`, `LATE_PAYMENT`, `OTHER`. todo = UNDER_REVIEW, ESCALATED; moving = APPROVED; done = COMPLETED, REJECTED; failed = FAILED.
 - `GET /staff/payments/board?page&page_size` (`PAYMENT_RECONCILE`): NEEDS_CHECK items `{txn_id, txn_type, order_id, refund_id, refund_status, shop_names: [str], amount, reported_amount: int|null, causes: [str], requested_at, confirmed_at, is_simulated, request_ref, gateway_ref: str|null, if_confirmed, if_failed, other_payouts: int}` (`other_payouts`: other payout attempts of the same refund, 0 for a charge; the double-payment warning shows when it is above 0 or the refund is not APPROVED).
   - `causes`: every NEEDS_CHECK reason since the last RECONCILE: `AMOUNT_DIFFERS`, `SECOND_ANSWER`, `REFERENCE_REUSED`, `ALREADY_PAID`, `UNEXPECTED_ANSWER`, `OTHER`.
   - `if_confirmed: {outcome, orders_kept, orders_cancelled, refunds_opened}` worked out from the rows as they are now with the same rules as the code (arrival = `confirmed_at`, else now; only shop orders the charge covered; none that already has a refund). `outcome`: `ORDER_PAID`; `LATE` (open shop orders are cancelled and refunds opened); `ALREADY_CLOSED` (in time, but every shop order is closed already: refunds only); `MIXED` (some kept, some already closed); `BLOCKED_ALREADY_PAID` (button closed); `REFUND_COMPLETED`; `REFUND_UNCHANGED` (the refund is not APPROVED: its status stays).
@@ -109,7 +111,3 @@
 ## Demo accounts
 
 `scripts/reset_demo.py` also creates `admin@demo.example.com` (Administrator) and `hotro@demo.example.com` (Support) through `create-staff`, which asks for each password itself.
-
-## Databases while working
-
-A throwaway MySQL on 127.0.0.1:3399, not the owner's server. Builder: `builder_test`. Tester's pytest: `tester_test`. Browser stack: `stack_test`. Nobody connects to port 3306.

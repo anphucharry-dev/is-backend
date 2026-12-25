@@ -3,7 +3,7 @@
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.shared.types import ApiDateTime, text
 
@@ -31,6 +31,7 @@ class DocumentOut(BaseModel):
     check_status: str
     expiry_date: date | None
     is_mandatory: bool
+    applies_to: Literal["SELLER", "PRODUCT"] = Field(description="Giấy của cửa hàng hay của một sản phẩm")
 
 
 class MissingOut(BaseModel):
@@ -53,6 +54,7 @@ class SellerFoundOut(BaseModel):
     email: str
     business_type: str | None
     selling_status: str
+    application_status: str | None = Field(description="Trạng thái của hồ sơ mới nhất; null: chưa nộp hồ sơ")
 
 
 class SellerPage(BaseModel):
@@ -69,6 +71,8 @@ class SellerActionsOut(BaseModel):
 
 
 class SellerRightsOut(SellerRow):
+    application_id: int | None = Field(description="Hồ sơ mới nhất")
+    application_status: str | None
     legal_name: str | None
     email: str
     registered_at: ApiDateTime

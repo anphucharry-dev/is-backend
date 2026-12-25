@@ -50,6 +50,8 @@ export const refundStatus = pick({
   COMPLETED: 'Đã hoàn tiền',
   FAILED: 'Hoàn tiền lỗi, đang xử lý lại',
 })
+/** The same, as the staff area says it: somebody has to send the money again. */
+export const refundState = (code: string) => (code === 'FAILED' ? 'Chuyển tiền lỗi, cần chuyển lại' : refundStatus(code))
 /** Who sent a piece of evidence, as the reader sees it: "Bạn" is the one looking at the page. */
 export const evidenceBy = pick({ BUYER: 'Bạn', SELLER: 'Cửa hàng', STAFF: 'Nhân viên' })
 export const evidenceBySeller = pick({ BUYER: 'Người mua', SELLER: 'Bạn', STAFF: 'Nhân viên' })
@@ -64,7 +66,7 @@ export const sellingStatus = pick({
   REJECTED: 'Hồ sơ bị từ chối',
 })
 /** The same, as the staff area says it. */
-export const shopStatus = pick({ ACTIVE: 'Đang bán', TEMP_SUSPENDED: 'Tạm dừng', SUSPENDED: 'Bị đình chỉ', PENDING: 'Chờ duyệt', REJECTED: 'Bị từ chối' })
+export const shopStatus = pick({ ACTIVE: 'Đang bán', TEMP_SUSPENDED: 'Tạm dừng', SUSPENDED: 'Bị đình chỉ', PENDING: 'Chờ duyệt', NEED_MORE: 'Chờ bổ sung hồ sơ', REJECTED: 'Bị từ chối' })
 export const reviewStatus = pick({
   DRAFT: 'Bản nháp',
   PENDING: 'Đang chờ duyệt',
@@ -93,6 +95,8 @@ export const roleName = pick({ Moderator: 'Kiểm duyệt viên', Support: 'Nhâ
 export const businessType = pick({ HOUSEHOLD: 'Hộ kinh doanh', ENTERPRISE: 'Doanh nghiệp' })
 export const checkStatus = pick({ UNCHECKED: 'Chưa kiểm tra', VALID: 'Hợp lệ', INVALID: 'Không hợp lệ', EXPIRED: 'Hết hạn' })
 export const decisionType = pick({ APPROVE: 'Đã duyệt', REQUEST_MORE: 'Yêu cầu bổ sung', REJECT: 'Từ chối', AUTO_SUSPEND: 'Tự động tạm ngưng', SUSPEND: 'Đình chỉ', RESTORE: 'Khôi phục' })
+/** The same, as the staff area says it (shopStatus). */
+export const shopDecision = (code: string) => (code === 'AUTO_SUSPEND' ? 'Tự động tạm dừng' : decisionType(code))
 export const scopeStatus = pick({ REQUESTED: 'đang xin', GRANTED: 'đã cấp', REFUSED: 'chưa cấp' })
 /** Where a category stands for the shop now. */
 export const categoryState = pick({ GRANTED: 'Đang được bán', PENDING: 'Đang chờ duyệt', REFUSED: 'Chưa được cấp', NEED_MORE: 'Cần bổ sung hồ sơ', REJECTED: 'Hồ sơ bị từ chối', NOT_HELD: 'Không còn được bán' })

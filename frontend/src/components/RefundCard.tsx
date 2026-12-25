@@ -4,6 +4,7 @@ import type { PaymentOut, RefundOut, StaffComplaintOut } from '../api/types'
 import { REFUSE_REFUND_REASONS } from '../lib/commonReasons'
 import { refundStep } from '../lib/complaintView'
 import { vnd, when } from '../lib/format'
+import { focusResult } from '../lib/focusResult'
 import { LIMITS, tooShort } from '../lib/limits'
 import { payoutResult, refundButton, refundDone, refundEffect, type RefundAction } from '../lib/moneyView'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -16,8 +17,10 @@ export function RefundCard({ r, viewer, children }: { r: RefundOut & { payments:
   const [asking, setAsking] = useState<RefundAction | null>(null)
   const [reason, setReason] = useState('')
   const step = refundStep(r, viewer)
-  const send = useCaseAction((after) => refundDone(after.status), () => { setAsking(null); setReason('') })
-  const settle = useCaseAction((t) => (t.result_status === 'SUCCESS' ? 'Mô phỏng: tiền đã chuyển cho người mua.' : t.result_status === 'FAILED' ? 'Mô phỏng: chuyển tiền không thành công.' : 'Đã ghi nhận, giao dịch cần đối soát.'))
+  /** The card itself, or the heading when it went to another tab. */
+  const shown = () => focusResult(`#refund-${r.refund_id}`, '.admin-main h1')
+  const send = useCaseAction((after) => refundDone(after.status), () => { setAsking(null); setReason(''); shown() })
+  const settle = useCaseAction((t) => (t.result_status === 'SUCCESS' ? 'Mô phỏng: tiền đã chuyển cho người mua.' : t.result_status === 'FAILED' ? 'Mô phỏng: chuyển tiền không thành công.' : 'Mô phỏng: kết quả không khớp, giao dịch nằm ở mục Đối soát.'), shown)
   const waiting = r.payments.find((t) => t.result_status === 'PENDING')
   const answer = (result: string) => settle.mutate({ path: `/demo/refund-transactions/${waiting!.txn_id}/result`, body: { result } })
   const ask = (action: RefundAction) => { send.reset(); setAsking(action) }
@@ -25,7 +28,7 @@ export function RefundCard({ r, viewer, children }: { r: RefundOut & { payments:
   const stop = asking && !send.isPending ? (!step.can.includes(asking) ? 'Khoản hoàn này đã thay đổi, không còn làm được việc này.' : asking === 'reject' ? tooShort(reason, LIMITS.refund_reason, 'Lý do từ chối') : null) : null
   return (
     <li className="refund-row">
-      <div className="order-head"><b>{vnd(r.amount)}</b><RefundStatus status={r.status} /></div>
+      <div className="order-head" id={`refund-${r.refund_id}`}><b>{vnd(r.amount)}</b><RefundStatus status={r.status} /></div>
       {children ?? <p className="user-text">{r.reason}</p>}
       <p className="muted">Đề xuất {when(r.opened_at)}{r.decided_at && ` · quyết định ${when(r.decided_at)}`}{r.decided_by_name && ` · ${r.decided_by_name}`}</p>
       {r.payments.length > 0 && (

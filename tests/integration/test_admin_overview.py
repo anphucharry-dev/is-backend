@@ -52,7 +52,7 @@ def badges(client, h) -> dict:
 
 # --- /staff/me ---------------------------------------------------------------------------------------------------------
 
-def test_me_tells_the_refund_limit_and_demo_mode(client, session):
+def test_me_tells_the_refund_limit(client, session):
     product_reference(session)
     create_staff(session, "two@san.vn", ["Moderator", "Support"])
     create_staff(session, "boss@san.vn", ["Support", "Administrator"])
@@ -62,15 +62,10 @@ def test_me_tells_the_refund_limit_and_demo_mode(client, session):
     # The highest limit of the person's roles counts, and a role without a limit wins over any amount.
     assert limits == {"mod@san.vn": 500000, "sp@san.vn": 1000, "admin@san.vn": None, "two@san.vn": 500000, "boss@san.vn": None}
     plain = me(nobody(client, session))
-    assert (plain["refund_limit"], plain["permissions"], plain["demo_mode"]) == (None, [], False)
+    assert (plain["refund_limit"], plain["permissions"]) == (None, [])
     body = me(staff_headers(client, "mod@san.vn"))
-    assert {"staff_id", "full_name", "email", "roles", "permissions"} <= set(body) and body["roles"] == ["Moderator"]
+    assert set(body) == {"staff_id", "full_name", "email", "roles", "permissions", "refund_limit"} and body["roles"] == ["Moderator"]
     assert err(client.get(ME)) == (401, "NOT_AUTHENTICATED")
-
-
-def test_me_says_when_the_site_runs_in_demo_mode(demo_client, session):
-    product_reference(session)
-    assert ok(demo_client.get(ME, headers=staff_headers(demo_client)))["demo_mode"] is True
 
 
 # --- badges and work queues: what this person can act on now -------------------------------------------------------------

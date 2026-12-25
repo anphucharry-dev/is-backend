@@ -9,6 +9,7 @@ import { API, apiAs, audit, complaintAbout, EMAIL, finish, launch, must, ownBuye
 const [part = 'decide', w = '1440'] = process.argv.slice(2)
 const catalog = JSON.parse(readFileSync(new URL('../../docs/demo-data/demo_catalog.json', import.meta.url), 'utf8'))
 const moderator = await apiAs('staff', EMAIL.moderator)
+const HERE = '.admin-main h1'  // after a decision the page changes: the focus must not fall to the start of the document
 const people = []
 const browser = await launch()
 
@@ -34,7 +35,7 @@ async function register(tag) {
 }
 
 /** Open the dialog; one try finds no server; the text is still there; a double press then sends exactly one request. */
-async function confirm(u, label, path, typed) {
+async function confirm(u, label, path, typed, message, focus) {
   const kept = () => u.p.evaluate(() => [...document.querySelectorAll('main textarea, dialog[open] textarea, dialog[open] .user-text')].map((e) => e.value ?? e.innerText).join(' | '))
   for (const f of await audit(u.p, 'dialog[open]')) u.fail(`dialog "${label}": ${f}`)
   await u.unreachable(() => u.click(label, 'dialog[open]'))
@@ -45,6 +46,8 @@ async function confirm(u, label, path, typed) {
   const sent = await u.twice(label, 'dialog[open]')
   u.check(sent.length === 1 && sent[0] === `POST ${path}`, `"${label}" pressed twice sends one request (${sent.join(', ')})`)
   u.check((await u.p.$('dialog[open]')) === null, `"${label}": the dialog is gone`)
+  await u.said(message)
+  await u.focusAt(focus, `"${label}"`)
 }
 
 async function decide(width) {
@@ -77,7 +80,7 @@ async function decide(width) {
   u.check(await u.p.$eval('dialog[open] button[type=submit]', (b) => b.disabled), 'a paper is not refused without a reason')
   await u.fill('Lý do', why, 'dialog[open]')
   await u.shot('paper-dialog')
-  await confirm(u, 'Đánh dấu không hợp lệ', `/staff/documents/${paper.document_id}/check`, why)
+  await confirm(u, 'Đánh dấu không hợp lệ', `/staff/documents/${paper.document_id}/check`, why, 'Đã ghi: giấy tờ không hợp lệ.', `#paper-${paper.document_id}`)
   const after = (await refuse.detail()).documents.find((d) => d.document_id === paper.document_id)
   u.check(after.check_status === 'INVALID' && after.check_reason === why, 'the paper is refused with that reason')
   u.check((await u.text()).includes(why), 'the page shows the reason')
@@ -87,6 +90,8 @@ async function decide(width) {
   await u.click('Yêu cầu bổ sung', 'main form')
   await u.shot('application-more-dialog')
   await u.twice('Yêu cầu bổ sung', 'dialog[open]')
+  await u.said('Đã gửi yêu cầu bổ sung cho người bán.')
+  await u.focusAt(HERE, '"Yêu cầu bổ sung"')
   u.check((await refuse.detail()).status === 'NEED_MORE' && (await u.at()).startsWith('/admin/ho-so-nguoi-ban'), 'the application went back to the shop')
 
   // An application is approved.
@@ -99,7 +104,7 @@ async function decide(width) {
   await u.click('Duyệt hồ sơ', 'main form')
   u.check((await u.text('dialog[open]')).includes(approve.category), 'the dialog names the category')
   await u.shot('application-dialog')
-  await confirm(u, 'Duyệt hồ sơ', `/staff/seller-applications/${approve.id}/decision`, 'Hồ sơ đủ, chào mừng cửa hàng')
+  await confirm(u, 'Duyệt hồ sơ', `/staff/seller-applications/${approve.id}/decision`, 'Hồ sơ đủ, chào mừng cửa hàng', 'Đã duyệt hồ sơ.', HERE)
   const done = await approve.detail()
   u.check(done.status === 'APPROVED' && done.scopes.every((s) => s.scope_status === 'GRANTED') && done.decisions.length === 1, 'approved once, category granted')
   u.check((await u.at()) === '/admin/ho-so-nguoi-ban', `back at the list (${await u.at()})`)
@@ -112,7 +117,7 @@ async function decide(width) {
   await u.shot('version-ready')
   await u.click('Từ chối sản phẩm', 'main form')
   await u.shot('version-dialog')
-  await confirm(u, 'Từ chối sản phẩm', `/staff/product-versions/${version}/decision`, 'Ảnh nhãn không khớp với khai báo')
+  await confirm(u, 'Từ chối sản phẩm', `/staff/product-versions/${version}/decision`, 'Ảnh nhãn không khớp với khai báo', 'Đã từ chối sản phẩm.', HERE)
   u.check((await state()) === 'REJECTED', 'the version is refused')
   // The next version is approved, so that the shop can be used again by the next run.
   const next = (await must(seller('POST', `/sellers/me/products/${product.product_id}/versions`), 'next version')).version_id
@@ -122,19 +127,24 @@ async function decide(width) {
   await u.fill('reason', 'Đã đối chiếu nhãn', 'main')
   await u.click('Duyệt sản phẩm', 'main form')
   const sent = await u.twice('Duyệt sản phẩm', 'dialog[open]')
+  await u.said('Đã duyệt sản phẩm.')
+  await u.focusAt(HERE, '"Duyệt sản phẩm"')
   u.check(sent.length === 1 && (await must(moderator('GET', `/staff/product-versions/${next}`), 'version')).review_status === 'APPROVED', 'the next version is approved with one request')
 
   // A complaint is concluded.
   await u.open(`/admin/khieu-nai/${cid}`)
   const claimed = await u.twice('Nhận xử lý', 'main')
   u.check(claimed.length === 1, `"Nhận xử lý" pressed twice sends one request (${claimed.join(', ')})`)
+  await u.said('Bạn đã nhận vụ này.')
+  await u.focusAt('#case-act', '"Nhận xử lý"')
+  u.check(await u.p.$$eval('main .decide label', (x) => x.some((e) => e.innerText.trim() === 'Chuyển cấp cho quản trị viên')), 'the choice says to whom the case goes: "Chuyển cấp cho quản trị viên"')
   for (const f of await audit(u.p)) u.fail(`complaint: ${f}`)
   await u.choose('Khiếu nại đúng', 'main .decide')
   await u.fill('case-text', 'Đã xem ảnh, hàng hỏng do đóng gói', 'main')
   await u.shot('complaint-ready')
   await u.click('Kết luận khiếu nại đúng', 'main form')
   await u.shot('complaint-dialog')
-  await confirm(u, 'Kết luận khiếu nại đúng', `/staff/complaints/${cid}/resolve`, 'Đã xem ảnh, hàng hỏng do đóng gói')
+  await confirm(u, 'Kết luận khiếu nại đúng', `/staff/complaints/${cid}/resolve`, 'Đã xem ảnh, hàng hỏng do đóng gói', 'Đã kết luận: khiếu nại đúng.', '#case-act')
   const c = await must(moderator('GET', `/staff/complaints/${cid}`), 'complaint')
   u.check(c.status === 'RESOLVED' && c.verification === 'CONFIRMED', 'the complaint is concluded')
   u.check((await u.text()).includes('Đã xem ảnh, hàng hỏng do đóng gói'), 'the page shows the conclusion')
@@ -142,11 +152,26 @@ async function decide(width) {
 }
 
 async function session() {
+  // The way back to the staff area stands in the header of the shop, for staff only.
+  const link = (x) => x.p.$$eval('header a[href="/admin"]', (l) => l.map((e) => e.innerText.trim()).join())
+  const shop = catalog.sellers.find((s) => s.key === 'coba').email
+  for (const [name, email] of [['guest'], ['buyer', (await ownBuyer('session')).email], ['seller', shop]]) {
+    const x = await person(browser, name, 1440); people.push(x)
+    if (email) await x.login(name, email)
+    await x.open('/')
+    x.check((await link(x)) === '', `no "Khu quản trị" in the header (${await link(x)})`)
+    await x.close()
+  }
   const u = await person(browser, 'moderator', 1440); people.push(u)
   await u.login()
+  await u.open('/')
+  u.check((await link(u)) === 'Khu quản trị', `"Khu quản trị" in the header of the shop (${await link(u)})`)
+  await u.click('Khu quản trị', 'header')
+  u.check((await u.at()) === '/admin', `and it leads there (${await u.at()})`)
   await u.open('/admin/phien-ban-san-pham')
   await u.click('Đăng xuất', 'main')
   u.check((await u.at()) === '/dang-nhap', `signed out: the login page (${await u.at()})`)
+  u.check((await link(u)) === '', 'and "Khu quản trị" is gone from the header')
   await u.signIn('staff', EMAIL.support)
   u.check((await u.at()) === '/admin', `the next person starts at Tổng quan (${await u.at()})`)
   u.check(!(await u.text('body')).includes('Bạn không có quyền xem trang này'), 'and sees no refusal')

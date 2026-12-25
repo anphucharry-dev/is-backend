@@ -11,14 +11,17 @@ import { Pager } from '../components/Pager'
 import { ReasonField } from '../components/ReasonField'
 import { RefundCard } from '../components/RefundCard'
 import { Empty, QueryState } from '../components/States'
-import { NEW_MEASURE } from '../lib/adminMenu'
+import { MeasureStatus } from '../components/StatusMark'
+import { casePath, NEW_MEASURE } from '../lib/adminMenu'
 import { CASE_REASONS, REFUND_REASONS } from '../lib/commonReasons'
-import { ACTION_BUTTON, ACTION_EFFECT, ACTION_LABEL, ACTION_TEXT, canClaim, eventLabel, proposeClosed, staffActions, type StaffAction } from '../lib/complaintView'
+import { ACTION_BUTTON, ACTION_DONE, ACTION_EFFECT, ACTION_LABEL, ACTION_TEXT, canClaim, ESCALATE_HINT, eventLabel, proposeClosed, staffActions, type StaffAction } from '../lib/complaintView'
 import { day, vnd, when } from '../lib/format'
 import { PAGE_SIZE, pageOf, useAddress, useBackTo, useHere } from '../lib/useAddress'
+import { focusResult } from '../lib/focusResult'
+import { what } from '../lib/measureView'
 import { LIMITS, tooShort } from '../lib/limits'
 import { withoutCommon } from '../lib/reasons'
-import { complaintStatus, evidenceByStaff, issueType, paymentMethod, refundStatus, shopOrderStatus, verification } from '../lib/labels'
+import { complaintStatus, evidenceByStaff, issueType, paymentMethod, refundState, shopOrderStatus, verification } from '../lib/labels'
 
 const STATUSES = ['OPEN', 'NEED_EVIDENCE', 'AWAITING_SELLER', 'ESCALATED', 'RESOLVED', 'CLOSED']
 const SHOW = ['TODO', 'ALL', ...STATUSES]
@@ -64,9 +67,9 @@ export function StaffComplaints() {
             <tbody>
               {rows.map((c) => (
                 <tr key={c.complaint_id}>
-                  <td data-label="Khiếu nại"><span><Link to={`/admin/khieu-nai/${c.complaint_id}`} state={here}>{issueType(c.issue_type)}</Link><span className="muted block">{c.tracking_code}</span></span></td>
+                  <td data-label="Khiếu nại"><span><Link to={`/admin/khieu-nai/${c.complaint_id}`} state={here}>{issueType(c.issue_type)}</Link><span className="block">{c.product_names.join(', ')}</span><span className="muted block">{c.tracking_code}</span></span></td>
                   <td data-label="Cửa hàng"><span>{c.shop_name}<span className="muted block">{c.seller_answered ? 'Đã trả lời' : 'Chưa trả lời'}</span></span></td>
-                  <td data-label="Trạng thái"><span>{complaintStatus(c.status)}{c.status === 'RESOLVED' && <span className="muted block">{verification(c.verification)}</span>}{c.refund_status && <span className="muted block">Hoàn tiền: {refundStatus(c.refund_status).toLowerCase()}</span>}</span></td>
+                  <td data-label="Trạng thái"><span>{complaintStatus(c.status)}{c.status === 'RESOLVED' && <span className="muted block">{verification(c.verification)}</span>}{c.refund_status && <span className="muted block">Hoàn tiền: {refundState(c.refund_status).toLowerCase()}</span>}</span></td>
                   <td data-label="Phụ trách"><span>{name(c.assigned_to, c.assigned_name)}{c.assigned_active === false && <span className="muted block">đã ngừng hoạt động</span>}</span></td>
                   <td data-label="Gửi lúc">{when(c.submitted_at)}</td>
                 </tr>
@@ -84,14 +87,14 @@ function Act({ c }: { c: StaffComplaintOut }) {
   const [action, setAction] = useState<StaffAction | null>(null)
   const [text, setText] = useState('')
   const [asking, setAsking] = useState(false)
-  const claim = useCaseAction('Bạn đã nhận vụ này.')
-  const send = useCaseAction('Đã ghi nhận.', () => { setAction(null); setText(''); setAsking(false) })
+  const claim = useCaseAction('Bạn đã nhận vụ này.', () => focusResult('#case-act'))
+  const send = useCaseAction(() => (action ? ACTION_DONE[action] : ''), () => { setAction(null); setText(''); setAsking(false); focusResult('#case-act') })
   const { open, why } = staffActions(c)
   const chosen = action && open.includes(action) ? action : null
   const final = chosen && ACTION_EFFECT[chosen]
   const verdict = chosen === 'resolve-yes' || chosen === 'resolve-no'
   const limit = verdict ? LIMITS.resolution : LIMITS.staff_reason
-  const stop = !chosen ? 'Chọn một thao tác.' : tooShort(text, limit, 'Nội dung')
+  const stop = !chosen ? 'Chọn một thao tác.' : tooShort(text, limit, ACTION_TEXT[chosen].replace(/ \(.*$/, ''))
   const base = `/staff/complaints/${c.complaint_id}`
   const choose = (a: StaffAction) => {
     if (action) setText(withoutCommon(text, CASE_REASONS[action]))
@@ -105,7 +108,7 @@ function Act({ c }: { c: StaffComplaintOut }) {
   }
   return (
     <section className="panel form" aria-label="Xử lý khiếu nại">
-      <h2>Xử lý</h2>
+      <h2 id="case-act">Xử lý</h2>
       {why && <p className="flag flag-warn" id="act-why">{why}</p>}
       {canClaim(c) && (
         <button type="button" className="btn btn-primary" disabled={claim.isPending} onClick={() => claim.mutate({ path: `${base}/claim` })}>{c.assigned_to === null ? 'Nhận xử lý' : 'Nhận thay vụ này'}</button>
@@ -118,6 +121,7 @@ function Act({ c }: { c: StaffComplaintOut }) {
             ))}
           </div>
           {chosen && <ReasonField id="case-text" label={`${ACTION_TEXT[chosen]} (bắt buộc)`} value={text} onChange={setText} limit={limit} common={CASE_REASONS[chosen]} rows={4} />}
+          {chosen === 'escalate' && <p className="muted">{ESCALATE_HINT}</p>}
           {chosen === 'resolve-yes' && <p className="muted">Kết luận không tự hoàn tiền. Đề xuất hoàn tiền ở mục "Hoàn tiền" bên dưới, trước hoặc sau khi kết luận.</p>}
           <WhyClosed id="case-stop" reason={stop} />
           <button type="submit" className="btn btn-primary" disabled={send.isPending || !!stop} aria-describedby="case-stop">{send.isPending ? 'Đang gửi…' : chosen ? ACTION_BUTTON[chosen] : 'Thực hiện'}</button>
@@ -136,13 +140,13 @@ function Act({ c }: { c: StaffComplaintOut }) {
 function Refunds({ c }: { c: StaffComplaintOut }) {
   const [amount, setAmount] = useState('')
   const [reason, setReason] = useState('')
-  const send = useCaseAction('Đã đề xuất khoản hoàn.', () => { setAmount(''); setReason('') })
+  const send = useCaseAction('Đã đề xuất khoản hoàn.', () => { setAmount(''); setReason(''); focusResult('#case-refunds') })
   const closed = proposeClosed(c)
   const n = Number(amount)
   const stop = !amount ? 'Nhập số tiền hoàn.' : n < 1 ? 'Số tiền phải lớn hơn 0.' : n > c.refund_available ? `Chỉ còn hoàn được tối đa ${vnd(c.refund_available)}.` : tooShort(reason, LIMITS.refund_reason, 'Lý do hoàn tiền')
   return (
     <section className="panel" aria-label="Hoàn tiền">
-      <h2>Hoàn tiền</h2>
+      <h2 id="case-refunds">Hoàn tiền</h2>
       <dl className="facts">
         <dt>Đã thu của đơn này</dt><dd>{vnd(c.collected)}</dd>
         <dt>Còn hoàn được</dt><dd><b>{vnd(c.refund_available)}</b></dd>
@@ -170,19 +174,32 @@ function Refunds({ c }: { c: StaffComplaintOut }) {
   )
 }
 
-/** After a confirmed complaint: the way to hide the product or lock the batch (UC16). */
-function NextMeasure({ id }: { id: number }) {
+/** What already runs against the product, and after a confirmed complaint the way to hide it or lock the batch (UC16). */
+function NextMeasure({ c }: { c: StaffComplaintOut }) {
   const { state } = useLocation()
-  const may = (useStaffMe().data?.permissions ?? []).includes('MEASURE_PROPOSE')
+  const permissions = useStaffMe().data?.permissions ?? []
+  const live = c.live_measures
+  // Hiding is the widest measure there is; next to a locked batch another one can still be needed.
+  const wanted = c.status === 'RESOLVED' && c.verification === 'CONFIRMED' && !(c.product_id !== null && live.some((m) => m.action === 'HIDE_PRODUCT'))
+  if (!wanted && live.length === 0) return null
   return (
     <section className="panel form" aria-label="Biện pháp với sản phẩm">
       <h2>Biện pháp với sản phẩm</h2>
-      {may ? (
+      {live.length > 0 && (
+        <ul className="plain">
+          {live.map((m) => {
+            const to = casePath({ kind: 'measure', id: m.measure_id }, permissions)
+            const name = `${what(m)}: ${m.product_name}`
+            return <li key={m.measure_id}>{to ? <Link to={to}>{name}</Link> : <b>{name}</b>} <MeasureStatus status={m.status} /></li>
+          })}
+        </ul>
+      )}
+      {wanted && (permissions.includes('MEASURE_PROPOSE') ? (
         <>
-          <p>Nếu người mua khác cũng có thể gặp lỗi này, hãy khóa lô hàng hoặc ẩn sản phẩm.</p>
-          <div className="row-actions"><Link className="btn btn-primary" to={`${NEW_MEASURE}?khieu-nai=${id}`} state={state}>Đề xuất biện pháp</Link></div>
+          {live.length === 0 && <p>Nếu người mua khác cũng có thể gặp lỗi này, hãy khóa lô hàng hoặc ẩn sản phẩm.</p>}
+          <div className="row-actions"><Link className={`btn ${live.length ? 'btn-ghost' : 'btn-primary'}`} to={`${NEW_MEASURE}?khieu-nai=${c.complaint_id}`} state={state}>{live.length ? 'Đề xuất biện pháp khác' : 'Đề xuất biện pháp'}</Link></div>
         </>
-      ) : <p>Nhân viên hỗ trợ sẽ quyết định biện pháp.</p>}
+      ) : <p>Muốn ẩn sản phẩm hoặc khóa lô, hãy báo nhân viên hỗ trợ kèm mã khiếu nại này.</p>)}
     </section>
   )
 }
@@ -207,7 +224,7 @@ export function StaffComplaintDetail() {
             <h2>Người mua trình bày</h2>
             <p className="muted">{issueType(c.issue_type)} · {about ? about.product_name : 'cả đơn'} · {when(c.submitted_at)}</p>
             <p className="user-text">{c.description}</p>
-            <EvidenceList files={c.evidence.filter((f) => f.submitted_by === 'BUYER')} token={staffToken} by={evidenceByStaff} />
+            <EvidenceList files={c.evidence.filter((f) => f.submitted_by === 'BUYER')} token={staffToken} by={evidenceByStaff} numbered />
           </section>
           <section className="panel" aria-label="Cửa hàng trả lời">
             <h2>Cửa hàng trả lời</h2>
@@ -215,13 +232,13 @@ export function StaffComplaintDetail() {
               <>
                 {c.seller_agrees !== null && <p><b>{c.seller_agrees ? 'Đồng ý với khiếu nại' : 'Không đồng ý với khiếu nại'}</b></p>}
                 <p className="user-text">{c.seller_explanation}</p>
-                <EvidenceList files={c.evidence.filter((f) => f.submitted_by === 'SELLER')} token={staffToken} by={evidenceByStaff} />
+                <EvidenceList files={c.evidence.filter((f) => f.submitted_by === 'SELLER')} token={staffToken} by={evidenceByStaff} numbered />
               </>
             )}
           </section>
           {c.resolution && <section className="panel"><h2>Kết quả</h2><p><b>{c.status === 'RESOLVED' ? verification(c.verification) : 'Đã đóng'}</b>{c.resolved_at && <span className="muted"> · {when(c.resolved_at)}</span>}</p><p className="user-text">{c.resolution}</p></section>}
           <Act c={c} />
-          {c.status === 'RESOLVED' && c.verification === 'CONFIRMED' && <NextMeasure id={c.complaint_id} />}
+          <NextMeasure c={c} />
           <Refunds c={c} />
         </div>
         <div>

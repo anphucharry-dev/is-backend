@@ -176,3 +176,7 @@ All decided on 2026-12-15, see business-rules.md "Decisions 2026-12-15 (M5b)".
 101. **Open, small: free text in the audit log is not cleaned.** Private values are hidden by the name of their key. If somebody types a phone number into a reason, it is shown to holders of `AUDIT_VIEW` as typed.
 
 102. **Open, small: a paid order can go on unpaid.** If staff mark a payment as failed that had counted as paid, only PLACED shop orders are cancelled; accepted or shipped ones go on. The page says so before the click.
+
+103. **Open, small: a confirmed complaint does not reach Support by itself.** Only a holder of `MEASURE_PROPOSE` (Support) can propose hiding a product or locking a batch. When a Moderator concludes that a complaint is right, no list or number tells Support that a measure may be needed; the page asks the Moderator to pass on the complaint code. A list "confirmed, no measure yet" would close this.
+
+104. **Open, small: "Chuyển cấp" on a complaint reaches nobody.** The action only sets the status ESCALATED; only the assignee can still act, and an Administrator opens the case only when it has a refund. The page therefore asks the person to tell the administrator themselves. Existing behaviour, not changed.

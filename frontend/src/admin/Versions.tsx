@@ -8,13 +8,14 @@ import { useAuth } from '../auth/AuthContext'
 import { DecisionForm, type Decision } from './DecisionForm'
 import { DocCheck } from './DocCheck'
 import { DocumentNeeds } from './DocumentNeeds'
-import { approveBlocked, labelReading } from '../lib/reviewView'
+import { approveBlocked, labelReading, paperId } from '../lib/reviewView'
 import { Fact, FieldIssues, IssueSummary, NoteEditor } from '../components/FieldIssues'
 import { Pager } from '../components/Pager'
 import { Empty, QueryState } from '../components/States'
 import { useToast } from '../components/Toast'
 import { fieldAnchor, notesToSend } from '../lib/fieldIssues'
 import { VERSION_REASONS } from '../lib/commonReasons'
+import { focusResult } from '../lib/focusResult'
 import { vnd, when } from '../lib/format'
 import { IssueContext } from '../lib/issueContext'
 import { avoidState, checkStatus, decisionType, imageFace, reviewStatus } from '../lib/labels'
@@ -22,6 +23,7 @@ import { PAGE_SIZE, pageOf, useAddress, useBackTo, useHere } from '../lib/useAdd
 
 const STATUSES = ['PENDING', 'NEED_MORE', 'APPROVED', 'REJECTED']
 const LABELS = { APPROVE: 'Duyệt sản phẩm', REQUEST_MORE: 'Yêu cầu bổ sung', REJECT: 'Từ chối sản phẩm' }
+const DONE = { APPROVE: 'Đã duyệt sản phẩm.', REQUEST_MORE: 'Đã gửi yêu cầu bổ sung cho người bán.', REJECT: 'Đã từ chối sản phẩm.' }
 const EFFECTS = {
   APPROVE: 'Bản này được dùng để bán. Người mua thấy sản phẩm khi còn lô hàng bán được.',
   REQUEST_MORE: 'Người bán đọc được ghi chú này ở kênh người bán và có thể sửa rồi nộp lại.',
@@ -106,8 +108,9 @@ export function VersionDetail() {
     mutationFn: (reason: string) => call(`/staff/product-versions/${id}/decision`, { method: 'POST', json: { decision, reason, field_notes: written } }),
     onSuccess: () => {
       queries.invalidateQueries({ queryKey: ['staff'] })
-      toast('Đã ghi quyết định.')
+      toast(DONE[decision!])
       navigate(back)
+      focusResult('.admin-main h1')
     },
     onError: (e) => {
       // The seller withdrew it, or somebody else decided: show how the version stands now.
@@ -129,7 +132,7 @@ export function VersionDetail() {
   ])]
   const notesProblem = decision === 'APPROVE' && written.length > 0 ? `Bạn đã viết ${written.length} ghi chú ở từng ô. Ghi chú chỉ gửi được khi chọn Yêu cầu bổ sung hoặc Từ chối; bỏ ghi chú nếu muốn duyệt.` : null
   return (
-    <IssueContext.Provider value={{ issues: v.field_issues, notes: v.last_review?.notes ?? [], ...(pending ? { drafts, onDraft } : {}) }}>
+    <IssueContext.Provider value={{ issues: v.field_issues, notes: v.last_review?.notes ?? [], review: true, ...(pending ? { drafts, onDraft } : {}) }}>
     <div className="wrap">
       <QueryState q={detail} />
       <p><Link to={back}>← Danh sách phiên bản</Link></p>
@@ -209,7 +212,7 @@ export function VersionDetail() {
                 <b>{name}</b>
                 {v.documents.filter((d) => d.doc_type_id === typeId).map((d) => (
               <div key={d.document_id}>
-                {d.issuer} · {checkStatus(d.check_status)}{d.verify_source ? ` (${d.verify_source})` : ''}{' '}
+                <span id={paperId(d.document_id)}>{d.issuer} · {checkStatus(d.check_status)}{d.verify_source ? ` (${d.verify_source})` : ''}</span>{' '}
                 <button type="button" className="linklike" onClick={() => openFile(`/documents/${d.document_id}/file`, staffToken).catch(() => toast('Không mở được tệp.', 'error'))}>Mở tệp</button>
                 {d.check_reason && <span className="err">Lý do: {d.check_reason}</span>}
                 {d.check_status === 'UNCHECKED' && <DocCheck documentId={d.document_id} typeName={d.type_name} />}

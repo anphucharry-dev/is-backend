@@ -1,7 +1,7 @@
 /** The words around refunds and around payments that need a check. No React here. */
 import type { PaymentBoardItem, RefundBoardItem } from '../api/types'
 import { vnd } from './format'
-import { pick, refundStatus } from './labels'
+import { pick, refundState } from './labels'
 
 export const REFUND_TABS = [['can-quyet-dinh', 'todo', 'Cần quyết định'], ['dang-chuyen', 'moving', 'Đang chuyển'], ['xong', 'done', 'Xong'], ['loi', 'failed', 'Lỗi']] as const
 /** The tab that holds a refund with this status. */
@@ -51,7 +51,7 @@ export function causeText(p: Item, cause: Item['causes'][number]): string {
 export const mayPayTwice = (p: Item): boolean => p.txn_type === 'REFUND' && (p.refund_status !== 'APPROVED' || p.other_payouts > 0)
 export const PAY_TWICE = 'Kiểm tra kỹ để không chuyển tiền hai lần.'
 
-const unchanged = (p: Item) => `Chỉ ghi kết quả của giao dịch này. Khoản hoàn giữ nguyên: ${refundStatus(p.refund_status ?? '').toLowerCase()}.`
+const unchanged = (p: Item) => `Chỉ ghi kết quả của giao dịch này. Khoản hoàn giữ nguyên: ${refundState(p.refund_status ?? '').toLowerCase()}.`
 
 export function confirmEffect(p: Item): string {
   const { outcome, orders_kept: kept, orders_cancelled: cancelled, refunds_opened: refunds } = p.if_confirmed

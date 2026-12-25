@@ -36,6 +36,17 @@ await alone('matrix', async () => {
     for (const f of await audit(a.p)) a.fail(`roles: ${f}`)
     await a.shot('roles')
 
+    // The server fails for a moment: one press on "Thử lại" brings the whole page back.
+    const reads = ['/staff/roles', '/staff/permissions', '/staff/accounts']
+    await a.failing(reads, async () => {
+      await a.p.reload({ waitUntil: 'networkidle0' })
+      await a.p.waitForFunction(() => [...document.querySelectorAll('main button')].some((b) => b.innerText.trim() === 'Thử lại'), { timeout: 15000 }).catch(() => a.fail('no "Thử lại" when the page cannot be read'))
+      await a.idle()
+    })
+    await a.click('Thử lại', 'main')
+    a.check((await a.text()).includes('Quyền đang có') && !(await a.text()).includes('Thử lại'), 'one press on "Thử lại" brings Phân quyền back')
+    await a.pick('Vai trò', 'Kiểm duyệt viên')
+
     // Give one permission.
     await a.click('Cấp quyền: Xem nhật ký', 'main')
     let dialog = await a.text('dialog[open]')
@@ -46,6 +57,8 @@ await alone('matrix', async () => {
     await a.shot('roles-grant-dialog')
     const sent = await a.twice('Cấp quyền', 'dialog[open]')
     a.check(sent.length === 1, `"Cấp quyền" pressed twice sends one request (${sent.join(', ')})`)
+    await a.said('Đã cấp quyền.')
+    await a.focusAt('.admin-main h1', '"Cấp quyền"')
     a.check((await moderator('GET', '/staff/audit-log')).status === 200, 'the token of before already reads the log')
     await m.p.reload({ waitUntil: 'networkidle0' })
     m.check((await menu()).some((x) => x.startsWith('Nhật ký')), 'the menu of the Moderator shows it without signing in again')
@@ -53,6 +66,7 @@ await alone('matrix', async () => {
     // Lower the limit; an empty amount is an error, and somebody else's change is told without losing what was typed.
     await a.click('Đổi hạn mức', 'main')
     await a.choose('Tối đa', 'dialog[open]')
+    await a.buttonsInSight('Đổi hạn mức')
     await a.fill('Số tiền tối đa', ' ', 'dialog[open]')
     await a.fill('Lý do', WHY, 'dialog[open]')
     a.check(await a.p.$eval('dialog[open] button[type=submit]', (b) => b.disabled), 'an empty amount is an error, not "không giới hạn"')
@@ -68,6 +82,8 @@ await alone('matrix', async () => {
     await a.shot('roles-stale')
     await a.click('Đổi hạn mức', 'dialog[open]')
     a.check((await a.p.$('dialog[open]')) === null && (await grant('REFUND_APPROVE')).max_amount === LOWER, 'the second press applies the new limit')
+    await a.said('Đã đổi hạn mức.')
+    await a.focusAt('.admin-main h1', '"Đổi hạn mức"')
     await m.open('/admin/hoan-tien')
     const card = await m.text(await m.card(`đơn #${refund.shop_order_id}`))
     m.check(card.includes('Chuyển quản trị viên') && !card.includes('Duyệt hoàn tiền'), 'the same refund is now above the limit of the signed-in Moderator')
@@ -82,6 +98,8 @@ await alone('matrix', async () => {
     await a.click('Thu hồi quyền: Xem nhật ký', 'main')
     await a.fill('Lý do', 'Trả lại như cũ', 'dialog[open]')
     await a.click('Thu hồi quyền', 'dialog[open]')
+    await a.said('Đã thu hồi quyền.')
+    await a.focusAt('.admin-main h1', '"Thu hồi quyền"')
     a.check((await matrix()) === before, 'the matrix is exactly as before')
     m.check((await moderator('GET', '/staff/audit-log')).status === 403, 'the Moderator is refused again at once')
 

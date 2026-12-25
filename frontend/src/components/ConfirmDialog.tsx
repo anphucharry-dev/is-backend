@@ -39,9 +39,11 @@ export function ConfirmDialog({ title, action, danger, pending, stop, error, onC
   }
   return (
     <dialog ref={ref} className="dialog" aria-labelledby="confirm-title" onClose={closed} onCancel={(e) => { e.preventDefault(); if (!pending && !sent.current) onClose() }}>
-      <form className="form" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); confirm() }}>
-        <h2 id="confirm-title">{title}</h2>
-        {children}
+      <form className="dialog-form" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); confirm() }}>
+        <div className="form dialog-body">
+          <h2 id="confirm-title">{title}</h2>
+          {children}
+        </div>
         {error && <p className="flag flag-bad" role="alert">{error}</p>}
         <WhyClosed id="confirm-stop" reason={stop} />
         <div className="dialog-actions dialog-end">
