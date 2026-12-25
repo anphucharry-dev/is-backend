@@ -96,5 +96,36 @@ somebody who goes only by what the screen says.
 | A10 | Complaints, refunds, log | No product name in the lists; codes instead of words in the log; "đang xử lý lại" on a refund that waits for staff | Medium |
 | A11 | All staff pages | The keyboard focus was lost after an action; buttons of long dialogs were cut off on a phone | Medium |
 
-**Left open:** `docs/open-issues.md` 100 to 104. The header above the staff area is the shop's own and still offers "Đăng nhập" and the cart.
+**Left open:** `docs/open-issues.md` 101 and 102. Issues 100, 103 and 104 and the header were settled in the last round (below).
 **Not tried:** a screen reader; a real refund or payment partner (both are simulated).
+
+## Last round on the staff area, 2026-12-25 (open issues 100, 103, 104, header)
+
+Rules: `docs/business-rules.md`, "Decisions 2026-12-25". All numbers below belong to the code that was committed.
+
+| What | Result |
+|---|---|
+| Whole backend suite | 1,834 passed, 0 failed, 0 skipped (77 files, four parallel parts, each with its own database) |
+| Frontend | type check, lint and build clean; 136 tests passed |
+| Races between the cancel job, reconciling and the gateway's answer | 10 tests, 20 rounds, all passed. With the job's second look at the payment removed (in memory only), 4 of the 10 fail, so they do catch that fault |
+| Browser, 1440 and 390 px (overview also 1024, header at 12 widths from 320) | 1,072 checks passed, 0 failed |
+| Header of guest, buyer and seller against the version before | 48 pairs of pictures at 390, 550, 850 and 1440 px, identical |
+
+**Faults found in this round and fixed**
+
+| Id | Where | What was wrong | Severity |
+|---|---|---|---|
+| B01 | Header | A long staff name made the page scroll sideways at some widths; the scripts had missed it, a check was added | Medium |
+| B02 | "Không cần biện pháp" | The empty answer of the server was labelled as JSON | Low |
+| B03 | Start page data | `oldest_ids` of the new card followed the number of the complaint, not the time of the conclusion | Low |
+| B04 | New measure | The way back from the new list led to the complaint list | Low |
+| B05 | Đối soát | One announcement did not say that another payment being checked holds the order | Low |
+| B06 | Header | Strip on two lines at 490 to 560 px, a stray line on the phone, the search box too short | Low |
+
+**A test that depended on the hour.** The first full run had one failure, `test_simulate_sales.py::test_a_month_of_sales_...`. The version committed before failed in the same way at the same moment:
+the simulated history changes with the hour and weekday it ends on, and around 20:00 that day it held no cancelled order, which the test asks for. The test now
+ends its history at a fixed time; nothing it checks was removed. The suite was then run again as a whole.
+
+**Not checked:** on the page, the Đối soát texts that appear only after 30 minutes (the browser stack cannot move its clock; the rule behind them is covered by backend tests);
+other browsers than Chrome; a real phone; a screen reader; a real payment partner. **Still open:** issues 101 and 102.
+Pictures: all `screens/admin-*.png` retaken; new are `admin-waiting-*` and `admin-dialog-no-measure-*`.

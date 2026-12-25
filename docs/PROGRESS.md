@@ -72,3 +72,9 @@
 - Sửa lỗi: đơn không còn được tạo khi cửa hàng bị đình chỉ hoặc sản phẩm bị ẩn đúng lúc khách đặt hàng.
 - `scripts/reset_demo.py` tạo thêm tài khoản quản trị viên và hỗ trợ. Không đổi schema, trạng thái hay quyền.
 - Hợp đồng ở `docs/qa/ADMIN_PLAN.md`, kết quả kiểm tra ở `docs/qa/QA_REPORT.md`.
+
+### Vòng cuối (2026-12-25)
+- Đơn đang chờ đối soát không bị tự hủy; hạn 30 phút tính theo lúc cổng trả lời (#100).
+- Nhân viên hỗ trợ có thẻ việc và danh sách "Khiếu nại đúng, chưa có biện pháp", kèm "Không cần biện pháp" (#103). Nút "Chuyển cấp" đã ẩn, API vẫn giữ (#104).
+- Khi chỉ có nhân viên đăng nhập, đầu trang hiện tên và "Đăng xuất", không có địa chỉ và giỏ hàng.
+- 1.834 test máy chủ và 136 test giao diện đều đạt. Không đổi schema.
