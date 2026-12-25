@@ -1,7 +1,7 @@
 /** What each side may do next with a complaint, and the words for it. No React here. */
 import type { StaffComplaintOut } from '../api/types'
 
-export type StaffAction = 'request-evidence' | 'ask-seller' | 'escalate' | 'resume' | 'resolve-yes' | 'resolve-no' | 'close'
+export type StaffAction = 'request-evidence' | 'ask-seller' | 'resume' | 'resolve-yes' | 'resolve-no' | 'close'
 
 export const ACTION_LABEL: Record<StaffAction, string> = {
   'resolve-yes': 'Khiếu nại đúng',
@@ -9,8 +9,22 @@ export const ACTION_LABEL: Record<StaffAction, string> = {
   'request-evidence': 'Yêu cầu người mua bổ sung bằng chứng',
   'ask-seller': 'Hỏi cửa hàng',
   resume: 'Tiếp tục xử lý, không chờ nữa',
-  escalate: 'Chuyển cấp',
   close: 'Đóng, không kết luận',
+}
+/** The button names what it does. */
+export const ACTION_BUTTON: Record<StaffAction, string> = {
+  ...ACTION_LABEL, 'resolve-yes': 'Kết luận khiếu nại đúng', 'resolve-no': 'Kết luận khiếu nại không đúng', close: 'Đóng khiếu nại',
+}
+/** What the short message says afterwards. */
+export const ACTION_DONE: Record<StaffAction, string> = {
+  'resolve-yes': 'Đã kết luận: khiếu nại đúng.', 'resolve-no': 'Đã kết luận: khiếu nại không đúng.', 'request-evidence': 'Đã gửi yêu cầu bổ sung cho người mua.',
+  'ask-seller': 'Đã gửi câu hỏi cho cửa hàng.', resume: 'Khiếu nại đã được đưa lại vào xử lý.', close: 'Đã đóng khiếu nại.',
+}
+/** What follows a final decision; it is confirmed in a dialog. The other actions can be followed by another one. */
+export const ACTION_EFFECT: Partial<Record<StaffAction, string>> = {
+  'resolve-yes': 'Người mua và cửa hàng đều xem được kết luận này. Kết luận không sửa lại được và không tự hoàn tiền.',
+  'resolve-no': 'Người mua và cửa hàng đều xem được kết luận này. Kết luận không sửa lại được.',
+  close: 'Khiếu nại được đóng mà không có kết luận đúng hay sai. Không mở lại được.',
 }
 /** Who reads the text that goes with the action. */
 export const ACTION_TEXT: Record<StaffAction, string> = {
@@ -19,7 +33,6 @@ export const ACTION_TEXT: Record<StaffAction, string> = {
   'request-evidence': 'Nội dung gửi người mua',
   'ask-seller': 'Nội dung gửi cửa hàng',
   resume: 'Lý do (chỉ nhân viên thấy)',
-  escalate: 'Lý do (chỉ nhân viên thấy)',
   close: 'Lý do đóng (người mua và cửa hàng đều đọc được)',
 }
 
@@ -29,7 +42,9 @@ type Case = Pick<StaffComplaintOut, 'status' | 'assigned_to' | 'assigned_name' |
 export const canClaim = (c: Pick<Case, 'status' | 'assigned_to' | 'assigned_active' | 'viewer'>) =>
   c.viewer.can_handle && !['RESOLVED', 'CLOSED'].includes(c.status) && (c.assigned_to === null || (c.assigned_active === false && c.assigned_to !== c.viewer.staff_id))
 
-/** The actions that are open now, and in words why the others are not. */
+/** The actions that are open now, and in words why the others are not. "Chuyển cấp" is not offered (owner's decision): only a
+ *  refund above the limit goes to the administrator, by itself, and a measure has a step of its own. A case that is ESCALATED
+ *  from before can still be finished. */
 export function staffActions(c: Case): { open: StaffAction[]; why: string | null } {
   if (!c.viewer.can_handle) return { open: [], why: 'Bạn xem vụ này để quyết định khoản hoàn tiền; kết luận khiếu nại do kiểm duyệt viên phụ trách.' }
   if (['RESOLVED', 'CLOSED'].includes(c.status)) return { open: [], why: 'Khiếu nại đã kết thúc nên không còn thao tác nào.' }
@@ -41,7 +56,7 @@ export function staffActions(c: Case): { open: StaffAction[]; why: string | null
   if (c.status === 'ESCALATED') return { open: ['resolve-yes', 'resolve-no', 'close'], why: null }
   const answered = c.seller_explanation !== null
   return {
-    open: ['resolve-yes', 'resolve-no', 'request-evidence', ...(answered ? [] : ['ask-seller' as const]), 'escalate', 'close'],
+    open: ['resolve-yes', 'resolve-no', 'request-evidence', ...(answered ? [] : ['ask-seller' as const]), 'close'],
     why: answered ? 'Không hỏi lại cửa hàng được: cửa hàng đã trả lời, mỗi khiếu nại chỉ trả lời một lần.' : null,
   }
 }
@@ -63,7 +78,7 @@ export function refundStep(r: Refund, v: StaffComplaintOut['viewer']): { can: ('
   if (r.status === 'APPROVED') return none('Đã duyệt, chờ cổng thanh toán báo kết quả chuyển tiền.')
   if (!['UNDER_REVIEW', 'ESCALATED', 'FAILED'].includes(r.status)) return none(null)
   if (!v.can_decide_refund) return none('Bạn không có quyền duyệt hoàn tiền.')
-  if (r.status === 'ESCALATED') return v.refund_limit === null ? { can: ['approve', 'reject'], escalates: false, why: null } : none('Vượt hạn mức, chờ quản trị viên quyết định.')
+  if (r.status === 'ESCALATED') return v.refund_limit === null ? { can: ['approve', 'reject'], escalates: false, why: null } : none('Đang chờ quản trị viên quyết định.')
   if (r.status === 'FAILED') return above ? none('Vượt hạn mức của bạn, chờ quản trị viên chuyển lại.') : { can: ['retry'], escalates: false, why: null }
   return { can: ['approve', 'reject'], escalates: above, why: null }
 }
@@ -98,7 +113,7 @@ const EVENTS: Record<string, string> = {
   'COMPLAINT SUBMIT': 'Gửi khiếu nại', 'COMPLAINT EVIDENCE_ADD': 'Bổ sung bằng chứng', 'COMPLAINT WITHDRAW': 'Rút khiếu nại',
   'COMPLAINT EXPLAIN': 'Cửa hàng trả lời', 'COMPLAINT CLAIM': 'Nhận xử lý', 'COMPLAINT TAKE_OVER': 'Nhận thay', 'COMPLAINT REQUEST_EVIDENCE': 'Yêu cầu bổ sung bằng chứng',
   'COMPLAINT ASK_SELLER': 'Hỏi cửa hàng', 'COMPLAINT ESCALATE': 'Chuyển cấp', 'COMPLAINT RESUME': 'Tiếp tục xử lý',
-  'COMPLAINT RESOLVE': 'Kết luận', 'COMPLAINT CLOSE': 'Đóng khiếu nại', 'REFUND OPEN': 'Đề xuất hoàn tiền', 'REFUND APPROVE': 'Duyệt hoàn tiền',
+  'COMPLAINT RESOLVE': 'Kết luận', 'COMPLAINT CLOSE': 'Đóng khiếu nại', 'COMPLAINT NO_MEASURE': 'Không cần biện pháp', 'REFUND OPEN': 'Đề xuất hoàn tiền', 'REFUND APPROVE': 'Duyệt hoàn tiền',
   'REFUND ESCALATE': 'Chuyển quản trị viên quyết định', 'REFUND REJECT': 'Từ chối hoàn tiền', 'REFUND RETRY': 'Chuyển tiền lại',
   'REFUND COMPLETE': 'Đã hoàn tiền', 'REFUND FAIL': 'Chuyển tiền không thành công',
 }

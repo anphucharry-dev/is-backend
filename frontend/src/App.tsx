@@ -1,8 +1,16 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireBuyer, RequireSeller, RequireStaff } from './auth/Guards'
-import { AdminHome, AdminLayout } from './admin/AdminLayout'
+import { AdminHome, AdminLayout, AdminNotFound, AdminPage } from './admin/AdminLayout'
 import { ApplicationDetail, Applications } from './admin/Applications'
+import { Audit } from './admin/Audit'
 import { StaffComplaintDetail, StaffComplaints } from './admin/Complaints'
+import { Criteria } from './admin/Criteria'
+import { MeasureDetail } from './admin/MeasureDetail'
+import { Measures } from './admin/Measures'
+import { Money } from './admin/Money'
+import { NewMeasure } from './admin/NewMeasure'
+import { Permissions } from './admin/Permissions'
+import { SellerRights, Sellers } from './admin/Sellers'
 import { VersionDetail, Versions } from './admin/Versions'
 import { Layout } from './components/Layout'
 import { Addresses } from './pages/Addresses'
@@ -77,12 +85,32 @@ export function App() {
         <Route path="admin" element={<RequireStaff />}>
           <Route element={<AdminLayout />}>
             <Route index element={<AdminHome />} />
-            <Route path="ho-so-nguoi-ban" element={<Applications />} />
-            <Route path="ho-so-nguoi-ban/:id" element={<ApplicationDetail />} />
-            <Route path="phien-ban-san-pham" element={<Versions />} />
-            <Route path="phien-ban-san-pham/:id" element={<VersionDetail />} />
-            <Route path="khieu-nai" element={<StaffComplaints />} />
-            <Route path="khieu-nai/:id" element={<StaffComplaintDetail />} />
+            <Route element={<AdminPage path="/admin/ho-so-nguoi-ban" />}>
+              <Route path="ho-so-nguoi-ban" element={<Applications />} />
+              <Route path="ho-so-nguoi-ban/:id" element={<ApplicationDetail />} />
+            </Route>
+            <Route element={<AdminPage path="/admin/phien-ban-san-pham" />}>
+              <Route path="phien-ban-san-pham" element={<Versions />} />
+              <Route path="phien-ban-san-pham/:id" element={<VersionDetail />} />
+            </Route>
+            <Route element={<AdminPage path="/admin/khieu-nai" />}>
+              <Route path="khieu-nai" element={<StaffComplaints />} />
+              <Route path="khieu-nai/:id" element={<StaffComplaintDetail />} />
+            </Route>
+            <Route element={<AdminPage path="/admin/san-pham-vi-pham" />}>
+              <Route path="san-pham-vi-pham" element={<Measures />} />
+              <Route path="san-pham-vi-pham/moi" element={<NewMeasure />} />
+              <Route path="san-pham-vi-pham/:id" element={<MeasureDetail />} />
+            </Route>
+            <Route element={<AdminPage path="/admin/hoan-tien" />}><Route path="hoan-tien" element={<Money />} /></Route>
+            <Route element={<AdminPage path="/admin/phan-quyen" />}><Route path="phan-quyen" element={<Permissions />} /></Route>
+            <Route element={<AdminPage path="/admin/tieu-chi" />}><Route path="tieu-chi" element={<Criteria />} /></Route>
+            <Route element={<AdminPage path="/admin/nhat-ky" />}><Route path="nhat-ky" element={<Audit />} /></Route>
+            <Route element={<AdminPage path="/admin/nguoi-ban" />}>
+              <Route path="nguoi-ban" element={<Sellers />} />
+              <Route path="nguoi-ban/:id" element={<SellerRights />} />
+            </Route>
+            <Route path="*" element={<AdminNotFound />} />
           </Route>
         </Route>
         <Route path="*" element={<NotFound />} />

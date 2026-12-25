@@ -279,12 +279,17 @@ def retry(session: Session, staff_id: int, refund_id: int) -> schemas.StaffRefun
 
 # --- the gateway answers a payout ---------------------------------------------------------------------------
 
+def payout_moves(refund_status: str) -> bool:
+    """Whether the result of a payout still changes the refund: only while it is waiting for the money."""
+    return refund_status == R.APPROVED.value
+
+
 def settle_payout(session: Session, txn: PaymentTxn, refund: Refund, success: bool, buyer_id: int) -> None:
     """SUCCESS completes the refund, FAILED fails it (§8). Used by the callback and by staff reconciliation."""
     txn.result_status = ResultStatus.SUCCESS.value if success else ResultStatus.FAILED.value
     session.flush()
     record(session, Actor.system(), "PAYMENT_TXN", txn.txn_id, "SUCCESS" if success else "FAILED")
-    if refund.status == R.APPROVED.value:
+    if payout_moves(refund.status):
         refund.status = R.COMPLETED.value if success else R.FAILED.value
         session.flush()
         record(session, Actor.system(), "REFUND", refund.refund_id, "COMPLETE" if success else "FAIL")
@@ -304,17 +309,17 @@ def handle_payout_callback(session: Session, found: PaymentTxn, data) -> Payment
     now = clock.now()
     if txn.gateway_ref is not None:
         if txn.gateway_ref != data.gateway_ref:
-            lifecycle.needs_check(session, txn, "a second, different answer for the same request")
+            lifecycle.needs_check(session, txn, lifecycle.SECOND_ANSWER)
         return orders.payment_out(txn)
     if session.scalars(select(PaymentTxn.txn_id).where(PaymentTxn.gateway_ref == data.gateway_ref)).first() is not None:
-        lifecycle.needs_check(session, txn, "gateway_ref already used by another transaction")
+        lifecycle.needs_check(session, txn, lifecycle.REFERENCE_REUSED)
         return orders.payment_out(txn)
     txn.gateway_ref, txn.confirmed_at = data.gateway_ref, now
     if txn.result_status != ResultStatus.PENDING.value:
-        lifecycle.needs_check(session, txn, "an answer for a payout that was not waiting for one")
+        lifecycle.needs_check(session, txn, lifecycle.UNEXPECTED_ANSWER)
         return orders.payment_out(txn)
     if data.amount != int(txn.amount):
-        lifecycle.needs_check(session, txn, f"amount {data.amount} differs from {int(txn.amount)}")
+        lifecycle.needs_check(session, txn, lifecycle.amount_differs(data.amount, int(txn.amount)))
         return orders.payment_out(txn)
     settle_payout(session, txn, refund, data.result == ResultStatus.SUCCESS.value, order.buyer_id)
     return orders.payment_out(txn)

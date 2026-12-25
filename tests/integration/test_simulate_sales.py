@@ -2,7 +2,7 @@
 
 import json
 import shutil
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from sqlalchemy import text
@@ -34,6 +34,10 @@ def small_catalog(tmp_path):
 
 
 def test_a_month_of_sales_is_consistent_and_the_report_shows_it(demo_client, session, small_catalog, monkeypatch):
+    # The same seed draws another history at another hour or weekday; now and then one without a cancelled order, which the
+    # numbers below ask for. So this history always ends on the same Thursday morning.
+    ends = datetime(2026, 12, 24, 9, 0, tzinfo=clock.vn_tz())
+    monkeypatch.setattr(clock, "now_vn", lambda: ends)
     _load_seed()
     real = clock.now_vn
     done = sim.build(PW, EMAILS, new=True, data_dir=small_catalog, per_day=1.5, out=lambda line: None)

@@ -4,12 +4,13 @@ Lock order: MEASURE row, then the PRODUCT or BATCH row it changes. Applying or l
 PRODUCT.staff_hidden / BATCH.is_locked in the same transaction. Locking a batch does not touch reservations
 that already exist (#73): orders placed before the lock can still be fulfilled."""
 
-from sqlalchemy import func, select
+from sqlalchemy import BigInteger, and_, cast, exists, func, select
 from sqlalchemy.orm import Session
 
 from app.core import clock
 from app.core.errors import Conflict, Forbidden, NotFound
 from app.models import (
+    AuditLog,
     Batch,
     Complaint,
     Measure,
@@ -39,7 +40,7 @@ IN_FLIGHT = {ShopOrderStatus.PLACED.value, ShopOrderStatus.ACCEPTED.value, ShopO
              ShopOrderStatus.SHIPPING.value}
 
 
-def _not_found() -> NotFound:
+def not_found() -> NotFound:
     return NotFound("MEASURE_NOT_FOUND", "Không tìm thấy biện pháp.")
 
 
@@ -65,7 +66,7 @@ def _lock(session: Session, measure_id: int) -> Measure:
     m = session.scalars(select(Measure).where(Measure.measure_id == measure_id).with_for_update()
                         .execution_options(populate_existing=True)).first()
     if m is None:
-        raise _not_found()
+        raise not_found()
     return m
 
 
@@ -75,7 +76,7 @@ def _lock_target(session: Session, m: Measure) -> Product | Batch:
     return session.scalars(stmt.with_for_update().execution_options(populate_existing=True)).first()
 
 
-def _product_of(session: Session, m: Measure) -> Product:
+def product_of(session: Session, m: Measure) -> Product:
     return session.get(Product, m.product_id if m.product_id is not None else session.get(Batch, m.batch_id).product_id)
 
 
@@ -91,7 +92,7 @@ def list_all(session: Session, status: str | None) -> list[schemas.MeasureOut]:
 def get(session: Session, measure_id: int) -> schemas.MeasureOut:
     m = session.get(Measure, measure_id)
     if m is None:
-        raise _not_found()
+        raise not_found()
     return out(m)
 
 
@@ -124,7 +125,7 @@ def _affected(session: Session, m: Measure) -> list[schemas.AffectedOrderOut]:
 def affected_orders(session: Session, measure_id: int) -> list[schemas.AffectedOrderOut]:
     m = session.get(Measure, measure_id)
     if m is None:
-        raise _not_found()
+        raise not_found()
     return _affected(session, m)
 
 
@@ -153,12 +154,34 @@ def propose(session: Session, staff_id: int, body: schemas.ProposeIn) -> schemas
     return out(m)
 
 
+def is_confirmed(c: Complaint) -> bool:
+    return c.status == ComplaintStatus.RESOLVED.value and c.verification == Verification.CONFIRMED.value
+
+
+def waiting_complaints():
+    """Complaints found right for which nobody has proposed a measure or written down that none is needed, as a WHERE clause.
+    The second answer lives in AUDIT_LOG only."""
+    settled = select(cast(AuditLog.entity_id, BigInteger)).where(AuditLog.entity_name == "COMPLAINT", AuditLog.action == "NO_MEASURE")
+    return and_(Complaint.status == ComplaintStatus.RESOLVED.value, Complaint.verification == Verification.CONFIRMED.value,
+                ~exists().where(Measure.complaint_id == Complaint.complaint_id), Complaint.complaint_id.not_in(settled))
+
+
+def no_measure(session: Session, staff_id: int, complaint_id: int, reason: str) -> None:
+    """A confirmed complaint needs no measure. The complaint does not change, and a measure can still be proposed later."""
+    if session.scalar(select(Complaint).where(Complaint.complaint_id == complaint_id).with_for_update()) is None:
+        raise NotFound("COMPLAINT_NOT_FOUND", "Không tìm thấy khiếu nại.")
+    if session.scalar(select(Complaint.complaint_id).where(Complaint.complaint_id == complaint_id, waiting_complaints())) is None:
+        raise Conflict("COMPLAINT_NOT_WAITING", "Khiếu nại này không còn chờ biện pháp: đã có đề xuất, đã ghi là không cần, "
+                       "hoặc chưa được kết luận là đúng.")
+    record(session, Actor.staff(staff_id), "COMPLAINT", complaint_id, "NO_MEASURE", reason=reason)
+
+
 def _backed_by_confirmed_complaint(session: Session, m: Measure) -> bool:
     """#70: the complaint is RESOLVED as CONFIRMED and the batch is of a product in that complaint's shop order."""
     if m.action != MeasureAction.LOCK_BATCH.value or m.complaint_id is None:
         return False
     c = session.get(Complaint, m.complaint_id)
-    if c.status != ComplaintStatus.RESOLVED.value or c.verification != Verification.CONFIRMED.value:
+    if not is_confirmed(c):
         return False
     in_order = select(ProductVersion.product_id).join(OrderLine, OrderLine.version_id == ProductVersion.version_id) \
         .where(OrderLine.shop_order_id == c.shop_order_id)
@@ -166,7 +189,7 @@ def _backed_by_confirmed_complaint(session: Session, m: Measure) -> bool:
 
 
 def _notify_parties(session: Session, m: Measure, event: str) -> None:
-    notify("SELLER", _product_of(session, m).seller_id, event, {"measure_id": m.measure_id, "action": m.action})
+    notify("SELLER", product_of(session, m).seller_id, event, {"measure_id": m.measure_id, "action": m.action})
     for a in _affected(session, m):
         notify("BUYER", a.buyer_id, event, {"measure_id": m.measure_id, "shop_order_id": a.shop_order_id})
 

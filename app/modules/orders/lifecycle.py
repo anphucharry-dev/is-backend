@@ -1,9 +1,10 @@
 """Shop order state changes shared by payments (M5a), the jobs and M5b. Callers hold the locks in the
 fixed order ORDERS → PAYMENT_TXN → SHOP_ORDER (Decisions 2026-12-15 M5a)."""
 
+import re
 from datetime import datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.models import AuditLog, Order, OrderLine, PaymentTxn, Refund, Shipment, ShopOrder, StockReservation
@@ -49,16 +50,42 @@ CLOSED = {ShopOrderStatus.CANCELLED.value, ShopOrderStatus.REJECTED.value}
 
 
 def included_in_charge(session: Session, txn: PaymentTxn, shop_orders: list[ShopOrder]) -> list[ShopOrder]:
-    """Shop orders the CHARGE paid for: all but those already CANCELLED or REJECTED when it was requested.
+    """Shop orders the CHARGE paid for: all but those already CANCELLED or REJECTED when it was requested."""
+    covered = covered_by_charges(session, {txn.txn_id: [so.shop_order_id for so in shop_orders]})[txn.txn_id]
+    return [so for so in shop_orders if so.shop_order_id in covered]
+
+
+def covered_by_charges(session: Session, charges: dict[int, list[int]]) -> dict[int, set[int]]:
+    """txn_id → which of the given shop orders of its order it paid for, for many charges at once.
     DATETIME has one-second precision, so the order of events is read from AUDIT_LOG.log_id."""
-    created = session.scalar(select(AuditLog.log_id).where(
-        AuditLog.entity_name == "PAYMENT_TXN", AuditLog.entity_id == str(txn.txn_id), AuditLog.action == "CREATE"))
-    closed_before = set()
-    if created is not None:
-        closed_before = {int(e) for e in session.scalars(select(AuditLog.entity_id).where(
-            AuditLog.entity_name == "SHOP_ORDER", AuditLog.action.in_(("CANCEL", "REJECT")), AuditLog.log_id < created,
-            AuditLog.entity_id.in_([str(so.shop_order_id) for so in shop_orders])))}
-    return [so for so in shop_orders if so.shop_order_id not in closed_before]
+    first = lambda entity, ids, *actions: {int(e): n for e, n in session.execute(  # noqa: E731
+        select(AuditLog.entity_id, func.min(AuditLog.log_id)).where(
+            AuditLog.entity_name == entity, AuditLog.entity_id.in_([str(i) for i in ids]), AuditLog.action.in_(actions))
+        .group_by(AuditLog.entity_id))}
+    created = first("PAYMENT_TXN", charges, "CREATE")
+    closed = first("SHOP_ORDER", {i for ids in charges.values() for i in ids}, "CANCEL", "REJECT")
+    return {txn_id: {i for i in ids if txn_id not in created or i not in closed or closed[i] > created[txn_id]}
+            for txn_id, ids in charges.items()}
+
+
+# Why a gateway answer needs a check. The sentences stand in the audit log, so they are never reworded.
+SECOND_ANSWER = "a second, different answer for the same request"
+REFERENCE_REUSED = "gateway_ref already used by another transaction"
+ALREADY_PAID = "the order is already paid"
+UNEXPECTED_ANSWER = "an answer for a payout that was not waiting for one"
+_CAUSES = {SECOND_ANSWER: "SECOND_ANSWER", REFERENCE_REUSED: "REFERENCE_REUSED", ALREADY_PAID: "ALREADY_PAID",
+           UNEXPECTED_ANSWER: "UNEXPECTED_ANSWER"}
+
+
+def amount_differs(reported: int, expected: int) -> str:
+    return f"amount {reported} differs from {expected}"
+
+
+def check_cause(why: str | None) -> tuple[str, int | None]:
+    """The code of a NEEDS_CHECK reason, and the amount the gateway reported when that is what differs."""
+    if differs := re.fullmatch(r"amount (\d+) differs from \d+", why or ""):
+        return "AMOUNT_DIFFERS", int(differs[1])
+    return _CAUSES.get(why, "OTHER"), None
 
 
 def needs_check(session: Session, txn: PaymentTxn, why: str) -> None:

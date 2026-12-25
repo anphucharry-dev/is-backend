@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.modules.orders.schemas import PaymentOut
+from app.shared.types import ApiDateTime
 
 __all__ = ["CallbackIn", "DemoResultIn", "PaymentOut", "ReconcileIn", "StaffPaymentOut"]
 
@@ -34,3 +35,42 @@ class StaffPaymentOut(PaymentOut):
     order_id: int
     refund_id: int | None
     gateway_ref: str | None
+
+
+class IfConfirmedOut(BaseModel):
+    outcome: Literal["ORDER_PAID", "LATE", "ALREADY_CLOSED", "MIXED", "BLOCKED_ALREADY_PAID", "REFUND_COMPLETED", "REFUND_UNCHANGED"]
+    orders_kept: int = 0
+    orders_cancelled: int = 0
+    refunds_opened: int = 0
+
+
+class IfFailedOut(BaseModel):
+    outcome: Literal["CAN_PAY_AGAIN", "UNPAID_WILL_CANCEL", "NOTHING_LEFT", "OTHER_CHARGE_OPEN", "STAYS_PAID", "BECOMES_UNPAID", "REFUND_FAILED", "REFUND_UNCHANGED"]
+
+
+class PaymentBoardItem(BaseModel):
+    txn_id: int
+    txn_type: Literal["CHARGE", "REFUND"]
+    order_id: int
+    refund_id: int | None
+    refund_status: str | None
+    shop_names: list[str] = Field(description="Các cửa hàng mà giao dịch này trả tiền hoặc hoàn tiền")
+    amount: int
+    reported_amount: int | None = Field(description="Số tiền cổng trả lời, khi khác số tiền của giao dịch")
+    request_ref: str = Field(description="Mã yêu cầu của sàn gửi cho cổng thanh toán")
+    gateway_ref: str | None = Field(description="Mã của cổng thanh toán, khi cổng đã trả lời")
+    causes: list[Literal["AMOUNT_DIFFERS", "SECOND_ANSWER", "REFERENCE_REUSED", "ALREADY_PAID", "UNEXPECTED_ANSWER", "OTHER"]] = Field(
+        description="Mọi lý do phải đối soát kể từ lần chốt gần nhất")
+    requested_at: ApiDateTime
+    confirmed_at: ApiDateTime | None
+    is_simulated: bool
+    if_confirmed: IfConfirmedOut
+    if_failed: IfFailedOut
+    other_payouts: int = Field(description="Số lần chuyển tiền khác của cùng khoản hoàn; 0 với giao dịch thanh toán")
+
+
+class PaymentBoard(BaseModel):
+    items: list[PaymentBoardItem]
+    total: int
+    page: int
+    page_size: int

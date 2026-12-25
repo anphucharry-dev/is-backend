@@ -1,8 +1,10 @@
 """UC12 (cart, per-shop delivery quotes) and UC05 (place an order).
 
-Order confirmation is one transaction (ERD §8; Decisions 2026-12-15 M4): lock the buyer's CART_ITEM
-rows FOR UPDATE, then the BATCH rows by batch_id, re-check purchasability, prices, quotes and stock,
-then write ORDER, SHOP_ORDER, ORDER_LINE and STOCK_RESERVATION and empty the cart."""
+Order confirmation is one transaction (ERD §8; Decisions 2026-12-15 M4). Lock order: the buyer's CART_ITEM rows, the
+PRODUCT rows shared, the quotes, the BATCH rows, the SELLER rows shared (each by id). A suspension or a hide (UC16, UC18)
+that commits first refuses the order; one that comes second waits for it. SELLER is last because every other writer reaches
+it last too (foreign key of its audit row). Then purchasability, prices, quotes and stock are checked on the locked rows,
+ORDER, SHOP_ORDER, ORDER_LINE and STOCK_RESERVATION are written and the cart is emptied."""
 
 import hashlib
 import uuid
@@ -84,6 +86,20 @@ def _by_shop(session: Session, items: list[CartItem]) -> dict[int, list[tuple[Ca
         product = session.get(Product, item.product_id)
         shops[product.seller_id].append((item, product))
     return dict(sorted(shops.items()))
+
+
+def _hold(session: Session, column, ids: list[int]) -> None:
+    """Shared locks by id, rows read again after the wait: checkouts run side by side, whoever changes the row waits."""
+    session.scalars(select(column.class_).where(column.in_(ids)).order_by(column).with_for_update(read=True)
+                    .execution_options(populate_existing=True)).all()
+
+
+def _refuse_unavailable(session: Session, shops: dict[int, list[tuple[CartItem, Product]]], today) -> None:
+    unavailable = [{"product_id": p.product_id} for lines in shops.values() for _, p in lines
+                   if rules.purchase_blocks(session, p, today)]
+    if unavailable:
+        raise Conflict("CART_HAS_UNAVAILABLE_ITEMS", "Có sản phẩm trong giỏ không còn mua được, vui lòng sửa giỏ hàng.",
+                       details=unavailable)
 
 
 def _signature(lines: list[tuple[CartItem, Product]]) -> str:
@@ -302,13 +318,11 @@ def place_order(session: Session, buyer_id: int, data: schemas.OrderIn) -> tuple
     address = _own_address(session, buyer_id, data.address_id)
     today = clock.today()
 
+    product_ids = [i.product_id for i in items]
+    _hold(session, Product.product_id, product_ids)  # 2nd lock: products
     shops = _by_shop(session, items)
     kinds = shop_kinds(shops, data.fulfillment_type, data.shops)
-    unavailable = [{"product_id": p.product_id} for lines in shops.values() for _, p in lines
-                   if rules.purchase_blocks(session, p, today)]
-    if unavailable:
-        raise Conflict("CART_HAS_UNAVAILABLE_ITEMS", "Có sản phẩm trong giỏ không còn mua được, vui lòng sửa giỏ hàng.",
-                       details=unavailable)
+    _refuse_unavailable(session, shops, today)
     repriced = [{"product_id": p.product_id, "price_at_add": int(i.price_at_add), "current_price": int(p.current_price)}
                 for lines in shops.values() for i, p in lines if i.price_at_add != p.current_price]
     if repriced:
@@ -321,9 +335,9 @@ def place_order(session: Session, buyer_id: int, data: schemas.OrderIn) -> tuple
     if missing:
         raise Conflict("QUOTE_REQUIRED", "Cần lấy lại phí giao hàng cho giỏ hàng và địa chỉ này.", details=missing)
 
-    product_ids = [i.product_id for i in items]
-    batches = rules.lock_batches(session, list(session.scalars(  # 2nd lock: batches by batch_id, read again after the lock
+    batches = rules.lock_batches(session, list(session.scalars(  # 4th lock, after the quotes: batches by batch_id, read again after the lock
         select(Batch.batch_id).where(Batch.product_id.in_(product_ids)))))
+    _hold(session, Seller.seller_id, list(shops))  # last lock: the shops
     reserved = rules.reserved_quantities(session, [b.batch_id for b in batches])
     plans, short = {}, []
     for item in items:
@@ -337,6 +351,7 @@ def place_order(session: Session, buyer_id: int, data: schemas.OrderIn) -> tuple
             plans[item.product_id] = plan
     if short:
         raise Conflict("INSUFFICIENT_STOCK", "Không đủ hàng cho số lượng yêu cầu.", details=short)
+    _refuse_unavailable(session, shops, today)  # again: a shop may have been suspended while the locks were awaited
 
     now = clock.now()
     order = Order(buyer_id=buyer_id, request_key=data.request_key, ship_name=address.recipient_name, ship_phone=address.phone,

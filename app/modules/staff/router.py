@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.db import get_session
@@ -9,7 +9,7 @@ from app.modules.auth.deps import current_staff
 from app.modules.sellers import schemas
 from app.modules.staff import service
 from app.shared.audit import Actor
-from app.shared.permissions import staff_roles_and_permissions
+from app.shared.permissions import permission_limit, staff_roles_and_permissions
 
 router = APIRouter(prefix="/staff", tags=["staff (UC01 moderator)"])
 
@@ -20,12 +20,15 @@ class StaffMeOut(BaseModel):
     email: str
     roles: list[str]
     permissions: list[str]
+    refund_limit: int | None = Field(description="Hạn mức duyệt hoàn tiền; null = không giới hạn, hoặc không có REFUND_APPROVE (xem permissions)")
 
 
 @router.get("/me", response_model=StaffMeOut, responses=error_responses(*AUTH_STAFF))
 def me(staff: Staff = Depends(current_staff), session: Session = Depends(get_session, scope="function")):
     roles, perms = staff_roles_and_permissions(session, staff.staff_id)
-    return StaffMeOut(staff_id=staff.staff_id, full_name=staff.full_name, email=staff.email, roles=roles, permissions=perms)
+    limit = permission_limit(session, staff.staff_id, "REFUND_APPROVE") if "REFUND_APPROVE" in perms else None
+    return StaffMeOut(staff_id=staff.staff_id, full_name=staff.full_name, email=staff.email, roles=roles, permissions=perms,
+                      refund_limit=None if limit is None else int(limit))
 
 
 @router.get("/seller-applications", response_model=list[service.QueueItem],

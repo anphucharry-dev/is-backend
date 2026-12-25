@@ -8,7 +8,8 @@ filters (a missing declaration never passes) and applies only with confirm_impac
 
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core import clock
@@ -38,6 +39,21 @@ def _same(stored: datetime, expected: datetime | None) -> bool:
     return expected is not None and stored == clock.to_db(expected)
 
 
+def _type_taken() -> Conflict:
+    return Conflict("DOCUMENT_TYPE_NAME_TAKEN", "Tên loại giấy tờ đã tồn tại.")
+
+
+def _item_taken() -> Conflict:
+    return Conflict("AVOID_ITEM_NAME_TAKEN", "Tên nguyên liệu đã tồn tại.")
+
+
+def _flush_name(session: Session, taken) -> None:
+    try:
+        session.flush()
+    except IntegrityError as exc:  # a colleague saved the same name at this very moment
+        raise taken() from exc
+
+
 # --- document types ---------------------------------------------------------------------------------------------
 
 def _type_out(t: DocumentType) -> schemas.DocumentTypeOut:
@@ -51,13 +67,13 @@ def _type_snapshot(t: DocumentType) -> dict:
 
 def _check_requirement(applies_to: str, requirement: str) -> None:
     if applies_to == AppliesTo.PRODUCT.value and requirement != "NONE":
-        raise Invalid("DOCUMENT_TYPE_REQUIREMENT_INVALID", "Loại giấy tờ của sản phẩm phải có seller_requirement = NONE.")
+        raise Invalid("DOCUMENT_TYPE_REQUIREMENT_INVALID", "Giấy tờ của sản phẩm được yêu cầu theo từng nhóm hàng, không theo loại hình người bán.")
 
 
 def _name_free(session: Session, name: str, except_id: int | None = None) -> None:
     other = session.scalars(select(DocumentType).where(DocumentType.type_name == name)).first()
     if other is not None and other.doc_type_id != except_id:
-        raise Conflict("DOCUMENT_TYPE_NAME_TAKEN", "Tên loại giấy tờ đã tồn tại.")
+        raise _type_taken()
 
 
 def document_types(session: Session) -> list[schemas.DocumentTypeOut]:
@@ -70,7 +86,7 @@ def create_document_type(session: Session, staff_id: int, data: schemas.Document
     t = DocumentType(type_name=data.type_name, applies_to=data.applies_to, seller_requirement=data.seller_requirement,
                      has_expiry=data.has_expiry, updated_at=clock.now())
     session.add(t)
-    session.flush()
+    _flush_name(session, _type_taken)
     record(session, Actor.staff(staff_id), "DOCUMENT_TYPE", t.doc_type_id, "CREATE", new=_type_snapshot(t), reason=data.reason)
     return _type_out(t)
 
@@ -86,7 +102,7 @@ def edit_document_type(session: Session, staff_id: int, doc_type_id: int, data: 
     _name_free(session, data.type_name, except_id=t.doc_type_id)
     old = _type_snapshot(t)
     t.type_name, t.seller_requirement, t.has_expiry, t.updated_at = data.type_name, data.seller_requirement, data.has_expiry, next_version(t.updated_at)
-    session.flush()
+    _flush_name(session, _type_taken)
     record(session, Actor.staff(staff_id), "DOCUMENT_TYPE", t.doc_type_id, "EDIT", old=old, new=_type_snapshot(t), reason=data.reason)
     return _type_out(t)
 
@@ -138,7 +154,10 @@ def set_required(session: Session, staff_id: int, category_id: int, doc_type_id:
             raise _stale()
         r = RequiredDocument(category_id=category_id, doc_type_id=doc_type_id, is_mandatory=data.is_mandatory, updated_at=now)
         session.add(r)
-        session.flush()
+        try:
+            session.flush()
+        except IntegrityError as exc:  # a colleague added the same paper at this very moment
+            raise _stale() from exc
         record(session, Actor.staff(staff_id), "REQUIRED_DOCUMENT", entity, "SET", new={"is_mandatory": data.is_mandatory}, reason=data.reason)
     else:
         if not _same(r.updated_at, data.expected_updated_at):
@@ -180,7 +199,7 @@ def _snapshot(i: AvoidItem) -> dict:
 def _name_free_item(session: Session, name: str, except_id: int | None = None) -> None:
     other = session.scalars(select(AvoidItem).where(AvoidItem.item_name == name)).first()
     if other is not None and other.avoid_item_id != except_id:
-        raise Conflict("AVOID_ITEM_NAME_TAKEN", "Tên nguyên liệu đã tồn tại.")
+        raise _item_taken()
 
 
 def avoid_items(session: Session) -> list[schemas.AvoidItemAdminOut]:
@@ -203,13 +222,26 @@ def _declared(session: Session, item_id: int | None, statuses: list[str]) -> set
         VersionAvoidStatus.avoid_item_id == item_id, VersionAvoidStatus.status.in_(statuses))))
 
 
+def _vegan_without(session: Session, item_id: int | None) -> set[int]:
+    """Versions that pass every other animal item of the Vegan filter (catalog.search); the rest are out of it already."""
+    others = set(session.scalars(select(AvoidItem.avoid_item_id).where(AvoidItem.is_animal_product.is_(True), AvoidItem.is_active.is_(True)))) - {item_id}
+    stmt = select(ProductVersion.version_id).where(ProductVersion.diet_type == DietType.VEGAN.value)
+    if others:
+        passed = select(VersionAvoidStatus.version_id).where(
+            VersionAvoidStatus.avoid_item_id.in_(others), VersionAvoidStatus.status.in_([AvoidStatus.ABSENT.value, AvoidStatus.MAY_CONTAIN.value])) \
+            .group_by(VersionAvoidStatus.version_id).having(func.count() == len(others))
+        stmt = stmt.where(ProductVersion.version_id.in_(passed))
+    return set(session.scalars(stmt))
+
+
 def _impact(session: Session, item_id: int | None, *, vegan_rule_on: bool, avoid_filter_on: bool) -> dict:
     approved = _approved_visible(session)
     leaving: set[int] = set()
     missing: set[int] = set()
     if vegan_rule_on:
         ok = _declared(session, item_id, [AvoidStatus.ABSENT.value, AvoidStatus.MAY_CONTAIN.value])
-        leaving = {p for p, v, diet in approved if diet == DietType.VEGAN.value and v not in ok}
+        in_filter = _vegan_without(session, item_id)
+        leaving = {p for p, v, _ in approved if v in in_filter and v not in ok}
     if avoid_filter_on:
         every = _declared(session, item_id, [s.value for s in AvoidStatus])
         missing = {p for p, v, _ in approved if v not in every}
@@ -219,7 +251,7 @@ def _impact(session: Session, item_id: int | None, *, vegan_rule_on: bool, avoid
 
 def _confirm_or_raise(impact: dict, confirmed: bool) -> None:
     if impact["affected_products"] and not confirmed:
-        raise Conflict("IMPACT_CONFIRM_REQUIRED", "Thay đổi này làm một số sản phẩm đã duyệt rời khỏi bộ lọc; gửi lại với confirm_impact=true để áp dụng.", impact)
+        raise Conflict("IMPACT_CONFIRM_REQUIRED", "Thay đổi này làm một số sản phẩm đã duyệt rời khỏi bộ lọc; hãy xem số sản phẩm rồi xác nhận để áp dụng.", impact)
 
 
 def create_avoid_item(session: Session, staff_id: int, data: schemas.AvoidItemCreate) -> schemas.AvoidItemAdminOut:
@@ -227,7 +259,7 @@ def create_avoid_item(session: Session, staff_id: int, data: schemas.AvoidItemCr
     _confirm_or_raise(_impact(session, None, vegan_rule_on=data.is_animal_product, avoid_filter_on=True), data.confirm_impact)
     i = AvoidItem(item_name=data.item_name, is_animal_product=data.is_animal_product, is_mandatory=data.is_mandatory, is_active=True)
     session.add(i)
-    session.flush()
+    _flush_name(session, _item_taken)
     record(session, Actor.staff(staff_id), "AVOID_ITEM", i.avoid_item_id, "CREATE", new=_snapshot(i), reason=data.reason)
     return _item_out(i)
 
@@ -246,6 +278,6 @@ def edit_avoid_item(session: Session, staff_id: int, item_id: int, data: schemas
     if vegan_on or filter_on:
         _confirm_or_raise(_impact(session, i.avoid_item_id, vegan_rule_on=vegan_on, avoid_filter_on=filter_on), data.confirm_impact)
     i.item_name, i.is_animal_product, i.is_mandatory, i.is_active = (new[k] for k in ("item_name", "is_animal_product", "is_mandatory", "is_active"))
-    session.flush()
+    _flush_name(session, _item_taken)
     record(session, Actor.staff(staff_id), "AVOID_ITEM", i.avoid_item_id, "EDIT", old=old, new=new, reason=data.reason)
     return _item_out(i)

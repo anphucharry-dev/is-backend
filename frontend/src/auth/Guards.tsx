@@ -9,11 +9,11 @@ export function RequireSeller() {
   return <Outlet />
 }
 
-/** Moderator pages need the staff token; the login page opens on its staff tab. */
+/** Staff pages need the staff token; the login page opens on its staff tab, and comes back here unless the person signed out. */
 export function RequireStaff() {
-  const { staffToken } = useAuth()
+  const { staffToken, staffLeft } = useAuth()
   const location = useLocation()
-  if (!staffToken) return <Navigate to="/dang-nhap" replace state={{ staff: true, from: location.pathname + location.search }} />
+  if (!staffToken) return <Navigate to="/dang-nhap" replace state={{ staff: true, ...(staffLeft ? {} : { from: location.pathname + location.search }) }} />
   return <Outlet />
 }
 

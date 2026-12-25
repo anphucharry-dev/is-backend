@@ -16,8 +16,8 @@ export type Limit = { min: number; max: number }
 export const typed = (value: string) => [...value.trim()].length
 
 /** What is written under the box, from before the first key. */
-export function counter(value: string, limit: Limit, count = typed(value)): string {
-  return count < limit.min ? `Tối thiểu ${limit.min} ký tự · đã nhập ${count}` : `Đã nhập ${count}/${limit.max} ký tự`
+export function counter(value: string, limit: Limit, count = typed(value), optional = false): string {
+  return count < limit.min && !(optional && count === 0) ? `Tối thiểu ${limit.min} ký tự · đã nhập ${count}` : `Đã nhập ${count}/${limit.max} ký tự`
 }
 
 /** Why the button is closed because of this box, or null when the text is long enough. */

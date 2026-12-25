@@ -9,6 +9,7 @@ from app.core.errors import AUTH_STAFF, VALIDATION, Forbidden, error_responses
 from app.models import Staff
 from app.modules.auth.deps import current_staff
 from app.modules.selling import schemas, service
+from app.shared.types import text
 
 router = APIRouter(prefix="/staff/sellers", tags=["selling rights (UC18)"])
 _S = Depends(get_session, scope="function")
@@ -27,10 +28,18 @@ def sellers(status: str | None = _STATUS, staff: Staff = Depends(reader), sessio
     return service.list_sellers(session, clock.today(), status)
 
 
+@router.get("/search", response_model=schemas.SellerPage, responses=error_responses(*_BASE, VALIDATION))
+def search(q: text(100) | None = Query(None, description="Tên cửa hàng hoặc email"), status: str | None = _STATUS,
+           page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=50),
+           staff: Staff = Depends(reader), session: Session = _S):
+    """Tìm cửa hàng để xem, đình chỉ hoặc khôi phục, từng trang."""
+    return service.search(session, q, status, page, page_size)
+
+
 @router.get("/{seller_id}", response_model=schemas.SellerRightsOut, responses=error_responses(*_BASE, "SELLER_NOT_FOUND", VALIDATION))
 def seller(seller_id: int, staff: Staff = Depends(reader), session: Session = _S):
     """Hồ sơ, lịch sử quyết định, giấy tờ và danh sách giấy còn thiếu để khôi phục (UC18 bước 1)."""
-    return service.detail(session, clock.today(), seller_id)
+    return service.detail(session, clock.today(), staff.staff_id, seller_id)
 
 
 @router.post("/{seller_id}/suspend", response_model=schemas.SellerRightsOut,

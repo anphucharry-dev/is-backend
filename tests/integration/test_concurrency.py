@@ -470,3 +470,210 @@ def test_two_staff_claiming_at_once_and_two_answers_at_once(demo_client, session
     session.expire_all()
     won = next(r for r in answers if not isinstance(r, AppError))
     assert session.get(Complaint, cid).seller_explanation == won.seller_explanation
+
+
+# --- 2026-12-25: the 30-minute job and a payment that staff check (open issue 100) ------------------------
+# One online order of two shops. The dangerous moment of the job lies between reading which orders are due and locking
+# them: `_job` stops there (or right after its locks) while something else happens.
+
+@pytest.fixture
+def due(demo_client, session, fake_ocr, fixed_clock):
+    """A PENDING charge, and the calls as functions of a session; `facts()` tells how it ended."""
+    from app.models import AuditLog, PaymentTxn, Refund, ShopOrder, Staff, StockReservation
+    from app.modules.payments import schemas as pay_schemas
+    from app.modules.payments import service as pay_service
+    from tests.fulfilment_factories import placed
+    from tests.refund_factories import support
+
+    p = placed(demo_client, session, fake_ocr, method="ONLINE")
+    txn = demo_client.post(f"/buyers/me/orders/{p['order']['order_id']}/payments", headers=p["hb"]).json()
+    support(demo_client, session)
+    staff_id = session.scalar(select(Staff.staff_id).where(Staff.email == "sp@san.vn"))
+    odd = pay_schemas.CallbackIn(request_ref=txn["request_ref"], gateway_ref="GW-ODD-0001", amount=txn["amount"] - 1000, result="SUCCESS")
+
+    class Due:
+        clock = fixed_clock
+
+        @staticmethod
+        def answer(s):
+            return pay_service.handle_callback(s, odd)
+
+        @staticmethod
+        def reconcile(decision):
+            return lambda s: pay_service.reconcile(s, staff_id, txn["txn_id"], decision, "Đã tra ở cổng")
+
+        @staticmethod
+        def facts() -> dict:
+            session.expire_all()
+            logged = lambda name, action: session.scalar(select(func.count()).select_from(AuditLog).where(  # noqa: E731
+                AuditLog.entity_name == name, AuditLog.action == action))
+            return {"orders": set(session.scalars(select(ShopOrder.status))), "stock": set(session.scalars(select(StockReservation.status))),
+                    "charge": session.get(PaymentTxn, txn["txn_id"]).result_status, "refunds": session.scalar(select(func.count()).select_from(Refund)),
+                    "cancelled": logged("SHOP_ORDER", "CANCEL"), "checks": logged("PAYMENT_TXN", "NEEDS_CHECK"), "settled": logged("PAYMENT_TXN", "RECONCILE"),
+                    "available": [demo_client.get(f"/products/{p[k]}").json()["available_quantity"] for k in ("p1", "p2")]}
+
+    session.commit()
+    return Due
+
+
+def _end(orders: str, charge: str, refunds: int, settled: int) -> dict:
+    """2 of p1 and 1 of p2 were ordered, of 10 each. Cancelled once means: two rows in the log, the stock back once."""
+    gone = orders == "CANCELLED"
+    return {"orders": {orders}, "stock": {"RELEASED" if gone else "RESERVED"}, "charge": charge, "refunds": refunds, "cancelled": 2 if gone else 0,
+            "checks": 1, "settled": settled, "available": [10, 10] if gone else [8, 9]}
+
+
+def _commit(fn) -> None:
+    s = new_session()
+    try:
+        fn(s)
+        s.commit()
+    finally:
+        s.close()
+
+
+class _Job(threading.Thread):
+    """The job in a thread. It stops at `at` ("listed": it knows the due orders and holds no lock; "locked": it holds the
+    locks of the order and of its payments) until go() is called."""
+
+    def __init__(self, monkeypatch, at: str):
+        super().__init__()
+        from app.modules.orders import lifecycle
+        self.reached, self._go, self.result = threading.Event(), threading.Event(), None
+        name = {"listed": "lock_order", "locked": "lock_charges"}[at]
+        real = getattr(lifecycle, name)
+
+        def stop(*args, **kwargs):
+            if threading.current_thread() is not self or self.reached.is_set():
+                return real(*args, **kwargs)
+            found = real(*args, **kwargs) if at == "locked" else None
+            self.reached.set()
+            assert self._go.wait(30)
+            return found if at == "locked" else real(*args, **kwargs)
+
+        monkeypatch.setattr(lifecycle, name, stop)
+
+    def run(self):
+        from app import jobs
+        try:
+            self.result = jobs.cancel_unpaid_orders()
+        except Exception as exc:  # noqa: BLE001 - shown by the assertion on the result
+            self.result = exc
+
+    def __enter__(self):
+        self.start()
+        assert self.reached.wait(30), "the job found no order that is due"
+        return self
+
+    def __exit__(self, *_):
+        self.go()
+
+    def go(self):
+        self._go.set()
+        self.join(30)
+        assert not self.is_alive(), "the job never finished"
+        return self.result
+
+
+def test_an_answer_that_comes_while_the_job_is_on_its_way_saves_the_order(due, monkeypatch):
+    from app import jobs
+    due.clock.advance(minutes=31)
+    with _Job(monkeypatch, "listed") as job:
+        _commit(due.answer)
+        assert job.go() == 0
+    assert due.facts() == _end("PLACED", "NEEDS_CHECK", refunds=0, settled=0)
+    assert jobs.cancel_unpaid_orders() == 0
+
+
+def test_an_answer_that_is_not_committed_yet_makes_the_job_wait(due):
+    from app import jobs
+    from tests.race import in_order, refusal
+    due.clock.advance(minutes=31)
+    r = in_order(due.answer, lambda s: jobs.cancel_unpaid_orders())
+    assert r.waited, "the job did not wait for the callback"
+    assert refusal(r.second) is None and r.second == 0
+    assert due.facts() == _end("PLACED", "NEEDS_CHECK", refunds=0, settled=0)
+
+
+def test_an_answer_that_meets_the_job_in_the_middle_waits_for_it(due, monkeypatch):
+    due.clock.advance(minutes=31)
+    with _Job(monkeypatch, "locked") as job:
+        late = threading.Thread(target=_commit, args=(due.answer,))
+        late.start()
+        late.join(0.7)
+        assert late.is_alive(), "the callback did not wait for the job"
+        assert job.go() == 1
+        late.join(30)
+    # Cancelled for want of an answer; the money that then came is checked by staff, who pay it back.
+    assert due.facts() == _end("CANCELLED", "NEEDS_CHECK", refunds=0, settled=0)
+    _commit(due.reconcile("CONFIRM_SUCCESS"))
+    assert due.facts() == _end("CANCELLED", "SUCCESS", refunds=2, settled=1)
+
+
+# Answered at 31 minutes, so a confirmed payment is late: reconciling cancels the order and opens both refunds.
+AFTER = {"CONFIRM_SUCCESS": ("CANCELLED", "SUCCESS", 2, 1), "MARK_FAILED": ("CANCELLED", "FAILED", 0, 1)}
+
+
+@pytest.mark.parametrize("decision", AFTER)
+def test_the_job_waits_for_staff_who_are_settling_the_payment(due, monkeypatch, decision):
+    """Reconcile first. The job read its list while the charge was still PENDING."""
+    from app import jobs
+    due.clock.advance(minutes=31)
+    with _Job(monkeypatch, "listed") as job:
+        _commit(due.answer)
+        s = new_session()
+        try:
+            due.reconcile(decision)(s)
+            job._go.set()
+            job.join(0.7)
+            assert job.is_alive(), "the job did not wait for the reconciliation"
+            s.commit()
+        finally:
+            s.close()
+        # Confirmed: reconciling cancelled it, the job finds nothing left. Failed: unpaid and past the window, the job cancels it.
+        assert job.go() == (0 if decision == "CONFIRM_SUCCESS" else 1)
+    assert due.facts() == _end(*AFTER[decision])
+    assert jobs.cancel_unpaid_orders() == 0 and due.facts() == _end(*AFTER[decision])
+
+
+@pytest.mark.parametrize("decision", AFTER)
+def test_staff_who_settle_while_the_job_looks_at_the_order_wait_for_it(due, monkeypatch, decision):
+    """Job first: it holds the locks, sees NEEDS_CHECK and lets go; the decision then counts as if the job had not run."""
+    from app import jobs
+    from app.modules.orders import lifecycle
+    due.clock.advance(minutes=31)
+    real, answered = lifecycle.lock_order, []
+
+    def answer_first(session, order_id):  # the answer comes between the list of the job and its locks
+        if isinstance(threading.current_thread(), _Job) and not answered:
+            answered.append(True)
+            gateway = threading.Thread(target=_commit, args=(due.answer,))  # its own thread: the job must not stop in its locks
+            gateway.start()
+            gateway.join(30)
+        return real(session, order_id)
+
+    monkeypatch.setattr(lifecycle, "lock_order", answer_first)
+    with _Job(monkeypatch, "locked") as job:
+        staff = threading.Thread(target=_commit, args=(due.reconcile(decision),))
+        staff.start()
+        staff.join(0.7)
+        assert staff.is_alive(), "the reconciliation did not wait for the job"
+        assert job.go() == 0
+        staff.join(30)
+    # Marked failed: this run let the order go, the next one cancels it.
+    assert due.facts() == _end(*(AFTER[decision] if decision == "CONFIRM_SUCCESS" else ("PLACED", "FAILED", 0, 1)))
+    assert jobs.cancel_unpaid_orders() == (0 if decision == "CONFIRM_SUCCESS" else 1)
+    assert due.facts() == _end(*AFTER[decision])
+
+
+@pytest.mark.parametrize("decision, runs, end", [("CONFIRM_SUCCESS", 0, ("PLACED", "SUCCESS", 0, 1)), ("MARK_FAILED", 1, ("CANCELLED", "FAILED", 0, 1))])
+def test_an_answer_in_time_settled_while_several_jobs_run(due, decision, runs, end):
+    from app import jobs
+    from tests.race import all_at_once, in_order, refusal
+    _commit(due.answer)
+    due.clock.advance(minutes=31)
+    r = in_order(due.reconcile(decision), lambda s: jobs.cancel_unpaid_orders())
+    assert (refusal(r.second), r.second) == (None, 0)  # while staff are at it the payment still needs a check
+    results = all_at_once(*[lambda s: jobs.cancel_unpaid_orders() for _ in range(3)])
+    assert [refusal(x) for x in results] == [None] * 3 and sum(results) == runs
+    assert due.facts() == _end(*end)

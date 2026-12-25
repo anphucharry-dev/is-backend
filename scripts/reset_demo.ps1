@@ -1,4 +1,4 @@
-# Reset the demo database, create a moderator and reload the demo data. Run it yourself, from any folder:
+# Reset the demo database, create the staff accounts and reload the demo data. Run it yourself, from any folder:
 #   powershell -ExecutionPolicy Bypass -File scripts\reset_demo.ps1
 # It asks you to type the database name before it deletes anything. Passwords are typed at prompts and never stored.
 $root = Split-Path -Parent $PSScriptRoot

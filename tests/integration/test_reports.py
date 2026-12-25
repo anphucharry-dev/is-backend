@@ -50,7 +50,7 @@ def test_each_role_sees_only_the_queues_it_can_act_on(client, session):
     codes = {k: {q["queue"] for q in client.get("/staff/work-queues", headers=v).json()["queues"]} for k, v in h.items()}
     assert codes["mo"] == {"applications_pending", "documents_unchecked", "documents_expiring", "product_versions_pending", "sellers_temp_suspended",
                            "complaints_open", "refunds_to_decide"}
-    assert codes["sp"] == {"complaints_open", "refunds_to_decide", "measures_to_decide", "payments_needs_check"}
+    assert codes["sp"] == {"complaints_open", "complaints_without_measure", "refunds_to_decide", "measures_to_decide", "payments_needs_check"}
     assert codes["ad"] == {"refunds_to_decide", "measures_to_decide", "payments_needs_check", "sellers_temp_suspended"}
     assert {q["permission"] for q in client.get("/staff/work-queues", headers=h["mo"]).json()["queues"]} >= {"SELLER_REVIEW", "DOCUMENT_CHECK"}
     create_staff(session, "none@san.vn", [])
@@ -61,7 +61,8 @@ def test_each_role_sees_only_the_queues_it_can_act_on(client, session):
 def test_the_moderator_queues_count_pending_rounds_unchecked_and_soon_expiring_documents(client, session):
     ref = product_reference(session)
     mo = staff_headers(client, MOD)
-    assert queue(client, mo, "applications_pending") == {"queue": "applications_pending", "permission": "SELLER_REVIEW", "count": 0, "oldest_ids": []}
+    assert queue(client, mo, "applications_pending") == {
+        "queue": "applications_pending", "permission": "SELLER_REVIEW", "count": 0, "oldest_ids": [], "todo_count": 0, "items": []}
     sid = register_seller(client, ref).json()["seller_id"]
     assert (queue(client, mo, "applications_pending")["count"], queue(client, mo, "documents_unchecked")["count"]) == (1, 2)
     assert queue(client, mo, "documents_expiring")["count"] == 0  # nothing VALID yet
@@ -83,13 +84,16 @@ def test_the_support_and_administrator_queues_count_measures_and_temporarily_sus
     sp, ad = staff_headers(client, SUP), staff_headers(client, ADMIN)
     assert queue(client, sp, "measures_to_decide")["count"] == 0
     mid = client.post("/staff/measures", headers=sp, json={"action": "HIDE_PRODUCT", "product_id": m["p1"], "reason": "Nghi ngờ"}).json()["measure_id"]
-    assert queue(client, sp, "measures_to_decide") == {"queue": "measures_to_decide", "permission": "MEASURE_DECIDE", "count": 1, "oldest_ids": [mid]}
+    q = queue(client, sp, "measures_to_decide")
+    assert [i["target"] for i in q.pop("items")] == [{"kind": "measure", "id": mid}]
+    assert q == {"queue": "measures_to_decide", "permission": "MEASURE_DECIDE", "count": 1, "oldest_ids": [mid], "todo_count": 1}
     assert queue(client, ad, "measures_to_decide")["count"] == 1
     assert queue(client, ad, "sellers_temp_suspended")["count"] == 0
     session.execute(update(Seller).where(Seller.seller_id == m["s1"]).values(selling_status="TEMP_SUSPENDED"))
     session.commit()
-    assert queue(client, ad, "sellers_temp_suspended") == {"queue": "sellers_temp_suspended", "permission": "SELLER_RESTORE", "count": 1,
-                                                          "oldest_ids": [m["s1"]]}
+    q = queue(client, ad, "sellers_temp_suspended")
+    assert [i["target"] for i in q.pop("items")] == [{"kind": "seller", "id": m["s1"]}]
+    assert q == {"queue": "sellers_temp_suspended", "permission": "SELLER_RESTORE", "count": 1, "oldest_ids": [m["s1"]], "todo_count": 1}
 
 
 # --- overview report ---------------------------------------------------------------------------------------------------

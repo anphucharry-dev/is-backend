@@ -109,7 +109,26 @@ cd frontend; npm install; npm run dev
 ```
 Mở http://localhost:5173. Kiểm tra toàn bộ: `npm run check` (typecheck, lint, vitest, build). Muốn có đơn mẫu và mục "Bán chạy", đặt `DEMO_BUYER_EMAIL` và `DEMO_BUYER_PASSWORD` trong `.env` rồi chạy bộ nạp demo (không in mật khẩu). Ảnh banner/danh mục: xem `frontend/public/img/CREDITS.md`. Địa chỉ API đặt bằng `VITE_API_URL` (xem `frontend/.env.example`, mặc định http://localhost:8000). Bật `DEMO_MODE=true` ở backend nếu cần các route `/demo/*`.
 
-Khi API đổi: `npm run gen:api` (trong `frontend/`) sinh lại kiểu từ `docs/openapi.json` và bảng thông báo lỗi tiếng Việt theo `error.code` (`scripts/export_error_messages.py`). Khu quản trị có ba trang (đăng nhập tab "Nhân viên" rồi vào `/admin`): duyệt hồ sơ người bán (kiểm tra giấy tờ, duyệt / yêu cầu bổ sung / từ chối) và duyệt phiên bản sản phẩm (ảnh nhãn cạnh bảng khai báo), xử lý khiếu nại và hoàn tiền (quản trị viên dùng cùng trang cho khoản vượt hạn mức). Mọi việc khác của nhân viên vẫn làm qua Swagger (`/docs`).
+Khi API đổi: `npm run gen:api` (trong `frontend/`) sinh lại kiểu từ `docs/openapi.json` và bảng thông báo lỗi tiếng Việt theo `error.code` (`scripts/export_error_messages.py`).
+
+### Khu quản trị (`/admin`)
+
+Đăng nhập ở tab "Nhân viên". Menu chỉ hiện mục mà tài khoản có quyền, kèm số việc đang chờ:
+
+| Trang | Địa chỉ | Vai trò có sẵn dùng được |
+|---|---|---|
+| Tổng quan | `/admin` | cả ba (báo cáo: Administrator) |
+| Hồ sơ người bán | `/admin/ho-so-nguoi-ban` | Moderator |
+| Phiên bản sản phẩm | `/admin/phien-ban-san-pham` | Moderator |
+| Khiếu nại | `/admin/khieu-nai` | Moderator, Support; Administrator với vụ có khoản hoàn |
+| Sản phẩm vi phạm | `/admin/san-pham-vi-pham` | Support, Administrator |
+| Hoàn tiền & đối soát | `/admin/hoan-tien` | cả ba (đối soát: Support, Administrator) |
+| Người bán | `/admin/nguoi-ban` | Moderator (khôi phục), Administrator |
+| Phân quyền | `/admin/phan-quyen` | Administrator |
+| Tiêu chí duyệt | `/admin/tieu-chi` | Administrator |
+| Nhật ký | `/admin/nhat-ky` | Administrator |
+
+Tạo tài khoản nhân viên vẫn dùng lệnh `app.cli create-staff` (mật khẩu gõ tại prompt). Bài blog và thông báo cho người mua, người bán chưa có trang.
 
 ## Dữ liệu demo
 
@@ -126,7 +145,7 @@ Muốn xóa sạch và nạp lại từ đầu, **tự chạy** (script không c
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\reset_demo.ps1
 ```
-Script xóa và tạo lại database trong `DATABASE_URL` (từ chối database `*_test`), chạy `docs/schema.sql` và `db/seed` 01–04, dọn thư mục tệp tải lên, rồi gọi `app.cli create-staff` (mật khẩu moderator gõ tại prompt, không lưu). Sau đó nhắc bạn khởi động lại backend với `DEMO_MODE=true` và chạy bộ nạp demo; mật khẩu cho bộ nạp lấy từ biến môi trường `DEMO_*` hoặc gõ tại prompt, chỉ truyền cho tiến trình nạp, không ghi vào file.
+Script xóa và tạo lại database trong `DATABASE_URL` (từ chối database `*_test`), chạy `docs/schema.sql` và `db/seed` 01–04, dọn thư mục tệp tải lên, rồi gọi `app.cli create-staff` cho ba tài khoản: moderator, `admin@demo.example.com` (Administrator) và `hotro@demo.example.com` (Support). Mật khẩu gõ tại prompt, không lưu. Sau đó nhắc bạn khởi động lại backend với `DEMO_MODE=true` và chạy bộ nạp demo; mật khẩu cho bộ nạp lấy từ biến môi trường `DEMO_*` hoặc gõ tại prompt, chỉ truyền cho tiến trình nạp, không ghi vào file.
 
 Bộ nạp: cuối cùng in tóm tắt; mã thoát 1 nếu có bước lỗi, 2 nếu thiếu biến môi trường. Chạy lại sẽ bỏ qua phần đã có. Kịch bản `p41` chỉ hiện cảnh báo mâu thuẫn khi máy đã cài Tesseract.
 

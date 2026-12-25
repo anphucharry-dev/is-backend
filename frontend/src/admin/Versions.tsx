@@ -8,61 +8,74 @@ import { useAuth } from '../auth/AuthContext'
 import { DecisionForm, type Decision } from './DecisionForm'
 import { DocCheck } from './DocCheck'
 import { DocumentNeeds } from './DocumentNeeds'
-import { approveBlocked, labelReading } from '../lib/reviewView'
+import { approveBlocked, labelReading, paperId } from '../lib/reviewView'
 import { Fact, FieldIssues, IssueSummary, NoteEditor } from '../components/FieldIssues'
-import { Empty, ErrorState, Loading } from '../components/States'
+import { Pager } from '../components/Pager'
+import { Empty, QueryState } from '../components/States'
 import { useToast } from '../components/Toast'
 import { fieldAnchor, notesToSend } from '../lib/fieldIssues'
+import { VERSION_REASONS } from '../lib/commonReasons'
+import { focusResult } from '../lib/focusResult'
 import { vnd, when } from '../lib/format'
 import { IssueContext } from '../lib/issueContext'
 import { avoidState, checkStatus, decisionType, imageFace, reviewStatus } from '../lib/labels'
+import { PAGE_SIZE, pageOf, useAddress, useBackTo, useHere } from '../lib/useAddress'
 
 const STATUSES = ['PENDING', 'NEED_MORE', 'APPROVED', 'REJECTED']
+const LABELS = { APPROVE: 'Duyệt sản phẩm', REQUEST_MORE: 'Yêu cầu bổ sung', REJECT: 'Từ chối sản phẩm' }
+const DONE = { APPROVE: 'Đã duyệt sản phẩm.', REQUEST_MORE: 'Đã gửi yêu cầu bổ sung cho người bán.', REJECT: 'Đã từ chối sản phẩm.' }
+const EFFECTS = {
+  APPROVE: 'Bản này được dùng để bán. Người mua thấy sản phẩm khi còn lô hàng bán được.',
+  REQUEST_MORE: 'Người bán đọc được ghi chú này ở kênh người bán và có thể sửa rồi nộp lại.',
+  REJECT: 'Bản này không được bán. Người bán đọc được lý do.',
+}
 
 export function Versions() {
-  const [status, setStatus] = useState('PENDING')
+  const { one, set, page, setPage } = useAddress()
+  const status = one('trang-thai', STATUSES)
+  const here = useHere()
   const list = useVersionQueue(status)
+  const { at, rows } = pageOf(list.data ?? [], page)
   return (
     <div className="wrap">
-      <h1>Phiên bản sản phẩm chờ duyệt</h1>
-      <label className="inline-field">
-        Trạng thái{' '}
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>{reviewStatus(s)}</option>
-          ))}
-        </select>
-      </label>
-      {list.isLoading && <Loading />}
-      {list.isError && <ErrorState error={list.error} retry={() => list.refetch()} />}
+      <h1>Phiên bản sản phẩm</h1>
+      <div className="filters-row">
+        <label className="inline-field">
+          Trạng thái{' '}
+          <select value={status} onChange={(e) => set({ 'trang-thai': e.target.value === STATUSES[0] ? null : e.target.value })}>
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>{reviewStatus(s)}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <QueryState q={list} />
       {list.data && list.data.length === 0 && <Empty title="Không có phiên bản nào ở trạng thái này" />}
-      {list.data && list.data.length > 0 && (
+      {rows.length > 0 && (
         <div className="table-wrap">
-          <table className="data">
+          <table className="data cards">
             <thead>
-              <tr><th>Mã</th><th>Sản phẩm</th><th>Cửa hàng</th><th>Nhóm hàng</th><th>Khai báo</th><th>Cảnh báo</th><th>Nộp lúc</th><th /></tr>
+              <tr><th>Sản phẩm</th><th>Nhóm hàng</th><th>Cảnh báo</th><th>Nộp lúc</th></tr>
             </thead>
             <tbody>
-              {list.data.map((v) => (
+              {rows.map((v) => (
                 <tr key={v.version_id}>
-                  <td>#{v.version_id}</td>
-                  <td>{v.product_name} <span className="muted">(bản {v.version_no})</span></td>
-                  <td>{v.seller.shop_name}</td>
-                  <td>{v.category.category_name}</td>
-                  <td>{v.diet_type === 'VEGAN' ? 'Thuần chay' : v.diet_type === 'VEGETARIAN' ? 'Chay' : v.diet_type}</td>
-                  <td>
+                  <td data-label="Sản phẩm"><span><Link to={`/admin/phien-ban-san-pham/${v.version_id}`} state={here}>{v.product_name}</Link><span className="muted block">Bản {v.version_no} · {v.seller.shop_name}</span></span></td>
+                  <td data-label="Nhóm hàng"><span>{v.category.category_name}<span className="muted block">{v.diet_type === 'VEGAN' ? 'Thuần chay' : v.diet_type === 'VEGETARIAN' ? 'Chay' : v.diet_type}</span></span></td>
+                  <td data-label="Cảnh báo"><div>
                     {v.conflict_flag && <span className="status status-rejected">Nhãn mâu thuẫn</span>}{' '}
                     {v.non_vegetarian_words.length > 0 && <span className="status status-rejected">Có từ không chay: {v.non_vegetarian_words.join(', ')}</span>}{' '}
                     {v.missing_document_count > 0 && <span className="muted">thiếu {v.missing_document_count} giấy tờ</span>}
-                  </td>
-                  <td>{v.submitted_at ? when(v.submitted_at) : '—'}</td>
-                  <td><Link to={`/admin/phien-ban-san-pham/${v.version_id}`}>Xem</Link></td>
+                    {!v.conflict_flag && !v.non_vegetarian_words.length && !v.missing_document_count && 'Không có'}
+                  </div></td>
+                  <td data-label="Nộp lúc">{v.submitted_at ? when(v.submitted_at) : '—'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      <Pager page={at} pageSize={PAGE_SIZE} total={list.data?.length ?? 0} onPage={setPage} />
     </div>
   )
 }
@@ -86,6 +99,7 @@ export function VersionDetail() {
   const queries = useQueryClient()
   const toast = useToast()
   const navigate = useNavigate()
+  const back = useBackTo('/admin/phien-ban-san-pham')
   const [decision, setDecision] = useState<Decision | null>(null)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const onDraft = (field: string, note: string | null) => setDrafts((d) => (note === null ? Object.fromEntries(Object.entries(d).filter(([k]) => k !== field)) : { ...d, [field]: note }))
@@ -94,18 +108,17 @@ export function VersionDetail() {
     mutationFn: (reason: string) => call(`/staff/product-versions/${id}/decision`, { method: 'POST', json: { decision, reason, field_notes: written } }),
     onSuccess: () => {
       queries.invalidateQueries({ queryKey: ['staff'] })
-      toast('Đã ghi quyết định.')
-      navigate('/admin/phien-ban-san-pham')
+      toast(DONE[decision!])
+      navigate(back)
+      focusResult('.admin-main h1')
     },
     onError: (e) => {
       // The seller withdrew it, or somebody else decided: show how the version stands now.
-      if (e instanceof ApiError && e.status === 409) queries.invalidateQueries({ queryKey: ['staff'] })
-      toast(messageOf(e), 'error')
+      if (e instanceof ApiError && e.status === 409) { queries.invalidateQueries({ queryKey: ['staff'] }); toast(e.message, 'error') }
     },
   })
-  if (detail.isLoading) return <Loading />
-  if (detail.isError) return <ErrorState error={detail.error} retry={() => detail.refetch()} />
-  const v = detail.data!
+  if (!detail.data) return <QueryState q={detail} />
+  const v = detail.data
   const pending = v.review_status === 'PENDING'
   // The papers are listed with their own state; the other blocks (shop, category, vegan rule) keep their sentence.
   const others = v.approval_blocks.filter((b) => b !== 'MISSING_MANDATORY_DOCUMENTS').map((b) => errorMessages[b] ?? b)
@@ -117,16 +130,17 @@ export function VersionDetail() {
     ...v.document_needs.map((n) => [n.doc_type_id, n.type_name] as const),
     ...(v.last_review?.notes ?? []).filter((n) => n.field.startsWith('doc:')).map((n) => [Number(n.field.slice(4)), n.label] as const),
   ])]
-  const notesProblem = decision === 'APPROVE' && written.length > 0 ? `Bạn đã viết ${written.length} ghi chú ở từng ô. Ghi chú chỉ gửi được khi chọn Cần bổ sung hoặc Từ chối; bỏ ghi chú nếu muốn duyệt.` : null
+  const notesProblem = decision === 'APPROVE' && written.length > 0 ? `Bạn đã viết ${written.length} ghi chú ở từng ô. Ghi chú chỉ gửi được khi chọn Yêu cầu bổ sung hoặc Từ chối; bỏ ghi chú nếu muốn duyệt.` : null
   return (
-    <IssueContext.Provider value={{ issues: v.field_issues, notes: v.last_review?.notes ?? [], ...(pending ? { drafts, onDraft } : {}) }}>
+    <IssueContext.Provider value={{ issues: v.field_issues, notes: v.last_review?.notes ?? [], review: true, ...(pending ? { drafts, onDraft } : {}) }}>
     <div className="wrap">
-      <p><Link to="/admin/phien-ban-san-pham">← Danh sách phiên bản</Link></p>
+      <QueryState q={detail} />
+      <p><Link to={back}>← Danh sách phiên bản</Link></p>
       <h1>{v.product_name} <span className="muted">· bản {v.version_no}</span></h1>
       <p className="muted">{v.seller.shop_name} · {v.category.category_name} · {reviewStatus(v.review_status)}{v.submitted_at ? ` · nộp ${when(v.submitted_at)}` : ''}</p>
       {v.withdrawn_at && (
         <p className="flag flag-warn" role="alert">
-          Người bán đã rút lại bản này lúc {when(v.withdrawn_at)} để sửa, nên không cần duyệt nữa. Bản sửa sẽ vào hàng chờ khi được nộp lại. <Link to="/admin/phien-ban-san-pham">Về danh sách chờ duyệt</Link>
+          Người bán đã rút lại bản này lúc {when(v.withdrawn_at)} để sửa, nên không cần duyệt nữa. Bản sửa sẽ vào hàng chờ khi được nộp lại. <Link to={back}>Về danh sách chờ duyệt</Link>
         </p>
       )}
       {v.conflict_flag && (
@@ -198,7 +212,7 @@ export function VersionDetail() {
                 <b>{name}</b>
                 {v.documents.filter((d) => d.doc_type_id === typeId).map((d) => (
               <div key={d.document_id}>
-                {d.issuer} · {checkStatus(d.check_status)}{d.verify_source ? ` (${d.verify_source})` : ''}{' '}
+                <span id={paperId(d.document_id)}>{d.issuer} · {checkStatus(d.check_status)}{d.verify_source ? ` (${d.verify_source})` : ''}</span>{' '}
                 <button type="button" className="linklike" onClick={() => openFile(`/documents/${d.document_id}/file`, staffToken).catch(() => toast('Không mở được tệp.', 'error'))}>Mở tệp</button>
                 {d.check_reason && <span className="err">Lý do: {d.check_reason}</span>}
                 {d.check_status === 'UNCHECKED' && <DocCheck documentId={d.document_id} typeName={d.type_name} />}
@@ -221,10 +235,10 @@ export function VersionDetail() {
         </section>
       )}
       {pending ? (
-        <DecisionForm requestLabel="Cần bổ sung" blocked={blocked} problem={() => notesProblem}
-          extra={<p className="muted">{written.length > 0 ? `Gửi kèm ${written.length} ghi chú ở từng ô.` : 'Có thể bấm “Ghi chú” cạnh từng ô, ảnh hoặc giấy tờ để chỉ rõ chỗ cần sửa.'}</p>} pending={decide.isPending} decision={decision} onDecision={setDecision} onSubmit={(reason) => decide.mutate(reason)} />
+        <DecisionForm labels={LABELS} effects={EFFECTS} common={VERSION_REASONS} blocked={blocked} problem={() => notesProblem}
+          extra={<p className="muted">{written.length > 0 ? `Gửi kèm ${written.length} ghi chú ở từng ô.` : 'Có thể bấm “Ghi chú” cạnh từng ô, ảnh hoặc giấy tờ để chỉ rõ chỗ cần sửa.'}</p>} pending={decide.isPending} decision={decision} error={decide.isError ? messageOf(decide.error) : null} onAsk={decide.reset} onDecision={setDecision} onSubmit={decide.mutate} />
       ) : (
-        <p className="muted">Phiên bản này không còn ở trạng thái chờ duyệt. <Link to="/admin/phien-ban-san-pham">Về danh sách chờ duyệt</Link></p>
+        <p className="muted">Phiên bản này không còn ở trạng thái chờ duyệt. <Link to={back}>Về danh sách chờ duyệt</Link></p>
       )}
     </div>
     </IssueContext.Provider>

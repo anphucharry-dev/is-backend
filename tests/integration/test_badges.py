@@ -105,7 +105,8 @@ def test_staff_badges_follow_the_permissions(client, session, fake_ocr):
     ad = client.get(STAFF, headers=admin(client, session)).json()
     assert (ad["applications"], ad["product_versions"]) == (None, None)  # no permission: no number
     assert (mod["complaints"], ad["complaints"]) == (0, 0)
-    assert client.get(STAFF, headers=nobody(client, session)).json() == {"applications": None, "product_versions": None, "complaints": None}
+    assert client.get(STAFF, headers=nobody(client, session)).json() == dict.fromkeys(
+        ("applications", "product_versions", "complaints", "sellers", "measures", "refunds", "payments"))
 
 
 def test_the_staff_complaint_number_is_what_that_person_can_do_now(demo_client, session, fake_ocr):

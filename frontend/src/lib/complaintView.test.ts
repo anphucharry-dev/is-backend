@@ -6,7 +6,8 @@ const base = { status: 'OPEN', assigned_to: 7, assigned_name: 'Mai', assigned_ac
 
 describe('staffActions', () => {
   it('opens every step of an open case, and not the second question to the shop', () => {
-    expect(staffActions(base).open).toEqual(['resolve-yes', 'resolve-no', 'request-evidence', 'ask-seller', 'escalate', 'close'])
+    expect(staffActions(base).open).toEqual(['resolve-yes', 'resolve-no', 'request-evidence', 'ask-seller', 'close'])
+    expect(staffActions({ ...base, status: 'ESCALATED' }).open).toEqual(['resolve-yes', 'resolve-no', 'close'])
     const answered = staffActions({ ...base, seller_explanation: 'x' })
     expect(answered.open).not.toContain('ask-seller')
     expect(answered.why).toContain('một lần')

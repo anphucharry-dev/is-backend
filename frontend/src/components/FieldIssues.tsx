@@ -7,7 +7,7 @@ const ICONS = { ERROR: OctagonX, NEEDED: FileWarning, SERIOUS: Ban, WARNING: Tri
 
 /** What is wrong with one field and how to fix it; nothing when the field is fine. All text is shown as plain text. */
 export function FieldIssues({ field, className = '' }: { field: string; className?: string }) {
-  const { issues, notes, onUse } = useFieldIssues(field)
+  const { issues, notes, onUse, review } = useFieldIssues(field)
   if (issues.length === 0 && notes.length === 0) return null
   return (
     <ul className={`issues ${className}`} id={issuesId(field)}>
@@ -28,7 +28,7 @@ export function FieldIssues({ field, className = '' }: { field: string; classNam
             <Icon aria-hidden size={16} />
             <div>
               <p><b>{SEVERITY_TEXT[i.severity]}:</b> {i.message}</p>
-              <p className="issue-how">{i.suggestion}</p>
+              {!review && <p className="issue-how">{i.suggestion}</p>}
               {value && onUse && (
                 <button type="button" className="btn btn-ghost issue-use" onClick={() => onUse(field, value)} aria-label={`Dùng gợi ý cho ${i.label}`}>Dùng gợi ý</button>
               )}

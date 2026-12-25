@@ -30,6 +30,11 @@ export function Dashboard() {
     <div className="wrap">
       <h1>Tổng quan cửa hàng</h1>
       {s.selling_status !== 'ACTIVE' && <p className="notice">Cửa hàng chưa ở trạng thái hoạt động: {sellingStatus(s.selling_status)}. Sản phẩm chỉ hiển thị cho người mua khi cửa hàng đang hoạt động.</p>}
+      {s.suspension && (
+        <p className="flag flag-bad" role="status">
+          <b>{s.suspension.decision_type === 'SUSPEND' ? 'Cửa hàng bị đình chỉ' : 'Cửa hàng tự động tạm ngưng'}</b> lúc {when(s.suspension.decided_at)}. <span className="user-text">Lý do: {s.suspension.reason}</span> Đơn đang mở vẫn cần cửa hàng xử lý tiếp.
+        </p>
+      )}
       <div className="two-col">
         <section className="panel">
           <h2>Thông tin cửa hàng</h2>

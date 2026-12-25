@@ -74,7 +74,7 @@ All decided on 2026-12-15 (#37 changed), see business-rules.md "Decisions 2026-1
 47. **Late payment refund amount.** Proposal: one REFUND per shop order of the cancelled order, amount = its lines (quantity × unit_price) + its quote fee, reason "Thanh toán đến sau khi đơn đã hủy".
 48. **Scheduler.** Proposal: APScheduler (new dependency) BackgroundScheduler started with the app, the cancel job every minute; SCHEDULER_ENABLED=false in tests, which call the job function directly; also `python -m app.cli run-jobs` to run it once.
 All decided on 2026-12-15, see business-rules.md "Decisions 2026-12-15 (M5a)".
-49. **For M6 (Support).** An order whose CHARGE is NEEDS_CHECK is still auto-cancelled at 30 minutes (the job logs a warning). Reconciling NEEDS_CHECK transactions belongs to M6 Support.
+49. **For M6 (Support).** An order whose CHARGE is NEEDS_CHECK is still auto-cancelled at 30 minutes (the job logs a warning). Reconciling NEEDS_CHECK transactions belongs to M6 Support. (Superseded 2026-12-25 by #100: the order now waits.)
 
 ## J. M5b (UC07, UC13, UC08 + 3-day completion job): questions found while planning, 2026-12-15
 50. **When the waybill is requested.** Proposal: after ACCEPTED the seller calls "request waybill" once the goods are packed (UC07 step 2). The simulated partner answers at once with a waybill_code (SHIPMENT CREATED, promised_at = created_at + 3 days). request_ref saved before sending; a SEND_FAILED shipment can be requested again.
@@ -169,4 +169,14 @@ All decided on 2026-12-15, see business-rules.md "Decisions 2026-12-15 (M5b)".
 
 98. **Closed 2026-12-24: delivery lowers `BATCH.quantity_on_hand`.** Before, the available quantity went back up after each delivery and a batch of 10 could be sold more than once. Decided by the owner and done, see the last section of business-rules.md. A database with older deliveries is corrected once with `python -m app.cli correct-batch-stock`.
 
-99. **Partly open, small: what the complaint screens do not cover.** (a) *Closed 2026-12-24:* files the shop attached to its answer are hidden from the buyer. (b) Refunds that come from a cancelled order have no complaint and therefore no screen: they are still approved in Swagger. (c) *Closed 2026-12-24:* a case whose assignee's account is inactive can be taken over. (d) In demo mode the payout result is given by a holder of `PAYMENT_RECONCILE` (Support or Administrator), not by the Moderator.
+99. **Partly open, small: what the complaint screens do not cover.** (a) *Closed 2026-12-24:* files the shop attached to its answer are hidden from the buyer. (b) *Closed 2026-12-24:* refunds of a cancelled order are decided on `/admin/hoan-tien`. (c) *Closed 2026-12-24:* a case whose assignee's account is inactive can be taken over. (d) In demo mode the payout result is given by a holder of `PAYMENT_RECONCILE` (Support or Administrator), not by the Moderator.
+
+100. **Closed 2026-12-25: an order whose payment is being checked was cancelled after 30 minutes.** The job now leaves it alone until the payment is reconciled (business-rules.md, Decisions 2026-12-25).
+
+101. **Open, small: free text in the audit log is not cleaned.** Private values are hidden by the name of their key. If somebody types a phone number into a reason, it is shown to holders of `AUDIT_VIEW` as typed.
+
+102. **Open, small: a paid order can go on unpaid.** If staff mark a payment as failed that had counted as paid, only PLACED shop orders are cancelled; accepted or shipped ones go on. The page says so before the click.
+
+103. **Closed 2026-12-25: a confirmed complaint did not reach Support by itself.** Holders of `MEASURE_PROPOSE` now have a card and a list "Khiếu nại đúng, chưa có biện pháp", with "Không cần biện pháp" (kept in AUDIT_LOG, no schema change).
+
+104. **Closed 2026-12-25: "Chuyển cấp" on a complaint reached nobody.** The page does not offer it any more; the endpoint stays, and cases that are ESCALATED already can be finished.

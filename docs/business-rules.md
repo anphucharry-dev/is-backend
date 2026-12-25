@@ -115,7 +115,7 @@ Each line is `FROM → TO : trigger (source)`. A change that is not listed here 
 ### Payment method and SHOP_ORDER.status (UC05, UC06, UC07, UC13, UC14; decided by Phuc 2026-12-14, written into ERD §8)
 - ORDER.payment_method is ONLINE or COD, chosen at checkout (UC05 step 4). One method per ORDER (all its shop orders).
 - (confirm) → PLACED : UC05 creates one shop order per seller and reserves stock in the same transaction; ORDER.request_key makes a resubmit return the same order.
-- **ONLINE:** one CHARGE PAYMENT_TXN for the ORDER (UC06). If the CHARGE is not SUCCESS within **30 minutes** of placed_at, every shop order of the ORDER → CANCELLED (cancelled_by SYSTEM) and its reservations → RELEASED. The shop can ACCEPT only after the CHARGE is SUCCESS.
+- **ONLINE:** one CHARGE PAYMENT_TXN for the ORDER (UC06). If the CHARGE is not SUCCESS within **30 minutes** of placed_at, every shop order of the ORDER → CANCELLED (cancelled_by SYSTEM) and its reservations → RELEASED. While a CHARGE is NEEDS_CHECK the order waits for the reconciliation and is not cancelled (Decisions 2026-12-25). The shop can ACCEPT only after the CHARGE is SUCCESS.
 - **COD:** no CHARGE transaction (UC06 is skipped). The shop can ACCEPT at once. The delivery partner collects the money on delivery; the money counts as collected when the shop order is DELIVERED. A refund after delivery is still paid out as a PAYMENT_TXN (REFUND).
 - PLACED → ACCEPTED : shop accepts (UC07). PLACED → REJECTED : shop rejects with reject_reason (UC07).
 - ACCEPTED → SHIPPING : at the PICKED_UP shipment milestone. SHIPPING → DELIVERED : DELIVERED milestone.
@@ -176,7 +176,7 @@ Decided by Phuc on 2026-12-14. These close the matching items in open-issues.md.
   - M2 = UC02 + UC04.
   - M3 = UC03 (text search and barcode lookup, #13).
   - M4 = UC12 + UC05.
-  - M5 = UC06 + UC07 + UC08 + UC13, with two scheduled jobs: cancel an ONLINE order whose CHARGE is not SUCCESS 30 minutes after placed_at (shop orders CANCELLED by SYSTEM, reservations RELEASED), and complete a DELIVERED shop order 3 days after the DELIVERED event (§ order lifecycle above).
+  - M5 = UC06 + UC07 + UC08 + UC13, with two scheduled jobs: cancel an ONLINE order whose CHARGE is neither SUCCESS nor NEEDS_CHECK 30 minutes after placed_at (shop orders CANCELLED by SYSTEM, reservations RELEASED), and complete a DELIVERED shop order 3 days after the DELIVERED event (§ order lifecycle above).
   - M6 = UC14 + UC09 + UC15 + UC16.
   - M7 = UC17 + UC18 + UC10, with the scheduled job for expired documents (ACTIVE → TEMP_SUSPENDED, AUTO_SUSPEND).
   - Rule: a milestone is finished only when its tests pass, together with every earlier milestone's tests. Work on the next milestone starts only after that.
@@ -241,7 +241,7 @@ Decided by Phuc on 2026-12-15. These close open-issues.md #44–#48.
 - **#47** Late payment: one REFUND per shop order, amount = its lines + its quote fee, reason "Thanh toán đến sau khi đơn đã hủy", status UNDER_REVIEW.
 - **#48** APScheduler BackgroundScheduler runs the cancel job every minute (SCHEDULER_ENABLED, off in tests); `python -m app.cli run-jobs` runs it once.
 - **Deadline in the callback.** The callback itself checks placed_at + 30 min: a SUCCESS confirmed at or after the deadline is a late payment (the shop orders are cancelled by SYSTEM if not yet cancelled, and a REFUND is opened), whether or not the job has run.
-- **Job.** After locking each ORDER row the job re-reads the CHARGE status and skips the order if it became SUCCESS. An order with a NEEDS_CHECK CHARGE is still cancelled; the job logs a warning.
+- **Job.** After locking each ORDER row the job re-reads the CHARGE status and skips the order if it became SUCCESS or NEEDS_CHECK. (Until 2026-12-25 an order with a NEEDS_CHECK CHARGE was cancelled with a warning; replaced by Decisions 2026-12-25.)
 - **Lock order everywhere:** ORDERS → PAYMENT_TXN → SHOP_ORDER (then STOCK_RESERVATION; since 2026-12-24 a delivery or pickup then locks its BATCH rows by batch_id, last).
 
 ## Decisions 2026-12-15 (M5b: UC07, UC13, UC08 + 3-day completion job)
@@ -394,7 +394,7 @@ Approved by the owner. No column or status is added.
 
 Asked for by the owner. No status, transition or column changes.
 
-- **Text limits.** `app/shared/limits.py` and `frontend/src/lib/limits.ts` hold the same numbers (a test compares them): complaint, shop explanation and staff resolution 10–1000 characters; reason of a buyer's cancellation or a shop's rejection 3–255; staff notes and reasons on applications, products, papers and complaints 3–500; refund reason 3–255; password 8–72; pickup code 4–40. Spaces around the text do not count and a line break counts as one character. Reasons typed only in Swagger (permissions, criteria, measures, selling rights) keep their minimum of 1.
+- **Text limits.** `app/shared/limits.py` and `frontend/src/lib/limits.ts` hold the same numbers (a test compares them): complaint, shop explanation and staff resolution 10–1000 characters; reason of a buyer's cancellation or a shop's rejection 3–255; staff notes and reasons on applications, products, papers and complaints 3–500; refund reason 3–255; password 8–72; pickup code 4–40. Spaces around the text do not count and a line break counts as one character. Reasons for permissions, criteria, measures and selling rights: the pages of `/admin` ask for 3–500 characters, the API still accepts 1.
 - **Reviews for the shop.** `GET /sellers/me/reviews`: visible reviews of the shop's own products, newest first, buyer name masked as on the public page. The average and the count per star follow the product filter, not the star filter. Read only.
 - **Tab badges.** `GET /sellers/me/badges` and `GET /staff/badges` count what needs that person's action now. Orders: PLACED (an ONLINE order only once it is paid, because the shop cannot accept it before) and ACCEPTED deliveries not yet handed to the carrier; an accepted PICKUP order waits for the buyer and does not count. Products: the newest version is NEED_MORE or REJECTED. Overview: the newest application is NEED_MORE, plus each kind of shop paper whose longest-lasting copy (checked or waiting to be checked) has expired or expires within 30 days. Staff numbers follow the permission of the tab.
 - **Renewing a paper.** An APPROVED shop with such a paper sees "Nộp hồ sơ bổ sung" on its overview; the API always allowed that round, and the approved round stays in force until the new one is decided.
@@ -431,3 +431,27 @@ Asked for by the owner. No schema change, no new status or transition.
 - **Tax code of another approved shop.** The moderator sees that shop's name before deciding, and approval is refused (409 `TAX_CODE_TAKEN`, also when two shops are approved at the same moment). The seller is never told which shop.
 - **Taking over a case (closes open-issues #99c).** A case whose assignee's account is inactive may be claimed by another holder of `COMPLAINT_HANDLE`, in any status except RESOLVED and CLOSED. Audit: COMPLAINT / TAKE_OVER with the old and new assignee. Such a case counts as work to do for everyone who could claim it.
 - **Files of the shop's answer (closes open-issues #99a).** The buyer's list does not contain them and opening one answers 404. The shop and the staff still see them.
+
+## Decisions 2026-12-24 (the staff area `/admin`)
+
+The pages for UC10, UC15, UC16, UC17 and UC18. No schema change, no new status or transition, no change to who may do what. Contract and wording: `docs/qa/ADMIN_PLAN.md`.
+
+- **Checkout against a suspension or a hidden product.** Before, an order could still be placed when a shop was suspended, or a product hidden, while the checkout was under way. Now checkout locks CART → PRODUCT (shared, by id) → DELIVERY_QUOTE → BATCH (by id) → SELLER (shared, by id), reads each row again after the lock and checks availability once more: whoever comes second waits. A refused checkout answers `CART_HAS_UNAVAILABLE_ITEMS` as before. Orders that exist already are not touched by a suspension; the shop still delivers them.
+- **Overview.** `GET /staff/reports/daily` gives the figures of `/staff/reports/overview` per Vietnam day; the overview is their sum. Orders count on the day they were placed, refunds on the day they were opened. The menu numbers, the cards and `todo_count` use one set of rules: what this person can do now.
+- **Proposing a measure.** `POST /staff/measures/submit` proposes, and applies in the same transaction where the person may decide alone; otherwise the measure waits for the Administrator. With a complaint, the product must be in that order (409 `CASE_PRODUCT_MISMATCH`).
+- **Files of a case, through a measure.** Whoever may propose or decide measures can open the evidence of the complaint a measure names, if the measured product is in that order. So the Administrator can now see evidence of a case that has no refund. Each opening is audited.
+- **Photo of a measured product.** Readers of measures see it also while the product is hidden, always from the newest approved version. The public rule for photos is unchanged.
+- **Payments that need checking.** The page says beforehand what confirming or failing will do, worked out with the same functions that settle the payment. It never claims that the gateway received money. The simulated payout repeats its first answer when pressed again.
+- **Changed criteria count at once.** Papers are read when a decision is made, so a changed list of required papers applies to every decision from then on, waiting dossiers included. Papers already sent and products on sale stay as they are.
+- **Same name saved twice at the same moment** (paper types, ingredients): the second gets 409 instead of a server error.
+- **Audit log.** Values under keys that name a password, token, secret, hash, identity number, tax code, phone, e-mail, address, recipient, a person's or company's legal name or a file address are shown as "(đã ẩn)", in the page and in the older `GET /staff/audit-log`. Buyers appear by number only. Text a person typed as a reason is shown as written.
+
+## Decisions 2026-12-25 (payments being checked, confirmed complaints, escalation)
+
+Decided by the owner on open issues 100, 103 and 104. No schema change, no new status or transition.
+
+- **An order whose payment is being checked is not cancelled (closes #100).** The 30-minute job leaves an order alone while one of its CHARGEs is NEEDS_CHECK; its stock stays reserved. After the reconciliation: confirmed, and the answer had arrived within the 30 minutes → the order goes on; the answer arrived later → cancelled, refunds opened; marked failed after the 30 minutes → the next run of the job cancels what is still PLACED and releases the stock.
+- **When an answer arrived.** `PAYMENT_TXN.confirmed_at` of a CHARGE is written when the gateway's answer comes, also when its `gateway_ref` was already used (the reference itself is not kept). For older rows without it, the time of the first NEEDS_CHECK row in AUDIT_LOG counts. If the gateway answers again with a usable reference, the time of that later answer counts. The moment staff settle the payment never decides.
+- **Confirmed complaint without a measure (closes #103).** Holders of `MEASURE_PROPOSE` get a card on the start page and the list "Khiếu nại đúng, chưa có biện pháp": RESOLVED + CONFIRMED, no measure ever proposed for that complaint. They propose one, or write "Không cần biện pháp" with a reason (AUDIT_LOG: COMPLAINT / NO_MEASURE; the complaint does not change and a measure can still be proposed later).
+- **"Chuyển cấp" on a complaint is not offered any more (closes #104).** Only a refund above the limit goes to the Administrator (AD05), by itself, and measures have an escalation of their own. The endpoint stays; a complaint that is ESCALATED already can be concluded or closed by its assignee.
+- **Header for staff.** With only a staff session the header shows the staff member's name and "Đăng xuất", without address and cart.

@@ -5,7 +5,7 @@ charge is reported as pending payment and is not goods sold until it is paid. No
 
 from datetime import date, datetime, time, timedelta
 
-from sqlalchemy import and_, exists, func, or_, select
+from sqlalchemy import and_, exists, func, join, or_, select
 from sqlalchemy.orm import Session
 
 from app.core import clock
@@ -41,11 +41,14 @@ from app.models.enums import (
     TxnType,
     Verification,
 )
-from app.modules.reports import schemas
-from app.shared.permissions import has_permission
+from app.modules.measures.service import waiting_complaints
+from app.modules.reports import queue_items, schemas, todo
+from app.modules.reports.audit_view import audit_rows, redact
+from app.modules.reports.queue_items import EXPIRY_WINDOW_DAYS
+from app.shared.permissions import staff_roles_and_permissions
 
 QUEUE_LIMIT = 10
-EXPIRY_WINDOW_DAYS = 30
+AGE = {"complaints_without_measure": Complaint.resolved_at}  # where the lowest id is not the oldest case
 DEAD = (ShopOrderStatus.CANCELLED.value, ShopOrderStatus.REJECTED.value)
 
 
@@ -65,6 +68,7 @@ def _queues(today: date):
         ("complaints_open", "COMPLAINT_HANDLE", Complaint.complaint_id,
          Complaint.status.in_([ComplaintStatus.OPEN.value, ComplaintStatus.NEED_EVIDENCE.value, ComplaintStatus.AWAITING_SELLER.value,
                                ComplaintStatus.ESCALATED.value])),
+        ("complaints_without_measure", "MEASURE_PROPOSE", Complaint.complaint_id, waiting_complaints()),
         ("refunds_to_decide", "REFUND_APPROVE", Refund.refund_id,
          Refund.status.in_([RefundStatus.UNDER_REVIEW.value, RefundStatus.ESCALATED.value])),
         ("measures_to_decide", "MEASURE_DECIDE", Measure.measure_id,
@@ -74,20 +78,27 @@ def _queues(today: date):
 
 
 def work_queues(session: Session, staff_id: int, today: date) -> schemas.WorkQueuesOut:
+    """`count` and `oldest_ids` describe the whole queue; `todo_count` and `items` only what this person can act on now."""
+    permissions = set(staff_roles_and_permissions(session, staff_id)[1])
+    mine = todo.rules(session, staff_id, permissions, today)
+    total = lambda col, cond: session.scalar(select(func.count()).select_from(col.class_).where(cond)) or 0  # noqa: E731
     out = []
     for code, permission, id_col, where in _queues(today):
-        if not has_permission(session, staff_id, permission):
+        if permission not in permissions:
             continue
-        count = session.scalar(select(func.count()).select_from(id_col.class_).where(where)) or 0
-        ids = list(session.scalars(select(id_col).where(where).order_by(id_col).limit(QUEUE_LIMIT)))
-        out.append(schemas.QueueOut(queue=code, permission=permission, count=count, oldest_ids=ids))
+        narrow = mine.get(code, where)
+        out.append(schemas.QueueOut(
+            queue=code, permission=permission, count=total(id_col, where),
+            oldest_ids=list(session.scalars(select(id_col).where(where).order_by(AGE.get(code, id_col), id_col).limit(QUEUE_LIMIT))),
+            todo_count=total(id_col, narrow), items=queue_items.oldest(session, code, narrow, today, QUEUE_LIMIT)))
     return schemas.WorkQueuesOut(queues=out)
 
 
 # --- reports -----------------------------------------------------------------------------------------------------
 
 def period_bounds(start: date, end: date) -> tuple[datetime, datetime]:
-    if end < start or (end - start).days > 365:
+    # The calendar of Python ends at both sides: the day after `end` and the period before `start` must exist.
+    if end < start or (end - start).days > 365 or start.year < 3 or end == date.max:
         raise Invalid("INVALID_PERIOD", "Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày.",
                       {"from": str(start), "to": str(end)})
     return datetime.combine(start, time.min), datetime.combine(end + timedelta(days=1), time.min)
@@ -98,34 +109,55 @@ def was_paid():
                           PaymentTxn.result_status == ResultStatus.SUCCESS.value)
 
 
-def _line_value(session: Session, where) -> int:
-    return int(session.scalar(
-        select(func.coalesce(func.sum(OrderLine.quantity * OrderLine.unit_price), 0))
-        .select_from(OrderLine).join(ShopOrder, ShopOrder.shop_order_id == OrderLine.shop_order_id)
-        .join(Order, Order.order_id == ShopOrder.order_id).where(where)) or 0)
+def _per_day(session: Session, at, value, *where, source) -> dict[date, int]:
+    day = func.date(at)
+    return {d: int(n) for d, n in session.execute(select(day, value).select_from(source).where(*where).group_by(day))}
 
 
-def overview(session: Session, start: date, end: date) -> schemas.OverviewOut:
+def _days(session: Session, start: date, end: date) -> list[schemas.DayOut]:
+    """Every figure of the overview on its own calendar day: orders on the day they were placed, refunds on the day they
+    were opened."""
     lo, hi = period_bounds(start, end)
     in_period = and_(Order.placed_at >= lo, Order.placed_at < hi)
     live = ShopOrder.status.not_in(DEAD)
     cod_or_paid = or_(Order.payment_method == PaymentMethod.COD.value, was_paid())
     unpaid_online = and_(Order.payment_method == PaymentMethod.ONLINE.value, ~was_paid())
-    placed = session.scalar(select(func.count()).select_from(Order).where(in_period)) or 0
-    cancelled = session.scalar(select(func.count()).select_from(ShopOrder).join(Order, Order.order_id == ShopOrder.order_id)
-                               .where(in_period, ShopOrder.status.in_(DEAD))) or 0
-    pending_orders = session.scalar(
-        select(func.count(func.distinct(Order.order_id))).select_from(ShopOrder).join(Order, Order.order_id == ShopOrder.order_id)
-        .where(in_period, live, unpaid_online)) or 0
-    refunds = {s: (0, 0) for s in (r.value for r in RefundStatus)}
-    for status, n, amount in session.execute(select(Refund.status, func.count(), func.coalesce(func.sum(Refund.amount), 0))
-                                             .where(Refund.opened_at >= lo, Refund.opened_at < hi).group_by(Refund.status)):
-        refunds[status] = (n, int(amount))
+    shop_orders = join(ShopOrder, Order, Order.order_id == ShopOrder.order_id)
+    lines = join(OrderLine, shop_orders, ShopOrder.shop_order_id == OrderLine.shop_order_id)
+    value = func.sum(OrderLine.quantity * OrderLine.unit_price)
+    placed = _per_day(session, Order.placed_at, func.count(), in_period, source=Order)
+    goods = _per_day(session, Order.placed_at, value, in_period, live, cod_or_paid, source=lines)
+    cancelled = _per_day(session, Order.placed_at, func.count(), in_period, ShopOrder.status.in_(DEAD), source=shop_orders)
+    pending = _per_day(session, Order.placed_at, func.count(func.distinct(Order.order_id)), in_period, live, unpaid_online, source=shop_orders)
+    pending_value = _per_day(session, Order.placed_at, value, in_period, live, unpaid_online, source=lines)
+    opened = func.date(Refund.opened_at)
+    refunds = {(d, s): (n, int(a)) for d, s, n, a in session.execute(
+        select(opened, Refund.status, func.count(), func.sum(Refund.amount))
+        .where(Refund.opened_at >= lo, Refund.opened_at < hi).group_by(opened, Refund.status))}
+    return [schemas.DayOut(
+        date=d, placed=placed.get(d, 0), goods_value=goods.get(d, 0), cancelled_shop_orders=cancelled.get(d, 0),
+        pending_orders=pending.get(d, 0), pending_value=pending_value.get(d, 0),
+        refunds=[_refund_row(s.value, [refunds.get((d, s.value), (0, 0))]) for s in RefundStatus])
+        for d in (start + timedelta(days=i) for i in range((end - start).days + 1))]
+
+
+def _refund_row(status: str, parts: list[tuple[int, int]]) -> schemas.RefundSummary:
+    return schemas.RefundSummary(status=status, count=sum(n for n, _ in parts), amount=sum(a for _, a in parts))
+
+
+def daily(session: Session, start: date, end: date) -> schemas.DailyOut:
+    return schemas.DailyOut(period={"from": start, "to": end}, days=_days(session, start, end))
+
+
+def overview(session: Session, start: date, end: date) -> schemas.OverviewOut:
+    """The sum of the days, so the two reports cannot disagree. An order has one day, so distinct orders add up too."""
+    days = _days(session, start, end)
+    total = lambda name: sum(getattr(d, name) for d in days)  # noqa: E731
     return schemas.OverviewOut(
         period={"from": start, "to": end},
-        orders=schemas.OrdersOut(placed=placed, goods_value=_line_value(session, and_(in_period, live, cod_or_paid)), cancelled_shop_orders=cancelled),
-        pending_payment=schemas.PendingPaymentOut(orders=pending_orders, value=_line_value(session, and_(in_period, live, unpaid_online))),
-        refunds=[schemas.RefundSummary(status=s, count=n, amount=a) for s, (n, a) in refunds.items()])
+        orders=schemas.OrdersOut(placed=total("placed"), goods_value=total("goods_value"), cancelled_shop_orders=total("cancelled_shop_orders")),
+        pending_payment=schemas.PendingPaymentOut(orders=total("pending_orders"), value=total("pending_value")),
+        refunds=[_refund_row(s.value, [(r.count, r.amount) for d in days for r in d.refunds if r.status == s.value]) for s in RefundStatus])
 
 
 def _pairs(rows) -> dict:
@@ -172,21 +204,12 @@ def sellers(session: Session, start: date, end: date) -> list[schemas.ShopReport
 
 def audit(session: Session, *, entity_name: str | None, entity_id: str | None, action: str | None, staff_id: int | None,
           start: date | None, end: date | None, page: int, page_size: int) -> schemas.AuditPage:
-    where = []
-    for column, value in ((AuditLog.entity_name, entity_name), (AuditLog.entity_id, entity_id), (AuditLog.action, action),
-                          (AuditLog.staff_id, staff_id)):
-        if value is not None:
-            where.append(column == value)
-    if start is not None:
-        where.append(AuditLog.logged_at >= datetime.combine(start, time.min))
-    if end is not None:
-        where.append(AuditLog.logged_at < datetime.combine(end + timedelta(days=1), time.min))
-    total = session.scalar(select(func.count()).select_from(AuditLog).where(*where)) or 0
-    rows = session.scalars(select(AuditLog).where(*where).order_by(AuditLog.log_id.desc()).offset((page - 1) * page_size).limit(page_size))
+    rows, total = audit_rows(session, ((AuditLog.entity_name, entity_name), (AuditLog.entity_id, entity_id), (AuditLog.action, action),
+                                       (AuditLog.staff_id, staff_id)), start, end, page, page_size)
     return schemas.AuditPage(items=[schemas.AuditRow(
         log_id=r.log_id, logged_at=r.logged_at, actor_type=r.actor_type, staff_id=r.staff_id, seller_id=r.seller_id, buyer_id=r.buyer_id,
-        entity_name=r.entity_name, entity_id=r.entity_id, action=r.action, old_value=r.old_value, new_value=r.new_value, reason=r.reason)
-        for r in rows], total=total, page=page, page_size=page_size)
+        entity_name=r.entity_name, entity_id=r.entity_id, action=r.action, old_value=redact(r.old_value), new_value=redact(r.new_value),
+        reason=r.reason) for r in rows], total=total, page=page, page_size=page_size)
 
 
 def today() -> date:

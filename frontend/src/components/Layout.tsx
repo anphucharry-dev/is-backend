@@ -1,11 +1,13 @@
 import { Camera, ChevronDown, MapPin, Search as SearchIcon, ShoppingCart, Store } from 'lucide-react'
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent, type MouseEvent } from 'react'
 import { Link, Outlet, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api/client'
 import { useAddresses, useCart, useMe } from '../api/hooks'
+import { useStaffMe } from '../api/staff'
 import type { CatalogPage } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
+import { focusOn } from '../lib/focusResult'
 import { vnd } from '../lib/format'
 import { ImageSearchCtx, ImageSearchDialog } from './ImageSearch'
 
@@ -95,8 +97,16 @@ function SearchBar({ onCamera }: { onCamera: () => void }) {
 }
 
 function TopAccount() {
-  const { buyerToken, logout } = useAuth()
+  const { buyerToken, staffToken, logout, logoutStaff } = useAuth()
   const me = useMe()
+  const staff = useStaffMe()
+  if (!buyerToken && staffToken)
+    return (
+      <span className="top-links top-me">
+        <span className="top-name">{staff.data?.full_name ?? 'Nhân viên'}</span>
+        <button type="button" onClick={logoutStaff}>Đăng xuất</button>
+      </span>
+    )
   if (!buyerToken)
     return (
       <span className="top-links">
@@ -144,31 +154,39 @@ function CartButton() {
 
 export function Layout() {
   const [camera, setCamera] = useState(false)
+  const { buyerToken, staffToken } = useAuth()
+  /** Staff do not shop: without a buyer there is no address and no cart to show. */
+  const staffOnly = !!staffToken && !buyerToken
+  /** In the staff area the menu stands inside the content, so the link goes on to the heading of the page. */
+  const skip = (e: MouseEvent) => {
+    const heading = document.querySelector<HTMLElement>('.admin-main h1')
+    if (heading) { e.preventDefault(); focusOn(heading) }
+  }
   return (
     <ImageSearchCtx.Provider value={() => setCamera(true)}>
-      <a className="skip" href="#main">
+      <a className="skip" href="#main" onClick={skip}>
         Bỏ qua điều hướng
       </a>
       <header className="header">
         <div className="topbar">
           <div className="topbar-in">
-            <nav className="top-links" aria-label="Kênh khác">
+            <nav className={`top-links ${staffToken ? 'top-staff' : ''} ${staffOnly ? 'staff-only' : ''}`.trim()} aria-label="Kênh khác">
               <Link to="/kenh-nguoi-ban">
                 <Store size={14} aria-hidden /> Kênh Người Bán
               </Link>
               <Link to="/ban-hang/dang-ky">Trở thành người bán</Link>
               <Link to="/don-hang">Đơn mua</Link>
               <Link to="/blog">Blog</Link>
+              {staffToken && <Link to="/admin">Khu quản trị</Link>}
             </nav>
             <TopAccount />
           </div>
         </div>
         <div className="mainbar">
-          <div className="mainbar-in">
+          <div className={staffOnly ? 'mainbar-in mainbar-staff' : 'mainbar-in'}>
             <Logo />
             <SearchBar onCamera={() => setCamera(true)} />
-            <Deliver />
-            <CartButton />
+            {!staffOnly && <><Deliver /><CartButton /></>}
           </div>
         </div>
       </header>

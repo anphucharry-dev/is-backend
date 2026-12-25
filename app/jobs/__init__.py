@@ -1,7 +1,8 @@
 """Scheduled jobs (APScheduler; Decisions 2026-12-15 M5a #48).
 
 cancel_unpaid_orders: an ONLINE order whose CHARGE is not SUCCESS 30 minutes after placed_at has its
-shop orders CANCELLED by SYSTEM and their reservations RELEASED, once (ERD §8). No start date: the first
+shop orders CANCELLED by SYSTEM and their reservations RELEASED, once (ERD §8). While a CHARGE is NEEDS_CHECK
+the order waits for the reconciliation (owner's decision 2026-12-25). No start date: the first
 run also sweeps orders placed before the job existed (#43). Each order is handled in its own transaction,
 locking ORDERS → PAYMENT_TXN → SHOP_ORDER, and the CHARGE status is re-read after the lock. Only shop
 orders still PLACED are cancelled; REJECTED ones are never overwritten.
@@ -41,17 +42,19 @@ from app.modules.selling import service as selling
 from app.shared.audit import Actor
 
 logger = logging.getLogger(__name__)
+# A paid order, or one whose payment staff still have to check, is not "unpaid".
+HOLDS = (ResultStatus.SUCCESS.value, ResultStatus.NEEDS_CHECK.value)
 
 
 def _due_orders(now) -> list[int]:
     s = new_session()
     try:
-        paid = exists().where(PaymentTxn.order_id == Order.order_id, PaymentTxn.txn_type == TxnType.CHARGE.value,
-                              PaymentTxn.result_status == ResultStatus.SUCCESS.value)
+        held = exists().where(PaymentTxn.order_id == Order.order_id, PaymentTxn.txn_type == TxnType.CHARGE.value,
+                              PaymentTxn.result_status.in_(HOLDS))
         open_shop_order = exists().where(ShopOrder.order_id == Order.order_id, ShopOrder.status == ShopOrderStatus.PLACED.value)
         return list(s.scalars(select(Order.order_id).where(
             Order.payment_method == PaymentMethod.ONLINE.value, Order.placed_at <= now - PAYMENT_WINDOW,
-            open_shop_order, ~paid).order_by(Order.order_id)))
+            open_shop_order, ~held).order_by(Order.order_id)))
     finally:
         s.close()
 
@@ -65,11 +68,9 @@ def cancel_unpaid_orders() -> int:
         try:
             order = lifecycle.lock_order(s, order_id)
             charges = lifecycle.lock_charges(s, order_id)
-            if any(t.result_status == ResultStatus.SUCCESS.value for t in charges):
+            if any(t.result_status in HOLDS for t in charges):
                 s.rollback()
-                continue  # paid meanwhile
-            if any(t.result_status == ResultStatus.NEEDS_CHECK.value for t in charges):
-                logger.warning("order %s has a NEEDS_CHECK charge; cancelling it anyway (reconciliation: M6)", order_id)
+                continue  # paid meanwhile, or an answer came that staff must check
             changed = [lifecycle.cancel_shop_order(s, so, CancelledBy.SYSTEM.value, UNPAID_REASON, Actor.system(), now,
                                                    order.buyer_id)
                        for so in lifecycle.lock_shop_orders(s, order_id) if so.status == ShopOrderStatus.PLACED.value]

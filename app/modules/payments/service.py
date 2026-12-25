@@ -8,15 +8,16 @@ charge that is CANCELLED or REJECTED gets one REFUND in UNDER_REVIEW (Decisions 
 import json
 import logging
 import uuid
+from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core import clock
 from app.core.errors import Conflict, Invalid, NotFound, Unauthorized
 from app.integrations import payment
-from app.models import Order, PaymentTxn, ShopOrder
+from app.models import AuditLog, Order, PaymentTxn, Refund, ShopOrder
 from app.models.enums import (
     CancelledBy,
     PaymentMethod,
@@ -38,6 +39,41 @@ UNPAID_REASON = "Không thanh toán thành công trong 30 phút sau khi đặt"
 LATE_REFUND_REASON = "Thanh toán đến sau khi đơn đã hủy"
 
 
+def window_open(order: Order, at: datetime) -> bool:
+    return at < order.placed_at + PAYMENT_WINDOW
+
+
+def paid_by_another(charges: list[PaymentTxn], txn: PaymentTxn) -> bool:
+    return any(t.result_status == ResultStatus.SUCCESS.value for t in charges if t.txn_id != txn.txn_id)
+
+
+def arrival(session: Session, txn: PaymentTxn, now: datetime) -> datetime:
+    """When the gateway's answer came, however late staff settle it. Rows from before 2026-12-25 have no time for a reused
+    gateway_ref: then it is the moment the answer was set aside for a check."""
+    return txn.confirmed_at or session.scalar(select(func.min(AuditLog.logged_at)).where(
+        AuditLog.entity_name == "PAYMENT_TXN", AuditLog.entity_id == str(txn.txn_id), AuditLog.action == "NEEDS_CHECK")) or now
+
+
+@dataclass(frozen=True)
+class ChargePlan:
+    """What a successful CHARGE does to the shop orders of its order."""
+    late: bool
+    kept: list[ShopOrder]
+    cancelled: list[ShopOrder]
+    refunded: list[ShopOrder]
+
+
+def plan_charge(order: Order, shop_orders: list[ShopOrder], covered: set[int], has_refund: set[int], arrived: datetime) -> ChargePlan:
+    """Decides, changes nothing: apply_charge_success() carries it out and the reconciliation page announces it.
+    `covered`: the shop orders the charge paid for; `has_refund`: those with a refund already."""
+    late = not window_open(order, arrived)
+    live = [so for so in shop_orders if so.status not in lifecycle.CLOSED]
+    kept, cancelled = ([], live) if late else (live, [])
+    # Every shop order the charge paid for that is now CANCELLED or REJECTED gets one REFUND (#47, M5b).
+    return ChargePlan(late, kept, cancelled, [so for so in shop_orders if so not in kept and so.shop_order_id in covered
+                                              and so.shop_order_id not in has_refund])
+
+
 def create_charge(session: Session, buyer_id: int, order_id: int) -> schemas.PaymentOut:
     order = lifecycle.lock_order(session, order_id)
     if order is None or order.buyer_id != buyer_id:
@@ -49,7 +85,7 @@ def create_charge(session: Session, buyer_id: int, order_id: int) -> schemas.Pay
         raise Conflict("PAYMENT_EXISTS", "Đơn đã có một giao dịch thanh toán đang xử lý hoặc đã thành công.")
     shop_orders = lifecycle.lock_shop_orders(session, order_id)
     now = clock.now()
-    if now >= order.placed_at + PAYMENT_WINDOW:
+    if not window_open(order, now):
         raise Conflict("PAYMENT_WINDOW_CLOSED", "Đã quá 30 phút kể từ lúc đặt hoặc đơn đã hủy, không thanh toán được nữa.")
     live = [so for so in shop_orders if so.status not in lifecycle.CLOSED]
     if not live:
@@ -96,17 +132,15 @@ def apply_charge_success(session: Session, order: Order, charges: list[PaymentTx
     txn.result_status = ResultStatus.SUCCESS.value
     session.flush()
     record(session, Actor.system(), "PAYMENT_TXN", txn.txn_id, "SUCCESS", new={"gateway_ref": txn.gateway_ref})
-    late = arrived >= order.placed_at + PAYMENT_WINDOW
-    for so in shop_orders:
-        if late:
-            lifecycle.cancel_shop_order(session, so, CancelledBy.SYSTEM.value, UNPAID_REASON, Actor.system(), now,
-                                        order.buyer_id)
-        elif so.status not in lifecycle.CLOSED:
-            notify("SELLER", so.seller_id, "SHOP_ORDER_PAID", {"shop_order_id": so.shop_order_id})
-    # Every shop order the charge paid for that is now CANCELLED or REJECTED gets one REFUND (#47, M5b).
-    for so in lifecycle.included_in_charge(session, txn, shop_orders):
-        if so.status in lifecycle.CLOSED:
-            lifecycle.open_refund(session, order, so, LATE_REFUND_REASON, now)
+    ids = [so.shop_order_id for so in shop_orders]
+    plan = plan_charge(order, shop_orders, lifecycle.covered_by_charges(session, {txn.txn_id: ids})[txn.txn_id],
+                       set(session.scalars(select(Refund.shop_order_id).where(Refund.shop_order_id.in_(ids)))), arrived)
+    for so in plan.cancelled:
+        lifecycle.cancel_shop_order(session, so, CancelledBy.SYSTEM.value, UNPAID_REASON, Actor.system(), now, order.buyer_id)
+    for so in plan.kept:
+        notify("SELLER", so.seller_id, "SHOP_ORDER_PAID", {"shop_order_id": so.shop_order_id})
+    for so in plan.refunded:
+        lifecycle.open_refund(session, order, so, LATE_REFUND_REASON, now)
 
 
 def handle_callback(session: Session, data: schemas.CallbackIn) -> schemas.PaymentOut:
@@ -123,22 +157,23 @@ def handle_callback(session: Session, data: schemas.CallbackIn) -> schemas.Payme
 
     if txn.gateway_ref is not None:
         if txn.gateway_ref != data.gateway_ref:
-            _needs_check(session, txn, "a second, different answer for the same request")
+            _needs_check(session, txn, lifecycle.SECOND_ANSWER)
         return orders.payment_out(txn)  # the same answer again is recorded once
     if session.scalars(select(PaymentTxn.txn_id).where(PaymentTxn.gateway_ref == data.gateway_ref)).first() is not None:
-        _needs_check(session, txn, "gateway_ref already used by another transaction")
+        txn.confirmed_at = txn.confirmed_at or now  # the reference is not kept, the time of the answer is
+        _needs_check(session, txn, lifecycle.REFERENCE_REUSED)
         return orders.payment_out(txn)
     txn.gateway_ref, txn.confirmed_at = data.gateway_ref, now
     if data.amount != int(txn.amount):
-        _needs_check(session, txn, f"amount {data.amount} differs from {int(txn.amount)}")
+        _needs_check(session, txn, lifecycle.amount_differs(data.amount, int(txn.amount)))
         return orders.payment_out(txn)
     if data.result == ResultStatus.FAILED.value:
         txn.result_status = ResultStatus.FAILED.value
         session.flush()
         record(session, Actor.system(), "PAYMENT_TXN", txn.txn_id, "FAILED")
         return orders.payment_out(txn)
-    if any(t.result_status == ResultStatus.SUCCESS.value for t in charges if t.txn_id != txn.txn_id):
-        _needs_check(session, txn, "the order is already paid")
+    if paid_by_another(charges, txn):
+        _needs_check(session, txn, lifecycle.ALREADY_PAID)
         return orders.payment_out(txn)
 
     apply_charge_success(session, order, charges, shop_orders, txn, now, now)
@@ -168,12 +203,12 @@ def reconcile(session: Session, staff_id: int, txn_id: int, decision: str, note:
         raise Conflict("PAYMENT_NOT_RECONCILABLE", "Giao dịch này không ở trạng thái cần kiểm tra.",
                        {"result_status": txn.result_status})
     now = clock.now()
-    arrived = txn.confirmed_at or now
+    arrived = arrival(session, txn, now)
     success = decision == "CONFIRM_SUCCESS"
     if txn.txn_type == TxnType.CHARGE.value:
         charges = [t for t in txns if t.txn_type == TxnType.CHARGE.value]
         shop_orders = lifecycle.lock_shop_orders(session, order.order_id)           # 3. SHOP_ORDER
-        if success and any(t.result_status == ResultStatus.SUCCESS.value for t in charges if t.txn_id != txn_id):
+        if success and paid_by_another(charges, txn):
             raise Conflict("DUPLICATE_PAYMENT", "Đơn đã có một khoản thanh toán thành công khác; chỉ đánh dấu thất bại "
                            "và hoàn tiền ở cổng thanh toán.")
         if success:
@@ -194,20 +229,23 @@ def demo_refund_result(session: Session, txn_id: int, result: str) -> schemas.Pa
     txn = session.get(PaymentTxn, txn_id)
     if txn is None or txn.txn_type != TxnType.REFUND.value:
         raise NotFound("PAYMENT_NOT_FOUND", "Không tìm thấy giao dịch thanh toán.")
-    raw, signature = payment.SimulatedGateway.callback_body(txn.request_ref, txn.amount, result)
-    return handle_callback(session, parse_callback(raw, signature))
+    return _press(session, txn, result)
 
 
-def demo_result(session: Session, buyer_id: int, txn_id: int, result: str) -> schemas.PaymentOut:
-    """Plays the buyer finishing payment on the simulated gateway: the gateway signs a callback with the
-    amount stored in the database, and it goes through the same checks as a real callback. A gateway answers a
-    request once: a second press of the button repeats the recorded answer instead of inventing another one."""
-    txn = session.get(PaymentTxn, txn_id)
-    if txn is None or session.get(Order, txn.order_id).buyer_id != buyer_id:
-        raise NotFound("PAYMENT_NOT_FOUND", "Không tìm thấy giao dịch thanh toán.")
+def _press(session: Session, txn: PaymentTxn, result: str) -> schemas.PaymentOut:
+    """A gateway answers a request once: a second press repeats the recorded answer instead of inventing another one."""
     lifecycle.lock_order(session, txn.order_id)  # a double click arrives as two requests at the same time
     session.refresh(txn)
     if txn.gateway_ref is not None:
         return orders.payment_out(txn)
     raw, signature = payment.SimulatedGateway.callback_body(txn.request_ref, txn.amount, result)
     return handle_callback(session, parse_callback(raw, signature))
+
+
+def demo_result(session: Session, buyer_id: int, txn_id: int, result: str) -> schemas.PaymentOut:
+    """Plays the buyer finishing payment on the simulated gateway: the gateway signs a callback with the
+    amount stored in the database, and it goes through the same checks as a real callback."""
+    txn = session.get(PaymentTxn, txn_id)
+    if txn is None or session.get(Order, txn.order_id).buyer_id != buyer_id:
+        raise NotFound("PAYMENT_NOT_FOUND", "Không tìm thấy giao dịch thanh toán.")
+    return _press(session, txn, result)

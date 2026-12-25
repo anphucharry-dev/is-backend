@@ -130,6 +130,15 @@ class CaseViewer(BaseModel):
     can_settle_payout: bool = Field(description="Máy chủ demo và có PAYMENT_RECONCILE: giả lập kết quả chuyển tiền")
 
 
+class CaseMeasure(BaseModel):
+    """A measure that is waiting or in force on the product complained about (or on one of its batches)."""
+    measure_id: int
+    action: Literal["HIDE_PRODUCT", "LOCK_BATCH"]
+    status: str
+    product_name: str
+    batch_code: str | None
+
+
 class StaffComplaintOut(SellerComplaintOut):
     buyer_id: int
     seller_id: int
@@ -144,6 +153,7 @@ class StaffComplaintOut(SellerComplaintOut):
     refunds: list[StaffRefundOut]
     collected: int = Field(description="Số tiền đã thu của đơn shop này")
     refund_available: int = Field(description="Còn hoàn được: đã thu trừ các khoản hoàn còn hiệu lực")
+    live_measures: list[CaseMeasure] = Field(description="Đề xuất hoặc biện pháp chưa kết thúc với sản phẩm bị khiếu nại; khiếu nại cả đơn: với mọi sản phẩm trong đơn")
     viewer: CaseViewer
 
 
@@ -162,3 +172,4 @@ class StaffQueueItem(BaseModel):
     assigned_active: bool | None
     seller_answered: bool
     refund_status: str | None = Field(description="Trạng thái của khoản hoàn mới nhất từ khiếu nại này")
+    product_names: list[str] = Field(description="Sản phẩm bị khiếu nại; khiếu nại cả đơn thì gồm mọi sản phẩm trong đơn")

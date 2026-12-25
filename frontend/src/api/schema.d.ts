@@ -33,7 +33,7 @@ export interface paths {
         };
         /**
          * Staff Badges
-         * @description Số việc đang chờ nhân viên, theo từng tab; null khi không có quyền.
+         * @description Số việc đang chờ nhân viên, theo từng mục menu; null khi không có quyền.
          */
         get: operations["staff_badges_staff_badges_get"];
         put?: never;
@@ -1607,6 +1607,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/refunds/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Board
+         * @description Các khoản hoàn theo bước: cần quyết định, đang chuyển, xong, lỗi; kèm điều người đang xem được làm.
+         */
+        get: operations["board_staff_refunds_board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/refunds/{refund_id}": {
         parameters: {
             query?: never;
@@ -1701,6 +1721,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/payments/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Board
+         * @description Giao dịch cần đối soát kèm lý do, và điều sẽ xảy ra với đơn hoặc khoản hoàn khi chốt theo từng cách.
+         */
+        get: operations["board_staff_payments_board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/payments/{txn_id}/reconcile": {
         parameters: {
             query?: never;
@@ -1737,6 +1777,166 @@ export interface paths {
          * @description Đề xuất ẩn sản phẩm (HIDE_PRODUCT) hoặc khóa lô (LOCK_BATCH), kèm khiếu nại làm căn cứ nếu có.
          */
         post: operations["propose_staff_measures_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/measures/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Targets
+         * @description Chọn sản phẩm hoặc lô để đề xuất biện pháp, và cho biết bước của người đang xem có hiệu lực ngay không.
+         */
+        get: operations["targets_staff_measures_targets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/measures/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Board
+         * @description Danh sách biện pháp: chờ quyết định, đang áp dụng, đã kết thúc.
+         */
+        get: operations["board_staff_measures_board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/measures/waiting-complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Waiting Complaints
+         * @description Khiếu nại đã kết luận là đúng mà chưa ai đề xuất biện pháp hoặc ghi là không cần; kết luận cũ nhất trước.
+         */
+        get: operations["waiting_complaints_staff_measures_waiting_complaints_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/complaints/{complaint_id}/no-measure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * No Measure
+         * @description Ghi rằng khiếu nại đúng này không cần biện pháp với sản phẩm. Khiếu nại giữ nguyên; sau này vẫn đề xuất được.
+         */
+        post: operations["no_measure_staff_complaints__complaint_id__no_measure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/measures/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit
+         * @description Đề xuất và, nếu người gửi có quyền quyết định, áp dụng hoặc chuyển lên quản trị viên trong cùng một lần.
+         */
+        post: operations["submit_staff_measures_submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/measures/{measure_id}/detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Full Detail
+         * @description Một biện pháp kèm khiếu nại làm căn cứ và các đơn liên quan, không nêu tên người mua.
+         */
+        get: operations["full_detail_staff_measures__measure_id__detail_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/measures/{measure_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Photo
+         * @description Ảnh của đúng sản phẩm trong biện pháp này, kể cả khi sản phẩm đang bị ẩn.
+         */
+        get: operations["photo_staff_measures__measure_id__photo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/measures/{measure_id}/evidence/{evidence_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Evidence File
+         * @description Bằng chứng của khiếu nại làm căn cứ cho biện pháp này. Mỗi lần mở đều được ghi nhật ký.
+         */
+        get: operations["evidence_file_staff_measures__measure_id__evidence__evidence_id__file_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2156,6 +2356,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/sellers/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Tìm cửa hàng để xem, đình chỉ hoặc khôi phục, từng trang.
+         */
+        get: operations["search_staff_sellers_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/sellers/{seller_id}": {
         parameters: {
             query?: never;
@@ -2226,7 +2446,7 @@ export interface paths {
         };
         /**
          * Work Queues
-         * @description Chỉ trả hàng đợi mà người gọi có quyền xử lý: số lượng và tối đa 10 mã cũ nhất.
+         * @description Chỉ trả hàng đợi mà người gọi có quyền xử lý: số lượng, tối đa 10 mã cũ nhất, và những việc họ làm được ngay.
          */
         get: operations["work_queues_staff_work_queues_get"];
         put?: never;
@@ -2249,6 +2469,26 @@ export interface paths {
          * @description Số đơn, giá trị hàng bán, đơn bị hủy, hoàn tiền theo trạng thái; đơn ONLINE chưa thanh toán tách riêng (pending_payment).
          */
         get: operations["overview_staff_reports_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/reports/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daily
+         * @description Các số của /reports/overview theo từng ngày (giờ Việt Nam); cộng lại đúng bằng tổng.
+         */
+        get: operations["daily_staff_reports_daily_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2286,9 +2526,49 @@ export interface paths {
         };
         /**
          * Audit Log
-         * @description Nhật ký nghiệp vụ, mới nhất trước. Chỉ đọc.
+         * @description Nhật ký nghiệp vụ, mới nhất trước. Chỉ đọc. Giá trị riêng tư trong old_value / new_value là "(đã ẩn)".
          */
         get: operations["audit_log_staff_audit_log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/audit-log/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit Log View
+         * @description Nhật ký kèm tên người làm và tên đối tượng. `kind` là entity_name. Người mua chỉ hiện dưới dạng số.
+         */
+        get: operations["audit_log_view_staff_audit_log_view_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/audit-log/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit Log People
+         * @description Để lọc nhật ký theo nhân viên, kể cả người đã nghỉ.
+         */
+        get: operations["audit_log_people_staff_audit_log_people_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2453,6 +2733,11 @@ export interface components {
             /** Roles */
             roles: string[];
         };
+        /**
+         * ActorType
+         * @enum {string}
+         */
+        ActorType: "BUYER" | "SELLER" | "STAFF" | "SYSTEM" | "PARTNER";
         /** AddressIn */
         AddressIn: {
             /** Recipient Name */
@@ -2608,6 +2893,13 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** AuditPerson */
+        AuditPerson: {
+            /** Staff Id */
+            staff_id: number;
+            /** Full Name */
+            full_name: string;
+        };
         /** AuditRow */
         AuditRow: {
             /** Log Id */
@@ -2629,6 +2921,51 @@ export interface components {
             entity_name: string;
             /** Entity Id */
             entity_id: string;
+            /** Action */
+            action: string;
+            /** Old Value */
+            old_value: string | null;
+            /** New Value */
+            new_value: string | null;
+            /** Reason */
+            reason: string | null;
+        };
+        /** AuditViewPage */
+        AuditViewPage: {
+            /** Items */
+            items: components["schemas"]["AuditViewRow"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** AuditViewRow */
+        AuditViewRow: {
+            /** Log Id */
+            log_id: number;
+            /**
+             * Logged At
+             * Format: date-time
+             */
+            logged_at: string;
+            /** Actor Type */
+            actor_type: string;
+            /**
+             * Actor Name
+             * @description Tên nhân viên hoặc cửa hàng; người mua chỉ có số; null với hệ thống và đối tác
+             */
+            actor_name: string | null;
+            /** Entity Name */
+            entity_name: string;
+            /** Entity Id */
+            entity_id: string;
+            /**
+             * Subject
+             * @description Tên của đối tượng; null khi không còn hoặc không có tên
+             */
+            subject: string | null;
             /** Action */
             action: string;
             /** Old Value */
@@ -2931,6 +3268,78 @@ export interface components {
             /** Status */
             status?: ("DRAFT" | "PUBLISHED" | "ARCHIVED") | null;
         };
+        /** BoardCounts */
+        BoardCounts: {
+            /** Pending */
+            pending: number;
+            /** Active */
+            active: number;
+            /** Ended */
+            ended: number;
+        };
+        /** BoardItemOut */
+        BoardItemOut: {
+            /** Measure Id */
+            measure_id: number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "HIDE_PRODUCT" | "LOCK_BATCH";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "PROPOSED" | "ESCALATED" | "APPLIED" | "REJECTED" | "LIFTED";
+            /**
+             * Product Id
+             * @description Cả khi biện pháp là khóa lô: sản phẩm của lô đó
+             */
+            product_id: number;
+            /** Product Name */
+            product_name: string;
+            /** Seller Id */
+            seller_id: number;
+            /** Shop Name */
+            shop_name: string;
+            /** Batch Id */
+            batch_id: number | null;
+            /** Batch Code */
+            batch_code: string | null;
+            /** Image Id */
+            image_id: number | null;
+            /** Complaint Id */
+            complaint_id: number | null;
+            /** Tracking Code */
+            tracking_code: string | null;
+            /** Reason */
+            reason: string;
+            /** Proposed By Name */
+            proposed_by_name: string;
+            /**
+             * Proposed At
+             * Format: date-time
+             */
+            proposed_at: string;
+            /** Decided By Name */
+            decided_by_name: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Lifted At */
+            lifted_at: string | null;
+        };
+        /** BoardPage */
+        BoardPage: {
+            /** Items */
+            items: components["schemas"]["BoardItemOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            counts: components["schemas"]["BoardCounts"];
+        };
         /** Body_add_evidence_buyers_me_complaints__complaint_id__evidence_post */
         Body_add_evidence_buyers_me_complaints__complaint_id__evidence_post: {
             /**
@@ -3227,6 +3636,25 @@ export interface components {
              */
             batches: components["schemas"]["CaseBatch"][];
         };
+        /**
+         * CaseMeasure
+         * @description A measure that is waiting or in force on the product complained about (or on one of its batches).
+         */
+        CaseMeasure: {
+            /** Measure Id */
+            measure_id: number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "HIDE_PRODUCT" | "LOCK_BATCH";
+            /** Status */
+            status: string;
+            /** Product Name */
+            product_name: string;
+            /** Batch Code */
+            batch_code: string | null;
+        };
         /** CaseOrder */
         CaseOrder: {
             /** Order Id */
@@ -3455,6 +3883,38 @@ export interface components {
         CloseIn: {
             /** Reason */
             reason: string;
+        };
+        /** DailyOut */
+        DailyOut: {
+            /** Period */
+            period: {
+                [key: string]: string;
+            };
+            /**
+             * Days
+             * @description Mỗi ngày một dòng, kể cả ngày không có đơn
+             */
+            days: components["schemas"]["DayOut"][];
+        };
+        /** DayOut */
+        DayOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Placed */
+            placed: number;
+            /** Goods Value */
+            goods_value: number;
+            /** Cancelled Shop Orders */
+            cancelled_shop_orders: number;
+            /** Pending Orders */
+            pending_orders: number;
+            /** Pending Value */
+            pending_value: number;
+            /** Refunds */
+            refunds: components["schemas"]["RefundSummary"][];
         };
         /** DecisionIn */
         DecisionIn: {
@@ -3871,6 +4331,37 @@ export interface components {
              */
             updated_at: string;
         };
+        /** IfConfirmedOut */
+        IfConfirmedOut: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "ORDER_PAID" | "LATE" | "ALREADY_CLOSED" | "MIXED" | "BLOCKED_ALREADY_PAID" | "REFUND_COMPLETED" | "REFUND_UNCHANGED";
+            /**
+             * Orders Kept
+             * @default 0
+             */
+            orders_kept: number;
+            /**
+             * Orders Cancelled
+             * @default 0
+             */
+            orders_cancelled: number;
+            /**
+             * Refunds Opened
+             * @default 0
+             */
+            refunds_opened: number;
+        };
+        /** IfFailedOut */
+        IfFailedOut: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "CAN_PAY_AGAIN" | "UNPAID_WILL_CANCEL" | "NOTHING_LEFT" | "OTHER_CHARGE_OPEN" | "STAYS_PAID" | "BECOMES_UNPAID" | "REFUND_FAILED" | "REFUND_UNCHANGED";
+        };
         /** ImageOut */
         ImageOut: {
             /** Image Id */
@@ -3996,6 +4487,142 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** MeasureActionsOut */
+        MeasureActionsOut: {
+            /** Apply */
+            apply: boolean;
+            /** Reject */
+            reject: boolean;
+            /** Lift */
+            lift: boolean;
+        };
+        /** MeasureCaseOut */
+        MeasureCaseOut: {
+            /** Complaint Id */
+            complaint_id: number;
+            /** Tracking Code */
+            tracking_code: string;
+            /** Issue Type */
+            issue_type: string;
+            /** Status */
+            status: string;
+            /** Verification */
+            verification: string | null;
+            /** Description */
+            description: string;
+            /** Resolution */
+            resolution: string | null;
+            /** Seller Explanation */
+            seller_explanation: string | null;
+            /** Seller Agrees */
+            seller_agrees: boolean | null;
+            /** Evidence */
+            evidence: components["schemas"]["MeasureEvidenceOut"][];
+            /**
+             * Can Open
+             * @description Người đang xem mở được trang khiếu nại
+             */
+            can_open: boolean;
+        };
+        /** MeasureDetailOut */
+        MeasureDetailOut: {
+            /** Measure Id */
+            measure_id: number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "HIDE_PRODUCT" | "LOCK_BATCH";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "PROPOSED" | "ESCALATED" | "APPLIED" | "REJECTED" | "LIFTED";
+            /**
+             * Product Id
+             * @description Cả khi biện pháp là khóa lô: sản phẩm của lô đó
+             */
+            product_id: number;
+            /** Product Name */
+            product_name: string;
+            /** Seller Id */
+            seller_id: number;
+            /** Shop Name */
+            shop_name: string;
+            /** Batch Id */
+            batch_id: number | null;
+            /** Batch Code */
+            batch_code: string | null;
+            /** Image Id */
+            image_id: number | null;
+            /** Complaint Id */
+            complaint_id: number | null;
+            /** Tracking Code */
+            tracking_code: string | null;
+            /** Reason */
+            reason: string;
+            /** Proposed By Name */
+            proposed_by_name: string;
+            /**
+             * Proposed At
+             * Format: date-time
+             */
+            proposed_at: string;
+            /** Decided By Name */
+            decided_by_name: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Lifted At */
+            lifted_at: string | null;
+            /**
+             * Decision Reason
+             * @description Lý do từ chối đề xuất
+             */
+            decision_reason: string | null;
+            /** Lift Reason */
+            lift_reason: string | null;
+            /** Lifted By Name */
+            lifted_by_name: string | null;
+            case: components["schemas"]["MeasureCaseOut"] | null;
+            /**
+             * Orders
+             * @description Tối đa 200 đơn, đơn đang mở trước
+             */
+            orders: components["schemas"]["MeasureOrderOut"][];
+            /** Open Orders */
+            open_orders: number;
+            /** Delivered Orders */
+            delivered_orders: number;
+            actions: components["schemas"]["MeasureActionsOut"];
+        };
+        /** MeasureEvidenceOut */
+        MeasureEvidenceOut: {
+            /** Evidence Id */
+            evidence_id: number;
+            /** Submitted By */
+            submitted_by: string;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+        };
+        /** MeasureOrderOut */
+        MeasureOrderOut: {
+            /** Shop Order Id */
+            shop_order_id: number;
+            /** Status */
+            status: string;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Placed At
+             * Format: date-time
+             */
+            placed_at: string;
+            /** Open */
+            open: boolean;
+        };
         /** MeasureOut */
         MeasureOut: {
             /** Measure Id */
@@ -4038,6 +4665,11 @@ export interface components {
             doc_type_id: number;
             /** Type Name */
             type_name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "NOT_SUBMITTED" | "UNCHECKED" | "INVALID" | "EXPIRED";
         };
         /** NoteIn */
         NoteIn: {
@@ -4236,6 +4868,76 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** PaymentBoard */
+        PaymentBoard: {
+            /** Items */
+            items: components["schemas"]["PaymentBoardItem"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** PaymentBoardItem */
+        PaymentBoardItem: {
+            /** Txn Id */
+            txn_id: number;
+            /**
+             * Txn Type
+             * @enum {string}
+             */
+            txn_type: "CHARGE" | "REFUND";
+            /** Order Id */
+            order_id: number;
+            /** Refund Id */
+            refund_id: number | null;
+            /** Refund Status */
+            refund_status: string | null;
+            /**
+             * Shop Names
+             * @description Các cửa hàng mà giao dịch này trả tiền hoặc hoàn tiền
+             */
+            shop_names: string[];
+            /** Amount */
+            amount: number;
+            /**
+             * Reported Amount
+             * @description Số tiền cổng trả lời, khi khác số tiền của giao dịch
+             */
+            reported_amount: number | null;
+            /**
+             * Request Ref
+             * @description Mã yêu cầu của sàn gửi cho cổng thanh toán
+             */
+            request_ref: string;
+            /**
+             * Gateway Ref
+             * @description Mã của cổng thanh toán, khi cổng đã trả lời
+             */
+            gateway_ref: string | null;
+            /**
+             * Causes
+             * @description Mọi lý do phải đối soát kể từ lần chốt gần nhất
+             */
+            causes: ("AMOUNT_DIFFERS" | "SECOND_ANSWER" | "REFERENCE_REUSED" | "ALREADY_PAID" | "UNEXPECTED_ANSWER" | "OTHER")[];
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Is Simulated */
+            is_simulated: boolean;
+            if_confirmed: components["schemas"]["IfConfirmedOut"];
+            if_failed: components["schemas"]["IfFailedOut"];
+            /**
+             * Other Payouts
+             * @description Số lần chuyển tiền khác của cùng khoản hoàn; 0 với giao dịch thanh toán
+             */
+            other_payouts: number;
         };
         /** PaymentOut */
         PaymentOut: {
@@ -4500,6 +5202,16 @@ export interface components {
             count: number;
             /** Oldest Ids */
             oldest_ids: number[];
+            /**
+             * Todo Count
+             * @description Số việc người gọi làm được ngay, cùng quy tắc với số trên menu
+             */
+            todo_count: number;
+            /**
+             * Items
+             * @description Tối đa 10 việc trong số đó, chờ lâu nhất trước
+             */
+            items: components["schemas"]["TodoItemOut"][];
         };
         /** QuoteIn */
         QuoteIn: {
@@ -4557,6 +5269,72 @@ export interface components {
              * @description Lý do đối soát (ví dụ đối chiếu với sao kê cổng thanh toán); ghi vào nhật ký
              */
             note: string;
+        };
+        /** RefundBoard */
+        RefundBoard: {
+            /** Items */
+            items: components["schemas"]["RefundBoardItem"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            counts: components["schemas"]["RefundCounts"];
+            viewer: components["schemas"]["CaseViewer"];
+        };
+        /** RefundBoardItem */
+        RefundBoardItem: {
+            /** Refund Id */
+            refund_id: number;
+            /** Shop Order Id */
+            shop_order_id: number;
+            /** Complaint Id */
+            complaint_id: number | null;
+            /** Amount */
+            amount: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "UNDER_REVIEW" | "ESCALATED" | "APPROVED" | "REJECTED" | "COMPLETED" | "FAILED";
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Order Id */
+            order_id: number;
+            /** Shop Name */
+            shop_name: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "COMPLAINT" | "BUYER_CANCELLED" | "SHOP_REFUSED" | "DELIVERY_FAILED" | "PICKUP_MISSED" | "LATE_PAYMENT" | "OTHER";
+            /** Decided By Name */
+            decided_by_name: string | null;
+            /** Tracking Code */
+            tracking_code: string | null;
+            /** Product Names */
+            product_names: string[];
+            /** Payments */
+            payments: components["schemas"]["PaymentOut"][];
+        };
+        /** RefundCounts */
+        RefundCounts: {
+            /** Todo */
+            todo: number;
+            /** Moving */
+            moving: number;
+            /** Done */
+            done: number;
+            /** Failed */
+            failed: number;
         };
         /** RefundOut */
         RefundOut: {
@@ -4859,6 +5637,16 @@ export interface components {
              */
             reason?: string | null;
         };
+        /**
+         * SellerActionsOut
+         * @description What the status and this person's permission allow; missing papers are listed apart.
+         */
+        SellerActionsOut: {
+            /** Suspend */
+            suspend: boolean;
+            /** Restore */
+            restore: boolean;
+        };
         /** SellerBadgesOut */
         SellerBadgesOut: {
             /**
@@ -4956,6 +5744,24 @@ export interface components {
              */
             event_time?: string | null;
         };
+        /** SellerFoundOut */
+        SellerFoundOut: {
+            /** Seller Id */
+            seller_id: number;
+            /** Shop Name */
+            shop_name: string;
+            /** Email */
+            email: string;
+            /** Business Type */
+            business_type: string | null;
+            /** Selling Status */
+            selling_status: string;
+            /**
+             * Application Status
+             * @description Trạng thái của hồ sơ mới nhất; null: chưa nộp hồ sơ
+             */
+            application_status: string | null;
+        };
         /** SellerMeOut */
         SellerMeOut: {
             /** Seller Id */
@@ -4989,6 +5795,19 @@ export interface components {
             category_standing: components["schemas"]["CategoryStanding"][];
             /** Missing Document Types */
             missing_document_types: components["schemas"]["DocTypeRef"][];
+            /** @description Vì sao cửa hàng đang bị tạm dừng hoặc đình chỉ; null khi không bị */
+            suspension: components["schemas"]["SuspensionOut"] | null;
+        };
+        /** SellerPage */
+        SellerPage: {
+            /** Items */
+            items: components["schemas"]["SellerFoundOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
         };
         /** SellerRef */
         SellerRef: {
@@ -5065,8 +5884,29 @@ export interface components {
             selling_status: string;
             /** Eligible For Restore */
             eligible_for_restore: boolean;
+            /**
+             * Application Id
+             * @description Hồ sơ mới nhất
+             */
+            application_id: number | null;
+            /** Application Status */
+            application_status: string | null;
             /** Legal Name */
             legal_name: string | null;
+            /** Email */
+            email: string;
+            /**
+             * Registered At
+             * Format: date-time
+             */
+            registered_at: string;
+            /** Categories */
+            categories: string[];
+            /** Products On Sale */
+            products_on_sale: number;
+            /** Open Orders */
+            open_orders: number;
+            actions: components["schemas"]["SellerActionsOut"];
             /** Decisions */
             decisions: components["schemas"]["app__modules__selling__schemas__DecisionOut"][];
             /** Documents */
@@ -5360,6 +6200,26 @@ export interface components {
              * @description Khiếu nại người này xử lý được ngay (COMPLAINT_HANDLE) hoặc có khoản hoàn họ quyết định được (REFUND_APPROVE)
              */
             complaints: number | null;
+            /**
+             * Sellers
+             * @description Cửa hàng tạm dừng đã đủ giấy tờ để khôi phục (SELLER_RESTORE)
+             */
+            sellers: number | null;
+            /**
+             * Measures
+             * @description Biện pháp chờ người này quyết định (MEASURE_DECIDE)
+             */
+            measures: number | null;
+            /**
+             * Refunds
+             * @description Khoản hoàn người này duyệt hoặc chuyển lại được (REFUND_APPROVE)
+             */
+            refunds: number | null;
+            /**
+             * Payments
+             * @description Giao dịch cần đối soát (PAYMENT_RECONCILE)
+             */
+            payments: number | null;
         };
         /** StaffComplaintOut */
         StaffComplaintOut: {
@@ -5444,6 +6304,11 @@ export interface components {
              * @description Còn hoàn được: đã thu trừ các khoản hoàn còn hiệu lực
              */
             refund_available: number;
+            /**
+             * Live Measures
+             * @description Đề xuất hoặc biện pháp chưa kết thúc với sản phẩm bị khiếu nại; khiếu nại cả đơn: với mọi sản phẩm trong đơn
+             */
+            live_measures: components["schemas"]["CaseMeasure"][];
             viewer: components["schemas"]["CaseViewer"];
         };
         /** StaffMeOut */
@@ -5458,6 +6323,11 @@ export interface components {
             roles: string[];
             /** Permissions */
             permissions: string[];
+            /**
+             * Refund Limit
+             * @description Hạn mức duyệt hoàn tiền; null = không giới hạn, hoặc không có REFUND_APPROVE (xem permissions)
+             */
+            refund_limit: number | null;
         };
         /** StaffNoteOut */
         StaffNoteOut: {
@@ -5551,6 +6421,11 @@ export interface components {
              * @description Trạng thái của khoản hoàn mới nhất từ khiếu nại này
              */
             refund_status: string | null;
+            /**
+             * Product Names
+             * @description Sản phẩm bị khiếu nại; khiếu nại cả đơn thì gồm mọi sản phẩm trong đơn
+             */
+            product_names: string[];
         };
         /** StaffRefundOut */
         StaffRefundOut: {
@@ -5609,12 +6484,139 @@ export interface components {
             /** Missing Document Types */
             missing_document_types: components["schemas"]["DocTypeRef"][];
         };
+        /** SuspensionOut */
+        SuspensionOut: {
+            /**
+             * Decision Type
+             * @enum {string}
+             */
+            decision_type: "SUSPEND" | "AUTO_SUSPEND";
+            /** Reason */
+            reason: string;
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            decided_at: string;
+        };
+        /** TargetBatchOut */
+        TargetBatchOut: {
+            /** Batch Id */
+            batch_id: number;
+            /** Batch Code */
+            batch_code: string;
+            /**
+             * Expiry Date
+             * Format: date
+             */
+            expiry_date: string;
+            /** Quantity On Hand */
+            quantity_on_hand: number;
+            /** Is Locked */
+            is_locked: boolean;
+            /** Live Measure Id */
+            live_measure_id: number | null;
+            /**
+             * Open Orders
+             * @description Đơn đang mở đã giữ hàng từ lô này
+             */
+            open_orders: number;
+            /**
+             * Lock Now
+             * @description Người đang xem khóa được ngay, không phải chuyển lên
+             */
+            lock_now: boolean;
+            /**
+             * In Case
+             * @description Lô mà người mua trong khiếu nại đã nhận
+             */
+            in_case: boolean;
+        };
+        /** TargetOut */
+        TargetOut: {
+            /** Product Id */
+            product_id: number;
+            /** Product Name */
+            product_name: string;
+            /** Barcode */
+            barcode: string | null;
+            /** Seller Id */
+            seller_id: number;
+            /** Shop Name */
+            shop_name: string;
+            /** Image Id */
+            image_id: number | null;
+            /** Staff Hidden */
+            staff_hidden: boolean;
+            /** Live Measure Id */
+            live_measure_id: number | null;
+            /**
+             * Open Orders
+             * @description Đơn đang mở có sản phẩm này
+             */
+            open_orders: number;
+            /**
+             * Hide Now
+             * @description Người đang xem ẩn được ngay, không phải chuyển lên
+             */
+            hide_now: boolean;
+            /** In Case */
+            in_case: boolean;
+            /** Batches */
+            batches: components["schemas"]["TargetBatchOut"][];
+        };
+        /** TargetPage */
+        TargetPage: {
+            /** Items */
+            items: components["schemas"]["TargetOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /** TaxCodeOwner */
         TaxCodeOwner: {
             /** Seller Id */
             seller_id: number;
             /** Shop Name */
             shop_name: string;
+        };
+        /** TodoItemOut */
+        TodoItemOut: {
+            /** Id */
+            id: number;
+            /**
+             * Title
+             * @description Tên cửa hàng, sản phẩm hoặc loại giấy tờ; không nêu tên người mua
+             */
+            title: string;
+            /** Detail */
+            detail: string | null;
+            /**
+             * Since
+             * Format: date-time
+             * @description Chờ từ lúc nào
+             */
+            since: string;
+            /**
+             * Status
+             * @description Trạng thái của vụ việc, ví dụ để mở đúng tab của khoản hoàn
+             */
+            status: string | null;
+            /** @description Trang mở ra để xử lý */
+            target: components["schemas"]["TodoTargetOut"];
+        };
+        /** TodoTargetOut */
+        TodoTargetOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "application" | "version" | "seller" | "complaint" | "refund" | "payment" | "measure";
+            /** Id */
+            id: number;
         };
         /** TokenOut */
         TokenOut: {
@@ -5811,6 +6813,40 @@ export interface components {
             /** Submitted At */
             submitted_at: string | null;
         };
+        /** WaitingComplaintOut */
+        WaitingComplaintOut: {
+            /** Complaint Id */
+            complaint_id: number;
+            /** Tracking Code */
+            tracking_code: string;
+            /** Issue Type */
+            issue_type: string;
+            /**
+             * Product Names
+             * @description Sản phẩm bị khiếu nại; mọi sản phẩm của đơn khi khiếu nại cả đơn
+             */
+            product_names: string[];
+            /** Shop Name */
+            shop_name: string;
+            /** Resolution */
+            resolution: string | null;
+            /**
+             * Resolved At
+             * Format: date-time
+             */
+            resolved_at: string;
+        };
+        /** WaitingComplaintPage */
+        WaitingComplaintPage: {
+            /** Items */
+            items: components["schemas"]["WaitingComplaintOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /** WorkQueuesOut */
         WorkQueuesOut: {
             /** Queues */
@@ -5921,6 +6957,8 @@ export interface components {
             decision_type: string;
             /** Staff Id */
             staff_id: number | null;
+            /** Staff Name */
+            staff_name: string | null;
             /** Trigger Document Id */
             trigger_document_id: number | null;
             /** Reason */
@@ -5947,6 +6985,12 @@ export interface components {
             expiry_date: string | null;
             /** Is Mandatory */
             is_mandatory: boolean;
+            /**
+             * Applies To
+             * @description Giấy của cửa hàng hay của một sản phẩm
+             * @enum {string}
+             */
+            applies_to: "SELLER" | "PRODUCT";
         };
         /** ReasonIn */
         app__modules__selling__schemas__ReasonIn: {
@@ -12565,6 +13609,69 @@ export interface operations {
             };
         };
     };
+    board_staff_refunds_board_get: {
+        parameters: {
+            query: {
+                tab: "todo" | "moving" | "done" | "failed";
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundBoard"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     detail_staff_refunds__refund_id__get: {
         parameters: {
             query?: never;
@@ -12959,6 +14066,68 @@ export interface operations {
             };
         };
     };
+    board_staff_payments_board_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentBoard"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     reconcile_staff_payments__txn_id__reconcile_post: {
         parameters: {
             query?: never;
@@ -13178,6 +14347,606 @@ export interface operations {
              *     - `MEASURE_EXISTS`: Sản phẩm hoặc lô này đã có một biện pháp đang hiệu lực hoặc chờ quyết định.
              */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    targets_staff_measures_targets_get: {
+        parameters: {
+            query?: {
+                /** @description Tên sản phẩm, mã vạch hoặc tên cửa hàng */
+                q?: string | null;
+                /** @description Các sản phẩm trong đơn của khiếu nại này; cần q hoặc complaint_id */
+                complaint_id?: number | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetPage"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không tìm thấy. Mã lỗi:
+             *     - `COMPLAINT_NOT_FOUND`: Không tìm thấy khiếu nại.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    board_staff_measures_board_get: {
+        parameters: {
+            query: {
+                tab: "pending" | "active" | "ended";
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardPage"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    waiting_complaints_staff_measures_waiting_complaints_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingComplaintPage"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    no_measure_staff_complaints__complaint_id__no_measure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__measures__schemas__ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không tìm thấy. Mã lỗi:
+             *     - `COMPLAINT_NOT_FOUND`: Không tìm thấy khiếu nại.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Xung đột với trạng thái hiện tại. Mã lỗi:
+             *     - `COMPLAINT_NOT_WAITING`: Khiếu nại này không còn chờ biện pháp: đã có đề xuất, đã ghi là không cần, hoặc chưa được kết luận là đúng.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    submit_staff_measures_submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeasureDetailOut"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không tìm thấy. Mã lỗi:
+             *     - `PRODUCT_NOT_FOUND`: Không tìm thấy sản phẩm.
+             *     - `BATCH_NOT_FOUND`: Không tìm thấy lô hàng.
+             *     - `COMPLAINT_NOT_FOUND`: Không tìm thấy khiếu nại.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Xung đột với trạng thái hiện tại. Mã lỗi:
+             *     - `CASE_PRODUCT_MISMATCH`: Sản phẩm này không có trong đơn hàng của khiếu nại.
+             *     - `MEASURE_EXISTS`: Sản phẩm hoặc lô này đã có một biện pháp đang hiệu lực hoặc chờ quyết định.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    full_detail_staff_measures__measure_id__detail_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                measure_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeasureDetailOut"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không tìm thấy. Mã lỗi:
+             *     - `MEASURE_NOT_FOUND`: Không tìm thấy biện pháp.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    photo_staff_measures__measure_id__photo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                measure_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ảnh sản phẩm; Content-Type đúng loại ảnh đã tải. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không tìm thấy. Mã lỗi:
+             *     - `MEASURE_NOT_FOUND`: Không tìm thấy biện pháp.
+             *     - `IMAGE_NOT_FOUND`: Không tìm thấy ảnh nhãn.
+             *     - `FILE_NOT_FOUND`: Không tìm thấy tệp.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    evidence_file_staff_measures__measure_id__evidence__evidence_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                measure_id: number;
+                evidence_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nội dung tệp; Content-Type đúng loại tệp đã nộp. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không tìm thấy. Mã lỗi:
+             *     - `MEASURE_NOT_FOUND`: Không tìm thấy biện pháp.
+             *     - `EVIDENCE_NOT_FOUND`: Không tìm thấy tệp bằng chứng.
+             *     - `FILE_NOT_FOUND`: Không tìm thấy tệp.
+             */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14335,7 +16104,7 @@ export interface operations {
             };
             /**
              * @description Dữ liệu không hợp lệ. Mã lỗi:
-             *     - `DOCUMENT_TYPE_REQUIREMENT_INVALID`: Loại giấy tờ của sản phẩm phải có seller_requirement = NONE.
+             *     - `DOCUMENT_TYPE_REQUIREMENT_INVALID`: Giấy tờ của sản phẩm được yêu cầu theo từng nhóm hàng, không theo loại hình người bán.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -14426,7 +16195,7 @@ export interface operations {
             };
             /**
              * @description Dữ liệu không hợp lệ. Mã lỗi:
-             *     - `DOCUMENT_TYPE_REQUIREMENT_INVALID`: Loại giấy tờ của sản phẩm phải có seller_requirement = NONE.
+             *     - `DOCUMENT_TYPE_REQUIREMENT_INVALID`: Giấy tờ của sản phẩm được yêu cầu theo từng nhóm hàng, không theo loại hình người bán.
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
@@ -14785,7 +16554,7 @@ export interface operations {
             /**
              * @description Xung đột với trạng thái hiện tại. Mã lỗi:
              *     - `AVOID_ITEM_NAME_TAKEN`: Tên nguyên liệu đã tồn tại.
-             *     - `IMPACT_CONFIRM_REQUIRED`: Thay đổi này làm một số sản phẩm đã duyệt rời khỏi bộ lọc thuần chay / tránh nguyên liệu; gửi lại với confirm_impact=true để áp dụng.
+             *     - `IMPACT_CONFIRM_REQUIRED`: Thay đổi này làm một số sản phẩm đã duyệt rời khỏi bộ lọc thuần chay / tránh nguyên liệu; hãy xem số sản phẩm rồi xác nhận để áp dụng.
              */
             409: {
                 headers: {
@@ -14875,7 +16644,7 @@ export interface operations {
             /**
              * @description Xung đột với trạng thái hiện tại. Mã lỗi:
              *     - `AVOID_ITEM_NAME_TAKEN`: Tên nguyên liệu đã tồn tại.
-             *     - `IMPACT_CONFIRM_REQUIRED`: Thay đổi này làm một số sản phẩm đã duyệt rời khỏi bộ lọc thuần chay / tránh nguyên liệu; gửi lại với confirm_impact=true để áp dụng.
+             *     - `IMPACT_CONFIRM_REQUIRED`: Thay đổi này làm một số sản phẩm đã duyệt rời khỏi bộ lọc thuần chay / tránh nguyên liệu; hãy xem số sản phẩm rồi xác nhận để áp dụng.
              */
             409: {
                 headers: {
@@ -14917,6 +16686,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SellerRow"][];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    search_staff_sellers_search_get: {
+        parameters: {
+            query?: {
+                /** @description Tên cửa hàng hoặc email */
+                q?: string | null;
+                status?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerPage"];
                 };
             };
             /**
@@ -15322,6 +17156,69 @@ export interface operations {
             };
         };
     };
+    daily_staff_reports_daily_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyOut"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `INVALID_PERIOD`: Khoảng thời gian không hợp lệ: ngày kết thúc phải sau ngày bắt đầu và không quá 366 ngày.
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     sellers_staff_reports_sellers_get: {
         parameters: {
             query: {
@@ -15444,6 +17341,120 @@ export interface operations {
              *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
              */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    audit_log_view_staff_audit_log_view_get: {
+        parameters: {
+            query?: {
+                staff_id?: number | null;
+                actor_type?: components["schemas"]["ActorType"] | null;
+                kind?: string | null;
+                from?: string | null;
+                to?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditViewPage"];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Dữ liệu không hợp lệ. Mã lỗi:
+             *     - `VALIDATION_ERROR`: Dữ liệu chưa hợp lệ, vui lòng sửa các trường được nêu.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    audit_log_people_staff_audit_log_people_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPerson"][];
+                };
+            };
+            /**
+             * @description Chưa đăng nhập hoặc phiên không hợp lệ. Mã lỗi:
+             *     - `NOT_AUTHENTICATED`: Bạn cần đăng nhập.
+             *     - `INVALID_TOKEN`: Phiên đăng nhập không hợp lệ hoặc đã hết hạn.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /**
+             * @description Không được phép. Mã lỗi:
+             *     - `WRONG_ACCOUNT_KIND`: Tài khoản này không dùng được chức năng này.
+             *     - `ACCOUNT_INACTIVE`: Tài khoản nhân viên đã ngừng hoạt động.
+             *     - `PERMISSION_DENIED`: Bạn không có quyền thực hiện thao tác này.
+             */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
