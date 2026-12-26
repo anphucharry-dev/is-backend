@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "frontend" / "public" / "img"
 BRAND, PAY = PUBLIC / "brand", PUBLIC / "pay"
 
+LOGO_FILE = "logo-chay-collective-v2.png"  # yellow line art on dark green
 LOGO_BOX = (242, 244, 782, 784)  # square around the wreath and the name; the sparkle starts at x, y = 880
 QR_CARD = (120, 243, 376, 593)  # the white card, trimmed at the sides: bank logo, QR, VietQR / Napas
 
@@ -33,7 +34,7 @@ def save(img: Image.Image, path: Path, **options) -> None:
 
 
 def logo(src: Path) -> None:
-    with Image.open(src / "logo-chay-collective.png") as im:
+    with Image.open(src / LOGO_FILE) as im:
         crop = im.convert("RGB").crop(LOGO_BOX)
     save(crop.resize((88, 88), Image.LANCZOS), BRAND / "logo.webp", quality=90, method=6)
     save(crop.resize((32, 32), Image.LANCZOS), BRAND / "favicon-32.png", optimize=True)
