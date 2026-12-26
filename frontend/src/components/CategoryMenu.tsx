@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Flame, Menu, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Flame, Leaf, Menu, X } from 'lucide-react'
 import { useState } from 'react'
 import {
   CATEGORY_DISPLAY_MAP,
@@ -7,6 +7,7 @@ import {
   MENU_SHORTCUTS,
   type DietSelection,
 } from '../constants/catalogMenu'
+import { categoryMenuId, thumbnailFor } from '../constants/categoryThumbnails'
 import './CategoryMenu.css'
 
 export interface CategoryMenuProps {
@@ -21,6 +22,22 @@ export interface CategoryMenuProps {
   /** Nếu truyền vào, hiển thị nút X ở góc phải header (dùng cho Drawer/Modal). */
   onClose?: () => void
   className?: string
+}
+
+/** Round picture before an entry; decorative (the label names the entry). A missing or broken picture shows a leaf. */
+function MenuThumb({ menuId, small = false }: { menuId: string; small?: boolean }) {
+  const src = thumbnailFor(menuId)
+  const [broken, setBroken] = useState(false)
+
+  return (
+    <span className={`catmenu-thumb ${small ? 'catmenu-thumb--small' : ''}`.trim()} aria-hidden>
+      {src && !broken ? (
+        <img src={src} alt="" width={96} height={96} loading="lazy" decoding="async" onError={() => setBroken(true)} />
+      ) : (
+        <Leaf size={small ? 18 : 20} strokeWidth={1.75} />
+      )}
+    </span>
+  )
 }
 
 export function CategoryMenu({
@@ -85,7 +102,10 @@ export function CategoryMenu({
                       onClick={() => toggleGroup(item.id)}
                       className="catmenu-row hover:bg-green-50 w-full flex items-center justify-between text-left"
                     >
-                      <span className="catmenu-row-title font-semibold uppercase text-gray-800">{item.label}</span>
+                      <span className="catmenu-row-lead">
+                        <MenuThumb menuId={item.id} />
+                        <span className="catmenu-row-title font-semibold uppercase text-gray-800">{item.label}</span>
+                      </span>
                       <ChevronDown
                         size={16}
                         aria-hidden
@@ -107,11 +127,14 @@ export function CategoryMenu({
                               }
                               className="catmenu-subrow hover:bg-green-50 w-full flex items-center justify-between text-left"
                             >
-                              <span className="catmenu-row-text">
-                                <span className="catmenu-row-title font-semibold uppercase text-gray-700">{sub.label}</span>
-                                {sub.noFivePungent !== undefined && (
-                                  <span className="catmenu-row-desc text-xs text-gray-500">{sub.description}</span>
-                                )}
+                              <span className="catmenu-row-lead">
+                                <MenuThumb menuId={sub.id} small />
+                                <span className="catmenu-row-text">
+                                  <span className="catmenu-row-title font-semibold uppercase text-gray-700">{sub.label}</span>
+                                  {sub.noFivePungent !== undefined && (
+                                    <span className="catmenu-row-desc text-xs text-gray-500">{sub.description}</span>
+                                  )}
+                                </span>
                               </span>
                               <ChevronRight size={15} aria-hidden className="catmenu-chevron text-gray-400" />
                             </button>
@@ -134,7 +157,10 @@ export function CategoryMenu({
                     }}
                     className="catmenu-row hover:bg-green-50 w-full flex items-center justify-between text-left"
                   >
-                    <span className="catmenu-row-title font-semibold uppercase text-gray-800">{item.label}</span>
+                    <span className="catmenu-row-lead">
+                      <MenuThumb menuId={item.id} />
+                      <span className="catmenu-row-title font-semibold uppercase text-gray-800">{item.label}</span>
+                    </span>
                     <ChevronRight size={16} aria-hidden className="catmenu-chevron text-gray-400" />
                   </button>
                 </li>
@@ -163,7 +189,10 @@ export function CategoryMenu({
                     title={cat.description}
                     className="catmenu-row hover:bg-green-50 w-full flex items-center justify-between text-left"
                   >
-                    <span className="catmenu-row-title font-semibold uppercase text-gray-800">{cat.label}</span>
+                    <span className="catmenu-row-lead">
+                      <MenuThumb menuId={categoryMenuId(cat.id)} />
+                      <span className="catmenu-row-title font-semibold uppercase text-gray-800">{cat.label}</span>
+                    </span>
                     <ChevronRight size={16} aria-hidden className="catmenu-chevron text-gray-400" />
                   </button>
                 </li>

@@ -235,3 +235,53 @@
 .catmenu-shortcuts {
   border-top: 1px solid #e2e8f0;
 }
+
+/* Round picture before an entry (constants/categoryThumbnails.ts) */
+.catmenu-row-lead {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.catmenu-row-lead > .catmenu-row-title {
+  min-width: 0;
+}
+
+.catmenu-thumb {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ecfdf3;
+  color: #15803d;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+.catmenu-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.catmenu-thumb--small {
+  flex-basis: 40px;
+  width: 40px;
+  height: 40px;
+}
+
+.catmenu-row:has(.catmenu-thumb) {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.catmenu-subrow:has(.catmenu-thumb) {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
