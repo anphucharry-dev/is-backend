@@ -32,46 +32,6 @@ function useCountdown(targetIso?: string | null) {
   return `${mm}:${ss}`
 }
 
-function SimulatedQr({ seed, amount }: { seed: number; amount: number }) {
-  // Deterministic 21x21 QR-like matrix with finder patterns so it looks crisp and authentic
-  const cells = useMemo(() => {
-    const size = 21
-    const grid: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false))
-    const drawFinder = (r0: number, c0: number) => {
-      for (let r = 0; r < 7; r++) {
-        for (let c = 0; c < 7; c++) {
-          const isBorder = r === 0 || r === 6 || c === 0 || c === 6
-          const isInner = r >= 2 && r <= 4 && c >= 2 && c <= 4
-          grid[r0 + r][c0 + c] = isBorder || isInner
-        }
-      }
-    }
-    drawFinder(0, 0)
-    drawFinder(0, size - 7)
-    drawFinder(size - 7, 0)
-
-    let h = (seed * 2654435761 + amount) >>> 0
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        const inFinder = (r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8)
-        if (inFinder) continue
-        h = (h * 1664525 + 1013904223) >>> 0
-        grid[r][c] = (h & 1) === 1
-      }
-    }
-    return grid
-  }, [seed, amount])
-
-  return (
-    <svg viewBox="0 0 21 21" className="pay-qr-svg" role="img" aria-label="Mã QR chuyển khoản">
-      <rect width="21" height="21" fill="#ffffff" />
-      {cells.map((row, r) =>
-        row.map((on, c) => (on ? <rect key={`${r}-${c}`} x={c} y={r} width="1" height="1" fill="#111827" /> : null)),
-      )}
-    </svg>
-  )
-}
-
 /** The simulated payment gateway: the buyer opens a charge, then "pays" or "fails" it on the demo endpoint. */
 export function Pay() {
   const id = Number(useParams().orderId)
@@ -150,8 +110,8 @@ export function Pay() {
         </p>
 
         <div className="pay-qr-box">
-          <SimulatedQr seed={o.order_id} amount={displayTotal} />
-          <p className="pay-qr-once">QR CHỈ QUÉT ĐƯỢC 1 LẦN</p>
+          <img className="pay-qr-img" src="/img/pay/payment-qr.png" alt="Mã QR chuyển khoản" width={256} height={350} />
+          <p className="pay-qr-demo">Bản demo: đơn hàng trên web là mô phỏng.</p>
           <p className="pay-qr-amount">{vnd(displayTotal)}</p>
         </div>
 

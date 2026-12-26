@@ -41,25 +41,34 @@ describe('category thumbnails', () => {
     for (const id of Object.keys(CATEGORY_THUMBNAILS)) expect(menuIds).toContain(id)
   })
 
-  it('gives every diet group and product group a picture, except Ovo which has no approved product', () => {
-    const missing = menuIds.filter((id) => thumbnailFor(id) === null)
-    expect(missing).toEqual(['ovo'])
+  it('gives every diet group and product group a picture', () => {
+    expect(menuIds.filter((id) => thumbnailFor(id) === null)).toEqual([])
   })
 
   it('returns null (leaf icon) for an entry without a picture', () => {
-    expect(thumbnailFor('ovo')).toBeNull()
     expect(thumbnailFor('no-such-entry')).toBeNull()
   })
 
-  it('points at a small square WebP of an approved demo product with a recorded source', () => {
-    for (const [id, key] of Object.entries(CATEGORY_THUMBNAILS)) {
+  it('points every entry at a small square WebP', () => {
+    for (const [id, { file: name }] of Object.entries(CATEGORY_THUMBNAILS)) {
       const src = thumbnailFor(id)
-      expect(src).toBe(`/img/categories/${key}.webp`)
+      expect(src).toBe(`/img/categories/${name}.webp`)
       expect(files[src as string], `${src} was not exported`).toBeTruthy()
       const file = bytesOf(files[src as string])
       expect(file.length, `${src} is over 15 KB`).toBeLessThan(15 * 1024)
       expect(webpSize(file)).toEqual({ width: 96, height: 96 })
-      expect((catalog.products as Product[]).find((p) => p.key === key)?.expected_review).toBe('APPROVED')
+    }
+  })
+
+  it('uses group-supplied pictures only for the three entries the group chose', () => {
+    const group = Object.entries(CATEGORY_THUMBNAILS).filter(([, t]) => t.source === 'group-supplied').map(([id]) => id)
+    expect(group.sort()).toEqual(['ovo', 'ovo-lacto', 'vegan-all'])
+  })
+
+  it('takes every other picture from an approved demo product with a recorded source', () => {
+    for (const { file: key, source } of Object.values(CATEGORY_THUMBNAILS)) {
+      if (source !== 'demo-product') continue
+      expect((catalog.products as Product[]).find((p) => p.key === key)?.expected_review, key).toBe('APPROVED')
       const photo = (photos as Photo[]).find((p) => p.key === key)
       expect(photo?.pexels_id ?? photo?.licence, `${key} has no recorded source`).toBeTruthy()
     }

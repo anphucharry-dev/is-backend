@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, FileCheck2, SearchCheck, ShieldCheck } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useCategories, useProducts, type SearchParams } from '../api/hooks'
@@ -14,26 +14,36 @@ import { useCatalogMenuActions } from '../lib/useCatalogMenuActions'
 
 const MIN_ROW = 5 // a row of badges (best sellers, new) with fewer products than this is hidden, never padded
 
+/** "Minh bạch nguyên liệu": own drawing (the supplied picture carries a stock-site watermark). */
+function CheckCircle() {
+  return (
+    <svg className="commitment-svg" viewBox="0 0 32 32" width="30" height="30" aria-hidden>
+      <circle cx="16" cy="16" r="15" fill="#16a34a" />
+      <path d="M9.5 16.5l4.5 4.5 8.5-9" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 const COMMITMENTS = [
   {
     id: 'verified-sellers',
     title: 'Nhà bán đã kiểm duyệt',
     description: 'Hồ sơ pháp lý & giấy tờ ATTP được xác minh',
-    icon: ShieldCheck,
+    icon: '/img/brand/icon-shield.png',
     toneClass: 'commitment-icon--shield',
   },
   {
     id: 'transparent-ingredients',
     title: 'Minh bạch nguyên liệu',
     description: 'Bắt buộc khai báo rõ thành phần',
-    icon: FileCheck2,
+    icon: null,
     toneClass: 'commitment-icon--leaf',
   },
   {
     id: 'quality-assurance',
     title: 'Đảm bảo chất lượng',
     description: 'Kiểm tra lô hàng, hạn dùng và ảnh nhãn bao bì',
-    icon: SearchCheck,
+    icon: '/img/brand/icon-search-check.png',
     toneClass: 'commitment-icon--check',
   },
 ] as const
@@ -100,10 +110,10 @@ function Row({ id, title, to, query, keep, hideBelow = 1 }: { id: string; title:
 function CommitmentsBar() {
   return (
     <section className="commitments bg-white" aria-label="Cam kết của Sàn Chay">
-      {COMMITMENTS.map(({ id, title, description, icon: Icon, toneClass }) => (
+      {COMMITMENTS.map(({ id, title, description, icon, toneClass }) => (
         <div key={id} className="commitment-item">
           <span className={`commitment-icon ${toneClass}`} aria-hidden>
-            <Icon size={24} strokeWidth={2} />
+            {icon ? <img className="commitment-img" src={icon} alt="" width={32} height={32} /> : <CheckCircle />}
           </span>
           <div className="commitment-text">
             <b>{title}</b>
