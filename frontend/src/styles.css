@@ -70,7 +70,7 @@ button, input, select { font: inherit; color: inherit; }
 .mainbar { background: var(--green); }
 .mainbar-in { max-width: 1280px; margin: 0 auto; padding: 8px 16px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: start; gap: 16px; }
 .logo { display: flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-weight: 700; font-size: 20px; min-height: 44px; }
-.logo-mark { width: 44px; height: 44px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45); flex: none; display: block; }
+.logo-mark { width: 44px; height: 44px; border-radius: 10px; flex: none; display: block; }
 .searchcol { min-width: 0; }
 .searchbar { display: flex; background: #fff; border-radius: var(--r-sm); overflow: hidden; border: 2px solid #fff; min-width: 0; }
 .searchbar:focus-within { border-color: var(--yellow); }
