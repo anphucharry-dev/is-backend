@@ -4,6 +4,8 @@ WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
+# the type check also reads the demo data used by frontend tests (src/constants/categoryThumbnails.test.ts)
+COPY docs/demo-data/demo_catalog.json docs/demo-data/product_photos.json /src/docs/demo-data/
 ENV VITE_API_URL=/api
 RUN npm run build
 
