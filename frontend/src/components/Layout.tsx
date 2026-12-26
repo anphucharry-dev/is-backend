@@ -14,11 +14,7 @@ import { ImageSearchCtx, ImageSearchDialog } from './ImageSearch'
 function Logo() {
   return (
     <Link to="/" className="logo" aria-label="Sàn Chay, trang chủ">
-      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden>
-        <rect width="32" height="32" rx="8" fill="#FFD23F" />
-        <path d="M9 22c0-8 6-13 14-13 0 8-5 14-13 14z" fill="#0B6B3A" />
-        <path d="M9 23c3-5 6-8 10-10" stroke="#FFD23F" strokeWidth="1.6" strokeLinecap="round" fill="none" />
-      </svg>
+      <img className="logo-mark" src="/img/brand/logo.webp" alt="Sàn Chay" width={44} height={44} />
       <span>Sàn Chay</span>
     </Link>
   )
